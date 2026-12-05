@@ -65,6 +65,8 @@ document.addEventListener("keydown",function(e){
 
 
 /* ===== 실제 데이터 ===== */
+/* 백엔드 주소. 배포하면 ''에 Render 주소를 넣음. 비어 있으면 주가 없이 나옴 */
+const API=location.hostname=='localhost'?'http://localhost:3000':'';
 const D=await (await fetch('data.json')).json();
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),A='var(--blue)',B='var(--text)';
 const C=D.c.map(x=>({code:x[0],name:x[1],ind:x[2],yoy:x[3],s:x[4],ra:x[5],rp:x[6],oa:x[7],op:x[8],c:x[9],n:x[10],err:x[11],mkt:x[12],prob:x[13],first:x[14],rep:x[15]})),BY=Object.fromEntries(C.map(c=>[c.code,c]));
@@ -298,6 +300,11 @@ mdrop.onclick=function(e){e.stopPropagation()};
 const G=Object.groupBy(C,c=>c.ind),names=['',...Object.keys(G).sort((a,b)=>a.localeCompare(b,'ko'))],last=a=>a.length?a[a.length-1]:null;
 /* 직전 분기와 비교. 직전 분기가 적자면 비율 대신 말로 적음 */
 const chg=(v,p)=>v==null||p==null?'':p>0?(v<=0?'적자 전환':pct((v/p-1)*100)):v>0?'흑자 전환':'적자 지속';
+/* ---- 지금 주가: 보이는 종목만 10초마다 ---- */
+const Q={},quote=c=>{const q=Q[c];return q?q.price.toLocaleString()+'원'+(q.rate==null?'':`<small style="color:var(--${q.rate<0?'dn':q.rate>0?'up':'mute'})">${pct(q.rate)}</small>`):'-'};
+const ask=async K=>{if(API)for(let i=0;i<K.length;i+=100)Object.assign(Q,await fetch(API+'/api/prices?codes='+K.slice(i,i+100)).then(r=>r.ok?r.json():{}).catch(()=>({})))};
+async function live(){const E=()=>[...document.querySelectorAll('[data-p]')].filter(e=>e.offsetParent);if(document.hidden||!API)return;await ask([...new Set(E().map(e=>e.dataset.p))]);E().forEach(e=>{if(Q[e.dataset.p])e.innerHTML=quote(e.dataset.p)})}
+setInterval(live,1e4);$('thp').hidden=!API;
 const SORT={rev:c=>c.n[0],op:c=>c.n[4],err:c=>c.err};
 $('inds').innerHTML=names.map(n=>`<button type="button" data-n="${esc(n)}">${esc(n)||'전체'}</button>`).join('');
 $('inds').onclick=e=>{const b=e.target.closest('button');if(b){indi=b.dataset.n;max=100;list()}};
@@ -310,8 +317,8 @@ function list(){const w=location.hash=='#watch',L=(w?C.filter(c=>watch[c.code]):
  $('vh').textContent=w?'관심 종목':D.fq[5]+'분기 실적 미리보기';$('seg').hidden=$('inds').hidden=w;$('bell1').hidden=!w;$('lay').style.display=w?'block':'';arrow('sort',sort,dir);
  [...$('inds').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==indi));document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==mkt));
  const cell=(v,p)=>`<td><div class="cell num">${won(v)}<small>${chg(v,p)}</small></div>`;
- $('rows').innerHTML=L.slice(0,max).map(c=>`<tr class="row" data-c="${c.code}"><td><div class="cell co"><i>${esc(c.name[0])}</i><a class="nm" href="#${c.code}">${esc(c.name)}</a></div>${cell(c.n[0],last(c.ra))}${cell(c.n[4],last(c.oa))}<td><div class="cell num">${c.err==null?'-':c.err.toFixed(1)+'%'}</div><td><div class="cell" style="padding-block:2px"><button type="button" class="wstar" data-w="${c.code}" aria-pressed="${!!watch[c.code]}" aria-label="${esc(c.name)} 관심 종목">${watch[c.code]?'★':'☆'}</button></div></tr>`).join('');
- $('tb').hidden=!L.length;$('none').hidden=!!L.length;$('more').hidden=L.length<=max}
+ $('rows').innerHTML=L.slice(0,max).map(c=>`<tr class="row" data-c="${c.code}"><td><div class="cell co"><i>${esc(c.name[0])}</i><a class="nm" href="#${c.code}">${esc(c.name)}</a></div>${API?`<td><div class="cell num" data-p="${c.code}">${quote(c.code)}</div>`:''}${cell(c.n[0],last(c.ra))}${cell(c.n[4],last(c.oa))}<td><div class="cell num">${c.err==null?'-':c.err.toFixed(1)+'%'}</div><td><div class="cell" style="padding-block:2px"><button type="button" class="wstar" data-w="${c.code}" aria-pressed="${!!watch[c.code]}" aria-label="${esc(c.name)} 관심 종목">${watch[c.code]?'★':'☆'}</button></div></tr>`).join('');
+ $('tb').hidden=!L.length;$('none').hidden=!!L.length;$('more').hidden=L.length<=max;live()}
 $('rows').onclick=e=>{const w=e.target.closest('[data-w]'),r=e.target.closest('tr');if(w){toggleWatch(w.dataset.w);list()}else if(r)location.hash=r.dataset.c};
 /* ===== 검색 ===== */
 function wire(inp,box){const form=inp.closest('form');let L=[],at=0;
@@ -434,8 +441,10 @@ function company(c){cur=c;Object.keys(draws).forEach(k=>k!='c0'&&delete draws[k]
  const two=(t,a,b)=>`<div><small>${t}</small><dl><dt>매출</dt><dd>${a}</dd><dt>영업이익</dt><dd>${b}</dd></dl></div>`;
  $('kpi').innerHTML=two(D.fq[5]+'분기 예상',won(c.n[0]),won(c.n[4]))+two('오차율',c.err==null?'-':c.err.toFixed(1)+'%',oe.length?`매출의 ${avg(oe).toFixed(1)}%`:'-')+two('적중률',rate(rh),rate(oh))+`<div><small>매출이 늘어날 확률</small><strong>${c.prob==null?'-':c.prob+'%'}</strong></div>`;
  const e=next(c);$('nx').textContent=e?'다음 발표 예상 '+ymd(e):'';$('p1').hidden=!c.rep.some(v=>v!=null);
- const chart=P=>{$('c1').style.height=P.length?'':'190px';$('t1').textContent=P.length?'주가와 실적 발표일':'실적 발표보다 얼마나 먼저 나왔나';$('price').firstChild.textContent=P.length?P.at(-1)[1].toLocaleString()+'원':'주가 보기';spans('r1',0,n=>days(c,n,P))};
- if(!$('p1').hidden)fetch('prices/'+c.code+'.json').then(r=>r.ok?r.json():[]).catch(()=>[]).then(P=>cur==c&&chart(P.map(([d,v])=>[Date.parse(d),v])));
+ const chart=P=>{$('c1').style.height=P.length?'':'190px';$('t1').textContent=P.length?'주가와 실적 발표일':'실적 발표보다 얼마나 먼저 나왔나';spans('r1',0,n=>days(c,n,P))};
+ /* 주가가 늦게 오면 날짜부터 보여 주고, 오면 다시 그림 */
+ const b=$('price');delete b.dataset.p;b.textContent='주가 보기';const late=setTimeout(()=>cur==c&&chart([]),700);
+ Promise.all([API?fetch(API+'/api/prices/'+c.code).then(r=>r.ok?r.json():[]).catch(()=>[]):[],ask([c.code])]).then(([P])=>{clearTimeout(late);if(cur!=c)return;P=P.map(([d,v])=>[Date.parse(d),v]);const q=Q[c.code];if(q){P.push([Date.now(),q.price]);b.dataset.p=c.code;b.innerHTML=quote(c.code)}chart(P)});
  $('p2').hidden=!c.ra.length;if(!$('p2').hidden)bars(c);
  ALT=c.s.map(i=>{const[name,v]=D.s[i];return{name,v,now:v.findLast(x=>x!=null),...fit(c,v)}});$('p4').hidden=!ALT.length;alts();
  const now=Date.now(),L=G[c.ind].filter(x=>x!=c).map(x=>[x,next(x)]).filter(x=>x[1]>now).sort((a,b)=>a[1]-b[1]).slice(0,5);$('p5').hidden=!L.length;
@@ -451,6 +460,6 @@ function route(){const h=location.hash.slice(1),c=BY[h],l=h=='list'||h=='watch';
 /* 첫 화면 카드 */
 {const c=BY['002310']||C[0];if(c){$('pvb').innerHTML=`<div class="pvh"><div><b>${esc(c.name)}</b><span>${esc(c.ind)}</span></div><span class="qtag" style="font-size:14px">${qn(D.fq)}</span></div><div class="kpi two"><div><small>예상 매출</small><strong>${won(c.n[0])}</strong></div><div><small>작년 대비</small><strong class="up">${pct(up(c))}</strong></div></div><div class="key" id="k0"></div><div class="fig mini" id="c0"></div><a class="btn" style="display:block;text-align:center;margin-top:20px" href="#${c.code}">자세히 보기</a>`;
  const S=[{n:'매출',c:A,v:c.yoy,fill:1}];if(c.s.length)S.push({n:D.s[c.s[0]][0],c:B,v:D.s[c.s[0]][1]});key('k0',S);line('c0',D.qs,S,pct,{unit:'%'})}}
-$('cnt').textContent=C.length.toLocaleString();$('foot').textContent=`자료 DART·한국은행·통계청·관세청 | 기준일 ${D.asof} | 과거 예측은 재현한 값 | 투자 권유 아님`;
+$('cnt').textContent=C.length.toLocaleString();$('foot').textContent=`자료 DART·한국은행·통계청·관세청${API?'·키움증권':''} | 기준일 ${D.asof} | 과거 예측은 재현한 값 | 투자 권유 아님`;
 paintCount();initSpotlight(document.querySelector('header'));initLiquid(document);addEventListener('hashchange',route);route();
 const ro=new ResizeObserver(()=>Object.values(draws).forEach(f=>f()));ro.observe(document.querySelector('main'));ro.observe($('vco'));
