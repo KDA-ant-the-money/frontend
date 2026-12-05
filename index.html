@@ -5,35 +5,22 @@
 <link rel="stylesheet" href="style.css"></head><body>
 <a class="skip" href="#top">본문으로 건너뛰기</a>
 <header><div class="wrap bar">
-  <a class="logo" href="#" aria-label="Nostra 홈"><i></i>Nostra</a>
-  <nav class="nav">
-    <div class="navtabs" id="navtabs">
-    <div class="menu">
-      <button class="mtrig" id="mtrig" aria-expanded="false" aria-haspopup="true" aria-controls="mdrop">종목 확인</button>
-      <div class="mdrop" id="mdrop" role="menu">
-        <button role="menuitem" data-mkt="코스피"><b>코스피</b></button>
-        <button role="menuitem" data-mkt="코스닥"><b>코스닥</b></button>
-        <a role="menuitem" href="#watch" class="mdwatch"><b>관심 종목 <span class="wcount" id="wcount2"></span></b></a>
-      </div>
-    </div>
-    <a href="#watch" id="mwatch" class="navwatch">관심 종목<span class="wcount" id="wcount"></span></a>
-    <a href="#record">적중 기록</a><a href="#pricing">요금</a>
-    </div>
+  <div class="brand">
+    <a class="logo" href="#" aria-label="Nostra 홈"><i></i>Nostra</a>
+    <nav class="tabs" aria-label="주 메뉴">
+      <a class="tab" id="mtrig" href="#list">종목 확인</a>
+      <a class="tab" id="mwatch" href="#watch">나의 관심종목<span class="wcount" id="wcount"></span></a>
+      <a class="tab" id="mpay" href="#checkout">요금제</a>
+    </nav>
+  </div>
+  <div class="nav">
     <div class="navtools">
     <button class="msearch" id="msearch" aria-label="종목 검색">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     </button>
-    <div class="navwrap">
-      <form class="navsrch" id="navForm" role="search" autocomplete="off">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-        <input id="navInput" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="navSug" aria-autocomplete="list" placeholder="종목명 또는 종목코드 검색" aria-label="종목 검색">
-        <button class="clear" type="button" data-clear aria-label="검색어 지우기">×</button>
-      </form>
-      <div class="sug" id="navSug" role="listbox" aria-label="검색 제안"></div>
+    <button class="btn ghost" id="openLogin">로그인</button>
     </div>
-    <button class="btn" id="openLogin">로그인</button>
-    </div>
-  </nav>
+  </div>
 </div></header>
 <div class="wrap page-nav" id="pageNav" hidden><button class="back" type="button" id="pageBack">뒤로가기</button></div>
 <main id="top">
@@ -43,9 +30,10 @@
     <source src="assets/home-bg.mp4" type="video/mp4">
   </video>
 
-  <div class="wrap stage-in">
-    <div>
+  <div class="wrap stage-in hero2">
+    <div class="hero-l">
       <h1>실적 발표보다 먼저,<br>데이터가 말하는 분기 실적</h1>
+      <p class="lead">상장사 <b id="cnt3"></b>곳의 다음 분기 매출과 영업이익을 실적 발표 전에 대체데이터로 예측합니다.</p>
 
       <div class="sugwrap">
       <form class="srch" id="srchForm" role="search" autocomplete="off">
@@ -57,28 +45,82 @@
       <div class="sug" id="sug" role="listbox" aria-label="검색 제안"></div>
       </div>
       <div class="quick">
-        <button data-go="002310">아세아제지</button><button data-go="011280">태림포장</button><button data-go="002200">한국수출포장공업</button></div>
+        <button data-go="005930">삼성전자</button><button data-go="000660">SK하이닉스</button><button data-go="005380">현대자동차</button></div>
     </div>
 
-    <div class="glass lit card"><div class="in">
-      <div class="pvb" id="pvb"></div>
-    </div></div>
+    <!-- 서비스 소개 영상 자리: 영상이 준비되면 .vslot-in 을 <video> 로 바꾸세요 (16:9) -->
+    <div class="vslot" role="img" aria-label="서비스 소개 영상 자리 (준비 중)">
+      <div class="vslot-in">
+        <span class="vplay" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+        <b>서비스 소개 영상</b>
+        <small>준비 중</small>
+      </div>
+    </div>
   </div>
 </div>
 
+<!-- 서비스 소개: 스크롤하면 단계별로 나타납니다. 움직임 줄이기 설정에서는 서서히 나타나기만 합니다 -->
+<section id="about"><div class="wrap">
+  <div class="ab-head">
+    <span class="eyebrow rv">Nostra는 이렇게 일해요</span>
+    <h2 class="rv" style="--i:1">발표를 기다리지 않아도,<br>다음 분기가 보입니다</h2>
+    <p class="lead rv" style="--i:2">수출, 생산, 출하처럼 매달 먼저 나오는 숫자로 기업의 분기 실적을 미리 계산합니다.</p>
+  </div>
+
+  <div class="story" id="story">
+    <div class="story-vis" aria-hidden="true">
+      <div class="sv glass lit"><div class="in">
+        <div class="sv-p on" data-p="0"><small class="sv-k">이번 분기 반영한 지표 예시</small><div class="sv-chips" id="svChips"></div></div>
+        <div class="sv-p" data-p="1" id="svFc"></div>
+        <div class="sv-p" data-p="2" id="svCk"></div>
+      </div></div>
+    </div>
+    <div class="steps-w"><span class="sline" aria-hidden="true"><i id="sline"></i></span>
+    <ol class="steps">
+      <li class="step on" data-s="0"><span class="sn">01</span><h3>먼저 나오는 데이터를 모읍니다</h3><p>관세청 수출입, 통계청 생산·출하, 한국은행 지표 <b id="svN"></b>개를 업종에 맞게 골라 씁니다. 실적 발표보다 몇 주에서 몇 달 먼저 공개되는 숫자들입니다.</p></li>
+      <li class="step" data-s="1"><span class="sn">02</span><h3>분기 실적을 미리 계산합니다</h3><p>지표의 움직임과 과거 실적의 관계로 다음 분기 매출과 영업이익을 예측하고, 작년 같은 분기보다 늘어날 확률까지 보여 드립니다.</p></li>
+      <li class="step" data-s="2"><span class="sn">03</span><h3>발표 뒤에는 오차를 공개합니다</h3><p>잠정·실제 실적이 나오면 예측과 나란히 놓고 얼마나 빗나갔는지 그대로 기록합니다. 종목마다 지난 오차를 보고 믿을 만한지 판단하세요.</p></li>
+    </ol></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat rv"><b><i data-count id="stC">0</i><small>곳</small></b><span>예측하는 상장사</span></div>
+    <div class="stat rv" style="--i:1"><b><i data-count id="stS">0</i><small>개</small></b><span>활용하는 대체데이터 지표</span></div>
+    <div class="stat rv" style="--i:2"><b><i data-count id="stQ">0</i><small>개</small></b><span>쌓아 온 분기별 예측 기록</span></div>
+  </div>
+  <div class="ab-cta rv"><a class="btn" href="#list">종목 확인하기</a></div>
+</div></section>
+
 <section id="browse"><div class="wrap">
-<div id="vlist" hidden><div class="bhead"><h2 id="vh"></h2><div class="seg" id="seg"><button data-m="">전체</button><button data-m="코스피">코스피</button><button data-m="코스닥">코스닥</button></div><button type="button" class="btn ghost" id="bell1">알림 설정</button></div>
- <div class="lay" id="lay"><nav class="inds" id="inds" aria-label="업종"></nav><div>
- <table class="list" id="tb"><thead><tr><th>종목</th><th id="thp">주가</th><th><button data-sort="rev">예상 매출</button><small>전분기 대비</small></th><th><button data-sort="op">예상 영업이익</button><small>전분기 대비</small></th><th><button data-sort="err">매출 오차</button></th><th><span class="sr">관심 종목</span></th></tr></thead><tbody id="rows"></tbody></table><p id="none" hidden>해당하는 종목이 없습니다.</p><button type="button" class="btn ghost more" id="more">더 보기</button></div></div></div>
+<!-- 결제 화면: 머리말 "요금제"와 요금 영역의 "구독 시작하기"에서 들어옵니다. 결제 대행사는 아직 연결 전이라 결제하기는 로그인 창을 엽니다 -->
+<div id="vpay" class="pay" hidden>
+ <h2>결제</h2>
+ <div class="paygrid">
+  <div class="glass price"><div class="in">
+   <span class="qtag">Nostra 구독</span>
+   <div class="n" style="margin-top:18px">7,900<small>원 / 월</small></div>
+   <ul><li><span>상장사 <b id="cnt2"></b>곳의 매출·영업이익 예측</span></li><li><span>관심 종목 대체데이터 변화 알림</span></li></ul>
+  </div></div>
+  <div class="panel paysum">
+   <h3>결제 정보</h3>
+   <dl><dt>상품</dt><dd>Nostra 월 구독</dd><dt>결제 주기</dt><dd>매월</dd><dt>결제 금액</dt><dd><b>7,900원</b></dd></dl>
+   <button class="btn" id="pay">결제하기</button>
+   <p class="fine">결제하려면 먼저 로그인해 주세요.</p>
+  </div>
+ </div>
+</div>
+<div id="vlist" hidden><div class="bhead"><div class="bhl"><h2 id="vh"></h2><div class="seg" id="seg"><button data-m="">전체</button><button data-m="코스피">코스피</button><button data-m="코스닥">코스닥</button></div></div><button type="button" class="btn ghost" id="bell1">알림 설정</button></div>
+ <div class="lay" id="lay"><aside class="panel indbox" id="indbox"><h3>업종</h3><nav class="inds" id="inds" aria-label="업종"></nav></aside><div class="panel listbox">
+ <table class="list rows" id="tb"><thead><tr><th>종목</th><th id="thp">주가</th><th><button data-sort="rev">예상 매출</button><small>(전분기 대비)</small></th><th><button data-sort="op">예상 영업이익</button><small>(전분기 대비)</small></th><th><span class="sr">관심 종목</span></th></tr></thead><tbody id="rows"></tbody></table><p id="none" hidden>해당하는 종목이 없습니다.</p><button type="button" class="btn ghost more" id="more">더 보기</button></div></div></div>
 <div id="vco" class="graphs" hidden>
  <div class="bfall w"><div class="beam bf-top" aria-hidden="true"><i></i><span class="fibre"></span><b></b></div><div class="glass lit bfcard"><div class="in"><div class="bfbody">
   <small class="code" id="code"></small>
   <div class="row2"><div class="bfname"><b id="name"></b><button type="button" class="wstar" id="w2" aria-label="관심 종목"></button><button type="button" class="wstar" id="bell2" aria-label="알림 설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20.5h4"/></svg></button><span class="badge" id="badge"></span></div><a class="btn ghost" id="price" target="_blank" rel="noopener">주가 보기</a></div>
   <div class="kpi" id="kpi"></div></div></div></div></div>
- <div class="panel w" id="p1"><div class="row2"><h3 id="t1"></h3><div class="seg" id="r1"></div></div><div class="key" id="k1"><span><i class="dot full"></i>노스트라 예측 (과거는 재현)</span><span><i class="dot"></i>잠정실적</span><span><i class="dot rep"></i>정기보고서</span><span id="nx"></span></div><div class="fig days" id="c1"></div></div>
+ <div class="panel w" id="p1"><div class="row2"><div class="seg" id="r1"></div></div><div class="key" id="k1"><span><i class="dot full"></i>노스트라 실적 예상치 발표</span><span><i class="dot"></i>잠정 실적 발표</span><span><i class="dot rep"></i>실제 실적 발표</span><span id="nx"></span></div><div class="fig days" id="c1"></div></div>
  <div class="panel w" id="p2"><div class="row2"><h3>매출과 영업이익</h3><div class="key"><span><i class="bar"></i>매출</span><span><i class="bar op"></i>영업이익</span><span><i class="dot pd"></i>노스트라 예측</span></div></div><div class="bars" id="c2" tabindex="0" aria-label="분기별 매출과 영업이익. 옆으로 밀면 지난 분기가 나옵니다"></div></div>
- <div class="panel" id="p4"><h3>대체데이터</h3><table class="list alt"><thead><tr><th>이름</th><th>작년 대비</th><th><button data-alt="hit">적중률</button></th><th><button data-alt="err">오차</button></th><th>추이</th></tr></thead><tbody id="alts"></tbody></table></div>
- <div class="panel" id="p5"><h3>같은 업종, 곧 발표할 종목</h3><table class="list alt"><thead><tr><th>종목</th><th>발표 예상일</th><th>매출 오차</th></tr></thead><tbody id="peers"></tbody></table></div>
+ <div class="panel" id="p4"><h3>이 기업에 사용한 대체데이터</h3><table class="list alt"><thead><tr><th>이름</th><th>작년 대비</th><th><button data-alt="hit">적중률</button></th><th><button data-alt="err">오차</button></th><th>추이</th></tr></thead><tbody id="alts"></tbody></table></div>
+ <div class="panel" id="p5"><h3>같은 업종, 곧 발표할 종목</h3><table class="list alt"><thead><tr><th>종목</th><th>발표 예상일</th><th>매출 오차</th><th>영업이익 오차</th></tr></thead><tbody id="peers"></tbody></table></div>
 </div></div></section>
 <section id="record"><div class="wrap split">
   <div>
@@ -136,8 +178,8 @@
   </div></div>
 </div>
 <dialog id="alt"><button type="button" class="close" data-close aria-label="닫기">×</button><h2 id="altname"></h2><div class="altgrid"><div>
-  <div class="row2"><div class="seg" id="r2"></div><div class="seg" id="vs"><button data-v="rev">매출</button><button data-v="op">영업이익</button><button data-v="">없음</button></div></div>
-  <div class="key" id="k6"></div><div class="fig" id="c6"></div><div id="opbox"><div class="key"><span><i style="border-color:var(--blue)"></i>영업이익</span></div><div class="fig mini" id="c7"></div></div></div>
+  <div class="row2"><div class="seg" id="r2"></div><div class="chk" id="vs" role="group" aria-label="대체데이터와 함께 볼 실적"><label><input type="checkbox" value="op">영업이익</label><label><input type="checkbox" value="rev">매출액</label></div></div>
+  <div class="key" id="k6"></div><div class="unit">세로축: 작년 같은 분기 대비 변화율(%)</div><div class="fig" id="c6"></div><div id="opbox"><div class="key"><span><i style="border-color:var(--blue)"></i>영업이익</span></div><div class="fig mini" id="c7"></div></div></div>
  <div><h3>어떤 자료인가</h3><p id="altwhat"></p><h3>최근 동향</h3><p id="altnow"></p><h3>매출과의 관계</h3><p id="altfit"></p></div></div></dialog>
 <dialog id="noti"><button type="button" class="close" data-close aria-label="닫기">×</button><h2>알림 설정</h2><label><input type="checkbox" value="alt">새 대체데이터</label><label><input type="checkbox" value="pred">예상 실적</label><label><input type="checkbox" value="real">실제 실적 발표</label><p>관심 종목의 알림입니다. 알림 발송은 준비 중입니다.</p></dialog>
 <div id="toast" role="status"></div>

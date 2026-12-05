@@ -1,5 +1,6 @@
 var tt;function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on")},2600)}
-document.getElementById("sub").onclick=function(){openLogin()};
+document.getElementById("sub").onclick=function(){location.hash="checkout"};
+document.getElementById("pay").onclick=function(){openLogin()};
 
 var lg=document.getElementById("login"),lastFocus=null;
 function openLogin(){lastFocus=document.activeElement;lg.classList.add("on");document.body.style.overflow="hidden";lg.querySelector(".kakao").focus()}
@@ -103,10 +104,9 @@ function initBeam(root){
 
 var SLPOS={};
 function initSpotlight(root){
-  [].forEach.call((root||document).querySelectorAll(".flt, .seg, .navtabs"),function(bar){
+  [].forEach.call((root||document).querySelectorAll(".flt, .seg"),function(bar){
     if(bar.dataset.sl)return;
     bar.dataset.sl="1";
-    if(bar.classList.contains("navtabs"))bar.dataset.slItems=":scope > .menu > .mtrig, :scope > a";
     bar.classList.add("sl");
     var pill=document.createElement("div");pill.className="sl-pill";
     var hov=document.createElement("div");hov.className="sl-hover";
@@ -152,7 +152,7 @@ function initSpotlight(root){
       rim.style.setProperty("--o",(slClamp(f,0,1)*0.85+st.pulse*0.5).toFixed(3));
       beam.style.setProperty("--bw",(w*slLerp(0.18,1.05,slClamp(f,0,1))+16)+"px");
       beam.style.setProperty("--x",(st.cx-(w*slLerp(0.18,1.05,slClamp(f,0,1))+16)/2)+"px");
-      beam.style.setProperty("--y",(ab.t-(bar.classList.contains("navtabs")?64:124))+"px");
+      beam.style.setProperty("--y",(ab.t-124)+"px");
       beam.style.setProperty("--tilt",st.tilt.toFixed(2)+"deg");
       beam.style.setProperty("--bo",(slLerp(SL.BEAM_OPACITY[0],SL.BEAM_OPACITY[1],slClamp(f,0,1))*0.55+st.pulse*0.35).toFixed(3));
       floor.style.setProperty("--x",st.L+"px");floor.style.setProperty("--w",w+"px");
@@ -233,12 +233,6 @@ var R=[["종이·목재",26,5.9,"3.0%p",1],["운송",27,7.0,"4.0%p",1],["식품"
 document.querySelector("#rec tbody").innerHTML=R.map(function(r){
   if(r[0]=="gap")return '<tr class="gap"><td colspan="4">'+r[1]+'</td></tr>';
   return '<tr class="'+(r[4]?'':'w')+'"><td>'+r[0]+'</td><td>'+(r[1]||"")+'</td><td><div class="m"><i style="width:'+(r[2]*2.4)+'px"></i>'+r[2].toFixed(1)+'%</div></td><td>'+(r[3]||"")+'</td></tr>'}).join("");
-var mtrig=document.getElementById("mtrig"),mdrop=document.getElementById("mdrop");
-function closeMenu(){mdrop.classList.remove("on");mtrig.setAttribute("aria-expanded","false")}
-mtrig.onclick=function(e){e.stopPropagation();var on=mdrop.classList.toggle("on");mtrig.setAttribute("aria-expanded",on)};
-document.addEventListener("click",closeMenu);
-document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMenu()});
-mdrop.onclick=function(e){e.stopPropagation()};
 
 /* ===== 목록: 업종별 ===== */
 const G=Object.groupBy(C,c=>c.ind),names=['',...Object.keys(G).sort((a,b)=>a.localeCompare(b,'ko'))],last=a=>a.length?a[a.length-1]:null;
@@ -248,8 +242,8 @@ const chg=(v,p)=>v==null||p==null?'':p>0?(v<=0?'적자 전환':pct((v/p-1)*100))
 const Q={},quote=c=>{const q=Q[c];return q?q.price.toLocaleString()+'원'+(q.rate==null?'':`<small style="color:var(--${q.rate<0?'dn':q.rate>0?'up':'mute'})">${pct(q.rate)}</small>`):'-'};
 const ask=async K=>{if(API)for(let i=0;i<K.length;i+=100)Object.assign(Q,await fetch(API+'/api/prices?codes='+K.slice(i,i+100)).then(r=>r.ok?r.json():{}).catch(()=>({})))};
 async function live(){const E=()=>[...document.querySelectorAll('[data-p]')].filter(e=>e.offsetParent);if(document.hidden||!API)return;await ask([...new Set(E().map(e=>e.dataset.p))]);E().forEach(e=>{if(Q[e.dataset.p])e.innerHTML=quote(e.dataset.p)})}
-setInterval(live,1e4);$('thp').hidden=!API;
-const SORT={rev:c=>c.n[0],op:c=>c.n[4],err:c=>c.err};
+setInterval(live,1e4);$('thp').innerHTML=API?'주가':'주가<small>테스트용 가상</small>';
+const SORT={rev:c=>c.n[0],op:c=>c.n[4]},FK={};
 $('inds').innerHTML=names.map(n=>`<button type="button" data-n="${esc(n)}">${esc(n)||'전체'}</button>`).join('');
 $('inds').onclick=e=>{const b=e.target.closest('button');if(b){indi=b.dataset.n;max=100;list()}};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mkt=b.dataset.m;max=100;list()});
@@ -258,10 +252,12 @@ $('more').onclick=()=>{max+=100;list()};
 const by=(f,d)=>(a,b)=>{const x=f(a),y=f(b);return x==null?1:y==null?-1:(x-y)*d};
 const arrow=(q,k,d)=>document.querySelectorAll(`[data-${q}]`).forEach(b=>b.closest('th').setAttribute('aria-sort',b.dataset[q]!=k?'none':d>0?'ascending':'descending'));
 function list(){const w=location.hash=='#watch',L=(w?C.filter(c=>watch[c.code]):G[indi]||C).filter(c=>w||!mkt||c.mkt==mkt).sort(by(SORT[sort],dir));
- $('vh').textContent=w?'관심 종목':D.fq[5]+'분기 실적 미리보기';$('seg').hidden=$('inds').hidden=w;$('bell1').hidden=!w;$('lay').style.display=w?'block':'';arrow('sort',sort,dir);
+ $('vh').textContent=w?'나의 관심종목':'종목 데이터';$('seg').hidden=$('indbox').hidden=w;$('bell1').hidden=!w;$('lay').style.display=w?'block':'';arrow('sort',sort,dir);
  [...$('inds').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==indi));document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==mkt));
- const cell=(v,p)=>`<td><div class="cell num">${won(v)}<small>${chg(v,p)}</small></div>`;
- $('rows').innerHTML=L.slice(0,max).map(c=>`<tr class="row" data-c="${c.code}"><td><div class="cell co"><i>${esc(c.name[0])}</i><a class="nm" href="#${c.code}">${esc(c.name)}</a></div>${API?`<td><div class="cell num" data-p="${c.code}">${quote(c.code)}</div>`:''}${cell(c.n[0],last(c.ra))}${cell(c.n[4],last(c.oa))}<td><div class="cell num">${c.err==null?'-':c.err.toFixed(1)+'%'}</div><td><div class="cell" style="padding-block:2px"><button type="button" class="wstar" data-w="${c.code}" aria-pressed="${!!watch[c.code]}" aria-label="${esc(c.name)} 관심 종목">${watch[c.code]?'★':'☆'}</button></div></tr>`).join('');
+ /* 값 옆에 (전분기 대비) 를 한 줄로. 주가는 백엔드가 없으면 상세 차트와 같은 테스트용 가상 주가의 마지막 값 */
+ const ud=(v,p)=>v==null||p==null?'':v>p?'up':v<p?'dn':'',cell=(v,p)=>{const t=chg(v,p);return`<td><div class="cell num">${won(v)}${t?`<small class="${ud(v,p)}">(${t})</small>`:''}</div>`};
+ const px=c=>{if(API)return quote(c.code);const P=FK[c.code]||(FK[c.code]=fakePrices(c.code)),a=P.at(-1)[1],r=(a/P.at(-2)[1]-1)*100;return a.toLocaleString()+'원'+`<small class="${r>0?'up':r<0?'dn':''}">${pct(r)}</small>`};
+ $('rows').innerHTML=L.slice(0,max).map(c=>`<tr class="row" data-c="${c.code}"><td><div class="cell co"><i>${esc(c.name[0])}</i><a class="nm" href="#${c.code}">${esc(c.name)}</a></div><td><div class="cell num"${API?` data-p="${c.code}"`:''}>${px(c)}</div>${cell(c.n[0],last(c.ra))}${cell(c.n[4],last(c.oa))}<td><div class="cell" style="padding-block:2px"><button type="button" class="wstar" data-w="${c.code}" aria-pressed="${!!watch[c.code]}" aria-label="${esc(c.name)} 관심 종목">${watch[c.code]?'★':'☆'}</button></div></tr>`).join('');
  $('tb').hidden=!L.length;$('none').hidden=!!L.length;$('more').hidden=L.length<=max;live()}
 $('rows').onclick=e=>{const w=e.target.closest('[data-w]'),r=e.target.closest('tr');if(w){toggleWatch(w.dataset.w);list()}else if(r)location.hash=r.dataset.c};
 /* ===== 검색 ===== */
@@ -272,10 +268,9 @@ function wire(inp,box){const form=inp.closest('form');let L=[],at=0;
  inp.onkeydown=e=>{if(e.isComposing)return;const k={ArrowDown:1,ArrowUp:-1}[e.key];if(k){e.preventDefault();at=Math.max(0,Math.min(L.length-1,at+k));paint()}else if(e.key=='Escape')close()};
  form.onsubmit=e=>{e.preventDefault();go(L[at])};form.querySelector('[data-clear]').onclick=()=>{inp.value='';inp.oninput();inp.focus()};
  box.onpointerdown=e=>e.preventDefault();box.onclick=e=>{const b=e.target.closest('[data-c]');if(b)go(BY[b.dataset.c])};inp.onblur=close;inp.onfocus=()=>inp.value&&paint()}
-wire($('srchInput'),$('sug'));wire($('navInput'),$('navSug'));
+wire($('srchInput'),$('sug'));
 $('msearch').onclick=()=>{location.hash='';setTimeout(()=>$('srchInput').focus(),60)};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>location.hash=b.dataset.go);
-document.querySelectorAll('[data-mkt]').forEach(b=>b.onclick=()=>{closeMenu();mkt=b.dataset.mkt;if(location.hash=='#list')list();else location.hash='list'});
 /* ---- 그래프 ---- */
 const key=(id,S)=>$(id).innerHTML=S.map(s=>`<span><i style="border-color:${s.c};${s.dash?'border-top-style:dashed':''}"></i>${esc(s.n)}</span>`).join('');
 function step(r){r=r||1;const p=10**Math.floor(Math.log10(r/4)),m=r/4/p;return(m>5?10:m>2?5:m>1?2:1)*p}
@@ -300,35 +295,61 @@ function hover(s,tip,x,gx,rows){let at=x.length-1;const show=i=>{at=i=Math.max(0
  s.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();show(at+k)}}}
 
 /* ---- 기간 단추 ---- */
-const SPAN=[['6M',2],['1Y',4],['3Y',12],['ALL',99]];
+const SPAN=[['6개월',2],['1년',4],['3년',12],['전체',99]];
 function spans(id,on,f){$(id).innerHTML=SPAN.map(([n])=>`<button type="button">${n}</button>`).join('');[...$(id).children].forEach((b,i)=>b.onclick=()=>{[...$(id).children].forEach((x,k)=>x.setAttribute('aria-pressed',k==i));f(SPAN[i][1])});$(id).children[on].click()}
 
 /* ---- 발표일: 예측 → 잠정실적 → 정기보고서 ---- */
 const DAY=864e5,qend=q=>Date.UTC(+q.slice(0,4),q[5]*3,0),md=t=>{const d=new Date(t);return d.getUTCMonth()+1+'.'+d.getUTCDate()},ymd=t=>{const d=new Date(t);return d.getUTCFullYear()+'년 '+(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일'};
 /* 다음 발표일은 작년 같은 분기에 걸린 날수로 짐작 */
 const next=c=>{const i=D.rq.length-4,g=c.first[i]??c.rep[i];return g==null?null:qend(D.fq)+g*DAY};
-/* 주가 선 위에 예측일과 발표일을 찍음. 주가 파일이 없으면 날짜만 */
-function days(c,n,P){const el=$('c1'),t1=Date.now(),t0=Math.max(Date.parse(D.asofs[0]),n>90?0:t1-n*91.3*DAY),R=[];
- D.rq.forEach((q,i)=>{if(c.rep[i]!=null)R.push({q,a:Date.parse(D.asofs[i]),f:c.first[i]==null?null:qend(q)+c.first[i]*DAY,r:qend(q)+c.rep[i]*DAY})});
- R.push({q:D.fq,a:Date.parse(D.asof)});P=P.filter(p=>p[0]>=t0);
- el.innerHTML='<svg role="img"></svg><div class="tip" hidden></div>';const s=el.firstChild,tip=el.lastChild;let X;
- s.setAttribute('aria-label',R.filter(r=>(r.f??r.r??t1)>t0).map(r=>`${qn(r.q)} 예측 ${ymd(r.a)}`+(r.r?`, 발표 ${ymd(r.f??r.r)}`:'')).join('. '));
- const draw=()=>{const W=s.clientWidth,H=s.clientHeight,L=P.length?74:14,Rt=14,T=34,Bt=52;if(!W)return;X=t=>L+(W-L-Rt)*(t-t0)/(t1-t0);
+/* 주가 차트. 가장 최근에 실적이 나온 분기(지금은 2026년 3분기)의 세 시점을 주가 선 위에 찍고,
+   점에 커서를 올리면 그때의 수치를 보여 줌. 주가가 없으면 가로선 위에 점만 찍음 */
+/* 테스트용 가상 주가: 백엔드 주가가 없을 때만 씀. 종목코드로 씨앗을 정해 늘 같은 모양이 나옴 */
+function fakePrices(code){let s=+code||1;const r=()=>(s=(s*1103515245+12345)%2147483648)/2147483648,g=()=>Math.sqrt(-2*Math.log(r()||1e-9))*Math.cos(2*Math.PI*r()),P=[];
+ let p=5000+Math.floor(r()*95)*1000;for(let t=Date.UTC(2021,0,4);t<=Date.now();t+=DAY){const w=new Date(t).getUTCDay();if(w&&w<6){p*=1+.0003+.015*g();P.push([t,Math.max(10,Math.round(p/10)*10)])}}return P}
+const EV={f:'노스트라 실적 예상치 발표',p:'잠정 실적 발표',r:'실제 실적 발표'};
+function days(c,n,P,fake){const el=$('c1'),t1=Date.now(),t0=n>90?(P.length?P[0][0]:Date.parse(D.asofs[0])):t1-n*91.3*DAY,i=D.rq.length-1,q=D.rq[i],E=[];
+ E.push({k:'f',t:Date.parse(D.asofs[i]),v:[['예상 매출',c.rp[i]],['예상 영업이익',c.op[i]]]});
+ if(c.first[i]!=null)E.push({k:'p',t:qend(q)+c.first[i]*DAY,v:[]});
+ if(c.rep[i]!=null)E.push({k:'r',t:qend(q)+c.rep[i]*DAY,v:[['매출',c.ra[i]],['영업이익',c.oa[i]]]});
+ P=P.filter(p=>p[0]>=t0);
+ el.innerHTML='<svg role="img"></svg><div class="tip" hidden></div>';const s=el.firstChild,tip=el.lastChild;let X,at,on=[];
+ s.setAttribute('aria-label',(P.length?c.name+(fake?' 테스트용 가상 주가. ':' 주가. '):'')+E.map(e=>`${qn(q)} ${EV[e.k]} ${ymd(e.t)}`+e.v.map(([k,v])=>`, ${k} ${won(v)}`).join('')).join('. '));
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight,L=P.length?74:14,Rt=14,T=58,Bt=34;if(!W)return;X=t=>L+(W-L-Rt)*(t-t0)/(t1-t0);
   const v=P.map(p=>p[1]),st=step(Math.max(...v)-Math.min(...v)||1),lo=Math.floor(Math.min(...v)/st)*st,hi=Math.ceil(Math.max(...v)/st)*st;
-  const Y=v=>T+(H-T-Bt)*(hi-v)/(hi-lo||1),at=t=>{if(!P.length)return(T+H-Bt)/2;const k=P.findIndex(p=>p[0]>=t);if(k<0)return Y(P.at(-1)[1]);if(!k)return Y(P[0][1]);const[a,b]=[P[k-1],P[k]];return Y(a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]))};let o='',dots='';
+  const Y=v=>T+(H-T-Bt)*(hi-v)/(hi-lo||1);at=t=>{if(!P.length)return(T+H-Bt)/2;const k=P.findIndex(p=>p[0]>=t);if(k<0)return Y(P.at(-1)[1]);if(!k)return Y(P[0][1]);const[a,b]=[P[k-1],P[k]];return Y(a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]))};let o='',dots='';
   if(P.length)for(let v=lo;v<=hi;v+=st)o+=`<line x1="${L}" x2="${W-Rt}" y1="${Y(v)}" y2="${Y(v)}" stroke="#151c33"/><text x="${L-8}" y="${Y(v)+5}" text-anchor="end">${v.toLocaleString()}</text>`;
-  R.forEach(r=>{const e=r.f??r.r??t1;if(e<=t0)return;const x=X(Math.max(r.a,t0)),w=X(e)-x,m=x+w/2;
-   o+=`<rect x="${x}" y="${T}" width="${Math.max(w,2)}" height="${H-T-Bt}" fill="${A}" opacity="${r.r?.2:.1}"/>`;
-   if(w>74)o+=`<text x="${m}" y="${T-12}" text-anchor="middle" style="fill:var(--text)">${r.r?Math.round((e-r.a)/DAY)+'일 먼저':'발표 전'}</text><text x="${m}" y="${H-8}" text-anchor="middle">${qn(r.q)}</text>`;else if(r.q[5]=='1')o+=`<text x="${m}" y="${H-8}" text-anchor="middle">${r.q.slice(0,4)}</text>`;
-   const dot=(t,k)=>{if(t&&t>=t0)dots+=`<circle cx="${X(t)}" cy="${at(t)}" r="${n>90?4:6}" ${k}/>`+(w>74&&t!=r.r||w>74&&!r.f?`<text x="${X(t)}" y="${H-30}" text-anchor="middle">${md(t)}</text>`:'')};
-   dot(r.r,'fill="var(--mute2)"');dot(r.f,`fill="var(--card)" stroke="${A}" stroke-width="2.5"`);dot(r.a,`fill="${A}" stroke="var(--card)" stroke-width="2"`)});
-  o+=P.length?`<path d="${P.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${B}" stroke-width="2"/>`:`<line x1="${L}" x2="${W-Rt}" y1="${at()}" y2="${at()}" stroke="#38466f"/>`;
+  /* 아래 날짜 눈금: 기간이 길수록 성기게 */
+  const g=t1-t0,mstep=g<220*DAY?1:g<400*DAY?3:g<1200*DAY?6:12,d0=new Date(t0);
+  for(let d=new Date(Date.UTC(d0.getUTCFullYear(),d0.getUTCMonth()+1,1));+d<=t1;d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1))){const m=d.getUTCMonth();if(m%mstep)continue;
+   o+=`<text x="${X(+d)}" y="${H-8}" text-anchor="middle">${mstep==12||!m?d.getUTCFullYear()+'년':m+1+'월'}</text>`}
+  o+=P.length?`<path d="${P.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${B}" stroke-width="2"/>`:`<line x1="${L}" x2="${W-Rt}" y1="${at()}" y2="${at()}" stroke="#38466f"/><text x="${L}" y="${T-34}">주가 자료를 불러오지 못했습니다</text>`;
+  if(P.length&&fake)o+=`<text x="${L}" y="${T-34}">테스트용 가상 주가</text>`;
+  on=E.filter(e=>e.t>=t0&&e.t<=t1);
+  /* 예상치 발표부터 실제 실적 발표까지(아직이면 오늘까지) 위에서 아래까지 반투명 파랑으로 채움 */
+  let band='';const ef=E.find(e=>e.k=='f'),er=E.find(e=>e.k=='r');
+  if(ef){const b0=Math.max(ef.t,t0),b1=Math.min(er?er.t:t1,t1);if(b1>b0){const x0=X(b0),x1=X(b1);
+   band=`<rect x="${x0}" y="${T}" width="${x1-x0}" height="${H-T-Bt}" fill="${A}" opacity=".24"/>`;
+   if(x1-x0>84)o+=`<text x="${(x0+x1)/2}" y="${T+20}" text-anchor="middle" style="fill:var(--text)">${qn(q)}</text>`}}
+  /* 점마다 이름표: 가까우면 두 줄로 엇갈려 겹치지 않게 */
+  let lx=-1e9,row=0;
+  on.forEach(e=>{const x=X(e.t);o+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${H-Bt}" stroke="var(--line2)" stroke-dasharray="3 4"/>`;
+   row=x-lx<92?1-row:0;lx=x;const tx=Math.min(W-Rt-34,Math.max(L+34,x));
+   o+=`<text x="${tx}" y="${row?T-28:T-10}" text-anchor="middle" style="fill:var(--text);font-size:13px">${{f:'노스트라 예상치',p:'잠정 실적',r:'실제 실적'}[e.k]}</text>`;
+   dots+=`<circle cx="${x}" cy="${at(e.t)}" r="${n>90?5:6.5}" ${e.k=='f'?`fill="${A}" stroke="var(--card)" stroke-width="2"`:e.k=='p'?`fill="var(--card)" stroke="${A}" stroke-width="2.5"`:'fill="var(--mute2)" stroke="var(--card)" stroke-width="2"'}/>`});
+  o=band+o;
   s.innerHTML=o+dots+`<line class="h" y1="${T}" y2="${H-Bt}" stroke="var(--mute2)" visibility="hidden"/>`};
- s.onpointermove=s.onpointerdown=e=>{const x=e.clientX-s.getBoundingClientRect().left,t=t0+(x-X(t0))/(X(t1)-X(t0))*(t1-t0),r=R.findLast(r=>r.a<=t),p=P.findLast(p=>p[0]<=t),h=s.querySelector('.h');if(t<t0||t>t1)return s.onpointerleave();
-  h.setAttribute('x1',x);h.setAttribute('x2',x);h.setAttribute('visibility','visible');
-  tip.innerHTML=[p&&`<b>${p[1].toLocaleString()}원</b> ${ymd(p[0])}`,r&&qn(r.q)+' 예측 '+ymd(r.a),r?.f&&'잠정실적 '+ymd(r.f),r?.r&&'정기보고서 '+ymd(r.r)].filter(Boolean).map(x=>`<div>${x}</div>`).join('');tip.hidden=false;
-  const w=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(s.clientWidth-w,x>s.clientWidth/2?x-w-12:x+12))+'px'};
- s.onpointerleave=()=>{tip.hidden=true;s.querySelector('.h').setAttribute('visibility','hidden')};draws.c1=draw;draw()}
+ const price=t=>{const p=P.findLast(p=>p[0]<=t)||P[0];return p?p[1].toLocaleString()+'원'+(fake?' (가상)':''):null};
+ s.onpointermove=s.onpointerdown=e=>{const x=e.clientX-s.getBoundingClientRect().left,t=t0+(x-X(t0))/(X(t1)-X(t0))*(t1-t0),h=s.querySelector('.h');if(t<t0||t>t1)return s.onpointerleave();
+  /* 점 근처(12px)면 그 시점의 수치, 아니면 그날 주가 */
+  const ev=on.map(e=>[e,Math.abs(X(e.t)-x)]).filter(([,d])=>d<=12).sort((a,b)=>a[1]-b[1])[0]?.[0],p=P.findLast(p=>p[0]<=t);let hx=x,L;
+  if(ev){hx=X(ev.t);L=[`<b>${EV[ev.k]}</b>`,ymd(ev.t),...ev.v.map(([k,v])=>`${k} <b>${won(v)}</b>`),P.length&&`주가 ${price(ev.t)}`]}
+  else if(p)L=[`<b>${p[1].toLocaleString()}원</b>${fake?' (가상)':''} ${ymd(p[0])}`];
+  else return s.onpointerleave();
+  h.setAttribute('x1',hx);h.setAttribute('x2',hx);h.setAttribute('visibility','visible');
+  tip.innerHTML=L.filter(Boolean).map(x=>`<div>${x}</div>`).join('');tip.hidden=false;
+  const w=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(s.clientWidth-w,hx>s.clientWidth/2?hx-w-12:hx+12))+'px'};
+ s.onpointerleave=()=>{tip.hidden=true;s.querySelector('.h')?.setAttribute('visibility','hidden')};draws.c1=draw;draw()}
 
 /* ---- 막대: 매출과 영업이익, 점과 선: 예측. 세 분기가 보이고 옆으로 밀면 지난 분기 ---- */
 function bars(c){const el=$('c2'),R=[...D.rq,D.fq].map((q,i)=>({q,v:[[c.ra[i],c.rp[i]],[c.oa[i],c.op[i]]]})),end=R.at(-1);end.v=[[null,c.n[0]],[null,c.n[4]]];
@@ -357,13 +378,15 @@ $('alts').onclick=e=>{const r=e.target.closest('tr');if(r)openAlt(ALT[r.dataset.
 
 /* ---- 대체데이터 팝업 ---- */
 const SRC=[[/ 값$/,'한국은행 생산자물가에서 이 품목의 값입니다.'],[/수출 단가$/,'관세청 수출 통계에서 무게당 수출 금액입니다.'],[/수출액$/,'관세청 수출 통계에서 이 품목의 수출 금액입니다.'],[/ (생산|출하)$/,'통계청이 조사한 이 업종 공장들의 생산·출하량입니다.'],[/ 매출$/,'통계청이 조사한 이 업종 전체의 매출입니다.'],[/./,'정부가 공개하는 통계입니다.']];
-function openAlt(a){const c=cur;let n=12,vs='rev';$('altname').textContent=a.name;
+function openAlt(a){const c=cur;let n=12;const on={rev:true,op:false};$('altname').textContent=a.name;
  $('altwhat').textContent=SRC.find(x=>x[0].test(a.name))[1]+' 작년 같은 분기보다 몇 % 변했는지 보여드립니다.';
  const k=a.v.findLastIndex(v=>v!=null),v=a.v[k],p=a.v[k-1];$('altnow').textContent=`${qn(D.qs[k])}${D.qs[k]==D.fq?'(지금까지 나온 달)':''}에 작년보다 ${Math.abs(v)}% ${v<0?'줄었습니다':'늘었습니다'}.`+(p==null?'':` 앞 분기(${pct(p)})보다 ${v>p?'높아졌습니다':v<p?'낮아졌습니다':'그대로입니다'}.`);
  $('altfit').textContent=a.n?`이 자료만으로 과거 ${a.n}개 분기의 매출을 맞혀 보니, 늘지 줄지를 ${Math.round(a.hit)}% 맞혔습니다.`:'비교할 분기가 부족합니다.';
- const show=()=>{const f=Math.max(0,D.qs.length-1-n),x=D.qs.slice(f),S=[{n:a.name,c:B,v:a.v.slice(f)}];if(vs=='rev')S.unshift({n:'매출',c:A,v:c.yoy.slice(f),fill:1});key('k6',S);line('c6',x,S,pct,{unit:'%'});
-  $('vs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==vs));const g=Math.max(0,D.rq.length-n);$('opbox').hidden=vs!='op';if(vs=='op')line('c7',D.rq.slice(g),[{n:'영업이익',c:A,v:c.oa.slice(g),fill:1}],won);else delete draws.c7};
- $('vs').onclick=e=>{const b=e.target.closest('button');if(b){vs=b.dataset.v;show()}};$('vs').children[1].hidden=!c.oa.some(v=>v!=null);
+ const show=()=>{const f=Math.max(0,D.qs.length-1-n),x=D.qs.slice(f),S=[{n:a.name,c:B,v:a.v.slice(f)}];if(on.rev)S.unshift({n:'매출',c:A,v:c.yoy.slice(f),fill:1});key('k6',S);line('c6',x,S,pct,{unit:'%'});
+  const g=Math.max(0,D.rq.length-n);$('opbox').hidden=!on.op;if(on.op)line('c7',D.rq.slice(g),[{n:'영업이익',c:A,v:c.oa.slice(g),fill:1}],won);else delete draws.c7};
+ /* 체크한 실적만 대체데이터와 함께 그림: 매출액은 같은 그래프에, 영업이익은 바로 아래 그래프에 */
+ const opOK=c.oa.some(v=>v!=null);if(!opOK)on.op=false;
+ $('vs').querySelectorAll('input').forEach(i=>{i.checked=on[i.value];i.onchange=()=>{on[i.value]=i.checked;show()}});$('vs').querySelector('[value=op]').closest('label').hidden=!opOK;
  $('alt').showModal();spans('r2',2,m=>{n=m;show()})}
 $('alt').onclose=()=>{delete draws.c6;delete draws.c7};
 document.querySelectorAll('dialog').forEach(d=>d.onclick=e=>{if(e.target==d||e.target.closest('[data-close]'))d.close()});
@@ -375,36 +398,55 @@ $('bell1').onclick=$('bell2').onclick=()=>$('noti').showModal();
 
 /* ===== 종목 화면 ===== */
 /* 예측이 작년 같은 분기보다 늘지 줄지를 맞힌 비율 */
+/* 영업이익 오차율: 분기마다 |예측-실제| 를 그 분기 매출로 나눈 값의 평균 (업종별 표의 영업이익 오차와 같은 방식) */
+const opErr=c=>{const E=[];c.op.forEach((p,i)=>{const a=c.oa[i],s=c.ra[i];if(p!=null&&a!=null&&s>0)E.push(Math.abs(p-a)/s*100)});return E.length?avg(E):null};
 const rate=H=>H.length?Math.round(H.filter(Boolean).length/H.length*100)+'%':'-';
 function company(c){cur=c;Object.keys(draws).forEach(k=>k!='c0'&&delete draws[k]);$('alt').close();
- const off=D.qs.indexOf(D.rq[0]),rh=[],oh=[],oe=[];
+ const off=D.qs.indexOf(D.rq[0]),rh=[],oh=[];
  c.rp.forEach((p,i)=>{const a=c.ra[i],y=c.yoy[off+i];if(p!=null&&a!=null&&y!=null)rh.push(p>a/(1+y/100)==y>0)});
- c.op.forEach((p,i)=>{const a=c.oa[i],l=c.oa[i-4],s=c.ra[i];if(p==null||a==null)return;if(l!=null)oh.push(p>l==a>l);if(s>0)oe.push(Math.abs(p-a)/s*100)});
+ c.op.forEach((p,i)=>{const a=c.oa[i],l=c.oa[i-4];if(p==null||a==null)return;if(l!=null)oh.push(p>l==a>l)});
  $('code').textContent=c.code+' · '+c.ind;$('name').textContent=c.name;star();$('price').href='https://finance.naver.com/item/main.naver?code='+c.code;
- $('badge').hidden=c.prob==null;$('badge').textContent=c.prob>=50?'High':'Low';$('badge').title=`매출이 작년보다 늘어날 확률 ${c.prob}%`;
+ $('badge').hidden=c.prob==null;$('badge').textContent=c.prob>=50?'High':'Low';$('badge').title=`매출 상승 확률 ${c.prob}% (작년 같은 분기 대비)`;
  const two=(t,a,b)=>`<div><small>${t}</small><dl><dt>매출</dt><dd>${a}</dd><dt>영업이익</dt><dd>${b}</dd></dl></div>`;
- $('kpi').innerHTML=two(D.fq[5]+'분기 예상',won(c.n[0]),won(c.n[4]))+two('오차율',c.err==null?'-':c.err.toFixed(1)+'%',oe.length?`매출의 ${avg(oe).toFixed(1)}%`:'-')+two('적중률',rate(rh),rate(oh))+`<div><small>매출이 늘어날 확률</small><strong>${c.prob==null?'-':c.prob+'%'}</strong></div>`;
+ const oe=opErr(c),qoq=(v,p)=>{const t=chg(v,p);return t?` <small class="qoq ${v>p?'up':v<p?'dn':''}" title="전분기 대비"><span class="sr">전분기 대비 </span>${t}</small>`:''};
+ $('kpi').innerHTML=two(D.fq[5]+'분기 예상',won(c.n[0])+qoq(c.n[0],last(c.ra)),won(c.n[4])+qoq(c.n[4],last(c.oa)))+two('오차율',c.err==null?'-':c.err.toFixed(1)+'%',oe==null?'-':`매출의 ${oe.toFixed(1)}%`)+two('적중률',rate(rh),rate(oh))+`<div><small>매출 상승 확률</small><strong>${c.prob==null?'-':c.prob+'%'}</strong></div>`;
  const e=next(c);$('nx').textContent=e?'다음 발표 예상 '+ymd(e):'';$('p1').hidden=!c.rep.some(v=>v!=null);
- const chart=P=>{$('c1').style.height=P.length?'':'190px';$('t1').textContent=P.length?'주가와 실적 발표일':'실적 발표보다 얼마나 먼저 나왔나';spans('r1',0,n=>days(c,n,P))};
+ const chart=(P,fake)=>{$('c1').style.height=P.length?'':'190px';spans('r1',0,n=>days(c,n,P,fake))};
  /* 주가가 늦게 오면 날짜부터 보여 주고, 오면 다시 그림 */
  const b=$('price');delete b.dataset.p;b.textContent='주가 보기';const late=setTimeout(()=>cur==c&&chart([]),700);
- Promise.all([API?fetch(API+'/api/prices/'+c.code).then(r=>r.ok?r.json():[]).catch(()=>[]):[],ask([c.code])]).then(([P])=>{clearTimeout(late);if(cur!=c)return;P=P.map(([d,v])=>[Date.parse(d),v]);const q=Q[c.code];if(q){P.push([Date.now(),q.price]);b.dataset.p=c.code;b.innerHTML=quote(c.code)}chart(P)});
+ Promise.all([API?fetch(API+'/api/prices/'+c.code).then(r=>r.ok?r.json():[]).catch(()=>[]):[],ask([c.code])]).then(([P])=>{clearTimeout(late);if(cur!=c)return;P=P.map(([d,v])=>[Date.parse(d),v]);const fake=!P.length;if(fake)P=fakePrices(c.code);const q=Q[c.code];if(q){P.push([Date.now(),q.price]);b.dataset.p=c.code;b.innerHTML=quote(c.code)}chart(P,fake)});
  $('p2').hidden=!c.ra.length;if(!$('p2').hidden)bars(c);
  ALT=c.s.map(i=>{const[name,v]=D.s[i];return{name,v,now:v.findLast(x=>x!=null),...fit(c,v)}});$('p4').hidden=!ALT.length;alts();
  const now=Date.now(),L=G[c.ind].filter(x=>x!=c).map(x=>[x,next(x)]).filter(x=>x[1]>now).sort((a,b)=>a[1]-b[1]).slice(0,5);$('p5').hidden=!L.length;
- $('peers').innerHTML=L.map(([x,t])=>`<tr class="row" data-c="${x.code}"><td><div class="cell co"><i>${esc(x.name[0])}</i><a class="nm" href="#${x.code}">${esc(x.name)}</a></div><td><div class="cell num">${md(t)}<small>D-${Math.ceil((t-now)/DAY)}</small></div><td><div class="cell num">${x.err==null?'-':x.err.toFixed(1)+'%'}</div></tr>`).join('')}
+ $('peers').innerHTML=L.map(([x,t])=>`<tr class="row" data-c="${x.code}"><td><div class="cell co"><i>${esc(x.name[0])}</i><a class="nm" href="#${x.code}">${esc(x.name)}</a></div><td><div class="cell num">${md(t)}<small>D-${Math.ceil((t-now)/DAY)}</small></div><td><div class="cell num">${x.err==null?'-':x.err.toFixed(1)+'%'}</div><td><div class="cell num">${(e=>e==null?'-':e.toFixed(1)+'%')(opErr(x))}</div></tr>`).join('')}
 $('peers').onclick=e=>{const r=e.target.closest('tr');if(r)location.hash=r.dataset.c};
 function star(){const on=!!watch[cur.code];$('w2').textContent=on?'★':'☆';$('w2').setAttribute('aria-pressed',on)}
 $('w2').onclick=()=>{toggleWatch(cur.code);star()};
 $('pageBack').onclick=()=>{location.hash=cur?'list':''};
-function route(){const h=location.hash.slice(1),c=BY[h],l=h=='list'||h=='watch';document.body.classList.toggle('browsing',!!c||l);$('vlist').hidden=!l;$('vco').hidden=!c;$('pageNav').hidden=!c&&!l;
- $('mtrig').setAttribute('aria-pressed',!!c||h=='list');document.querySelectorAll('.navtabs>a').forEach(a=>a.getAttribute('href')=='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+function route(){const h=location.hash.slice(1),c=BY[h],l=h=='list'||h=='watch',p=h=='checkout';document.body.classList.toggle('browsing',!!c||l||p);$('vlist').hidden=!l;$('vco').hidden=!c;$('vpay').hidden=!p;$('pageNav').hidden=!c&&!l&&!p;
+ [['mtrig',!!c||h=='list'],['mwatch',h=='watch'],['mpay',p]].forEach(([i,on])=>on?$(i).setAttribute('aria-current','page'):$(i).removeAttribute('aria-current'));
  if(c){company(c)}else{cur=null;if(l){list();initSpotlight($('vlist'));dispatchEvent(new Event('resize'));$('inds').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center',inline:'center'})}}
  const t=(h=='record'||h=='pricing')&&$(h);t?t.scrollIntoView():scrollTo({top:0,behavior:'instant'})}
 /* 첫 화면 카드 */
-{const c=BY['002310']||C[0];if(c){$('pvb').innerHTML=`<div class="pvh"><div><b>${esc(c.name)}</b><span>${esc(c.ind)}</span></div><span class="qtag" style="font-size:14px">${qn(D.fq)}</span></div><div class="kpi two"><div><small>예상 매출</small><strong>${won(c.n[0])}</strong></div><div><small>작년 대비</small><strong class="up">${pct(up(c))}</strong></div></div><div class="key" id="k0"></div><div class="fig mini" id="c0"></div><a class="btn" style="display:block;text-align:center;margin-top:20px" href="#${c.code}">자세히 보기</a>`;
- const S=[{n:'매출',c:A,v:c.yoy,fill:1}];if(c.s.length)S.push({n:D.s[c.s[0]][0],c:B,v:D.s[c.s[0]][1]});key('k0',S);line('c0',D.qs,S,pct,{unit:'%'})}}
-$('cnt').textContent=C.length.toLocaleString();$('foot').textContent=`자료 DART·한국은행·통계청·관세청${API?'·키움증권':''} | 기준일 ${D.asof} | 과거 예측은 재현한 값 | 투자 권유 아님`;
+// 홈 서비스 소개: 보이는 순간 한 번만 나타나고(ease-out), 단계는 화면 가운데에 온 것이 켜집니다
+{const R=slReduced(),ab=$('about');ab.classList.add('anim');
+ $('cnt3').textContent=C.length.toLocaleString();$('svN').textContent=D.s.length.toLocaleString();
+ $('svChips').innerHTML=[...new Set(D.s.map(x=>x[0]))].filter((_,i)=>i%37==0).slice(0,9).map((n,i)=>`<span style="--i:${i}">${esc(n)}</span>`).join('');
+ const c=BY['005930']||C[0],L=D.rq.length-1,er=(f,a)=>Math.abs(f-a)/Math.abs(a)*100;
+ $('svFc').innerHTML=`<small class="sv-k">예측 예시 · ${esc(c.name)} ${qn(D.fq)}</small><div class="sv-big"><div><small>예상 매출</small><strong>${won(c.n[0])}</strong></div><div><small>예상 영업이익</small><strong>${won(c.n[4])}</strong></div></div><div class="sv-prob"><small>매출 상승 확률</small><div class="sv-bar"><i style="--w:${Math.round(c.prob)}%"></i></div><b>${Math.round(c.prob)}%</b></div>`;
+ const E=C.map(x=>x.rp?.[L]!=null&&x.ra?.[L]?er(x.rp[L],x.ra[L]):null).filter(x=>x!=null).sort((p,q)=>p-q),md=E[E.length>>1],f=c.rp[L],r=c.ra[L],mx=Math.max(f,r);
+ $('svCk').innerHTML=`<small class="sv-k">검증 예시 · ${esc(c.name)} ${qn(D.rq[L])} 매출</small><div class="sv-cmp"><div><span>노스트라 예측</span><div class="sv-bar f"><i style="--w:${f/mx*100}%"></i></div><b>${won(f)}</b></div><div><span>실제 실적</span><div class="sv-bar a"><i style="--w:${r/mx*100}%"></i></div><b>${won(r)}</b></div></div><p class="sv-note">이 종목 오차 ${er(f,r).toFixed(1)}% · 같은 분기 전체 종목 오차 중앙값 ${md.toFixed(1)}%</p>`;
+ const cnt=(el,v)=>{if(R){el.textContent=v.toLocaleString();return}const t0=performance.now(),go=t=>{const k=Math.min(1,(t-t0)/900),e=1-Math.pow(1-k,3);el.textContent=Math.round(v*e).toLocaleString();k<1&&requestAnimationFrame(go)};requestAnimationFrame(go)};
+ const nums={stC:C.length,stS:D.s.length,stQ:D.rq.length};
+ const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');io.unobserve(e.target);const b=e.target.querySelector('[data-count]');b&&cnt(b,nums[b.id])}),{rootMargin:'0px 0px -12% 0px'});
+ ab.querySelectorAll('.rv,.step,.story-vis').forEach(x=>io.observe(x));
+ const steps=[...ab.querySelectorAll('.step')],ps=[...ab.querySelectorAll('.sv-p')];
+ const pick=i=>{steps.forEach((x,j)=>x.classList.toggle('on',j==i));ps.forEach((x,j)=>x.classList.toggle('on',j==i))};
+ const so=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&pick(+e.target.dataset.s)),{rootMargin:matchMedia('(max-width:900px)').matches?'-62% 0px -28% 0px':'-45% 0px -45% 0px'});
+ steps.forEach(x=>so.observe(x));
+ const bar=$('story');let q=0;const prog=()=>{q=0;const r=bar.getBoundingClientRect(),h=innerHeight*.5,k=Math.min(1,Math.max(0,(h-r.top)/r.height));$('sline').style.transform=`scaleY(${k.toFixed(3)})`};
+ addEventListener('scroll',()=>{q||(q=requestAnimationFrame(prog))},{passive:true});prog()}
+$('cnt').textContent=$('cnt2').textContent=C.length.toLocaleString();$('foot').textContent=`자료 DART·한국은행·통계청·관세청${API?'·키움증권':''} | 기준일 ${D.asof} | 과거 예측은 재현한 값 | 투자 권유 아님`;
 {const v=document.querySelector('.stage-bg');if(v&&slReduced()){v.removeAttribute('autoplay');v.pause()}}
-paintCount();initSpotlight(document.querySelector('header'));initBeam(document);addEventListener('hashchange',route);route();
+paintCount();initBeam(document);addEventListener('hashchange',route);route();
 const ro=new ResizeObserver(()=>Object.values(draws).forEach(f=>f()));ro.observe(document.querySelector('main'));ro.observe($('vco'));
