@@ -65,8 +65,8 @@ document.addEventListener("keydown",function(e){
 
 
 /* ===== 실제 데이터 ===== */
-/* 백엔드 주소. 배포하면 ''에 Render 주소를 넣음. 비어 있으면 주가 없이 나옴 */
-const API=location.hostname=='localhost'?'http://localhost:3000':'';
+/* 백엔드 주소. 내 PC에서 열면 로컬 백엔드, 배포된 화면은 Render 백엔드 (무료라 오래 쉬면 첫 응답이 1분쯤 걸림) */
+const API=location.hostname=='localhost'?'http://localhost:3000':'https://backend-uz3o.onrender.com';
 const D=await (await fetch('data.json')).json();
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),A='var(--blue)',B='var(--text)';
 const C=D.c.map(x=>({code:x[0],name:x[1],ind:x[2],yoy:x[3],s:x[4],ra:x[5],rp:x[6],oa:x[7],op:x[8],c:x[9],n:x[10],err:x[11],mkt:x[12],prob:x[13],first:x[14],rep:x[15]})),BY=Object.fromEntries(C.map(c=>[c.code,c]));
