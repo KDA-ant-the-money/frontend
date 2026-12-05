@@ -85,75 +85,19 @@ function slReduced(){return window.matchMedia("(prefers-reduced-motion: reduce)"
 function slLerp(a,b,k){return a+(b-a)*k}
 function slClamp(v,a,b){return Math.min(b,Math.max(a,v))}
 
-/* ---- 액체 버튼 컨트롤러 ----
-   원본 프롬프트는 WebGL2 레이마칭 하이트필드 셰이더지만, 이 파일은 단일 HTML 아티팩트라
-   같은 운동 상수를 CSS 레이어 위에서 다시 구현했습니다.
-   HOVER_RATE 6 / FOLLOW_RATE 7 로 포인터를 쫓고, 지나간 자리에 0.075초 간격으로 고리를 남기고,
-   누르면 0.25초 뒤부터 0.16초 간격으로 파문 세 겹이 퍼집니다. */
-var LQ={HOVER_RATE:6,FOLLOW_RATE:7,WAKE_STEP:75,WAKE_GAP:4,WAVES:3,WAVE_DELAY:250,WAVE_GAP:160};
-function initLiquid(root){
-  if(slReduced())return;
+/* ---- 빔 버튼 ----
+   주요 버튼(.btn, .ghost 제외)에 회전 테두리 빛, 어두운 안쪽 바탕, 흐르는 점 무늬, 아래쪽 주황 빛, 화살표를 넣습니다.
+   모양과 움직임은 style.css의 "빔 버튼"에 있습니다. */
+var BM_ARROW='<svg class="bm-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+function initBeam(root){
   [].forEach.call((root||document).querySelectorAll(".btn:not(.ghost)"),function(b){
-    if(b.dataset.lq)return;
-    b.dataset.lq="1";
-    /* 글자를 반사 레이어 위로 올립니다 */
-    var lab=document.createElement("span");lab.className="lq-label";
+    if(b.dataset.bm)return;
+    b.dataset.bm="1";
+    var lab=document.createElement("span");lab.className="bm-label";
     while(b.firstChild)lab.appendChild(b.firstChild);
+    b.insertAdjacentHTML("beforeend",'<span class="bm-beam" aria-hidden="true"></span><span class="bm-in" aria-hidden="true"><span class="bm-dots"></span><span class="bm-glow"></span></span>');
     b.appendChild(lab);
-    var sw=document.createElement("span");sw.className="lq-swell";
-    var bu=document.createElement("span");bu.className="lq-bulge";
-    var wk=document.createElement("span");wk.className="lq-wake";
-    var sg=document.createElement("span");sg.className="lq-surge";
-    /* 아래에서 위로: 느린 너울 → 포인터 부풂 → 지나간 자리 → 클릭 솟음 */
-    b.insertBefore(sw,lab);b.insertBefore(bu,lab);b.insertBefore(wk,lab);b.insertBefore(sg,lab);
-
-    var tx=0,ty=0,x=0,y=0,h=0,th=0,raf=0,last=0,lastWake=0,lwx=0,lwy=0;
-    function step(t){
-      var dt=Math.min(0.04,(t-(last||t))/1000);last=t;
-      x=slLerp(x,tx,1-Math.exp(-LQ.FOLLOW_RATE*dt));
-      y=slLerp(y,ty,1-Math.exp(-LQ.FOLLOW_RATE*dt));
-      h=slLerp(h,th,1-Math.exp(-LQ.HOVER_RATE*dt));
-      bu.style.setProperty("--bx",x.toFixed(1)+"px");
-      bu.style.setProperty("--by",y.toFixed(1)+"px");
-      bu.style.setProperty("--bh",h.toFixed(3));
-      /* 다 가라앉으면 프레임 루프를 멈춥니다 */
-      if(th<0.01&&h<0.01){raf=0;last=0;return}
-      raf=requestAnimationFrame(step);
-    }
-    function wake(){
-      if(wk.childElementCount>=14)wk.removeChild(wk.firstChild);
-      var r=document.createElement("i");r.className="lq-ring";
-      r.style.left=tx+"px";r.style.top=ty+"px";
-      r.addEventListener("animationend",function(){if(r.parentNode)wk.removeChild(r)});
-      wk.appendChild(r);
-    }
-    b.addEventListener("pointermove",function(e){
-      var r=b.getBoundingClientRect();tx=e.clientX-r.left;ty=e.clientY-r.top;
-      var now=performance.now();
-      if(now-lastWake>LQ.WAKE_STEP&&Math.abs(tx-lwx)+Math.abs(ty-lwy)>LQ.WAKE_GAP){
-        lastWake=now;lwx=tx;lwy=ty;wake();
-      }
-      if(!raf)raf=requestAnimationFrame(step);
-    });
-    b.addEventListener("pointerenter",function(e){
-      var r=b.getBoundingClientRect();x=tx=e.clientX-r.left;y=ty=e.clientY-r.top;th=1;
-      if(!raf)raf=requestAnimationFrame(step);
-    });
-    b.addEventListener("pointerleave",function(){th=0;if(!raf)raf=requestAnimationFrame(step)});
-    b.addEventListener("pointerdown",function(e){
-      var r=b.getBoundingClientRect(),cx=e.clientX-r.left,cy=e.clientY-r.top;
-      sg.style.setProperty("--cx",cx+"px");sg.style.setProperty("--cy",cy+"px");
-      sg.classList.remove("on");void sg.offsetWidth;sg.classList.add("on");
-      for(var i=0;i<LQ.WAVES;i++){
-        (function(i){setTimeout(function(){
-          var w=document.createElement("i");w.className="lq-wave";
-          w.style.left=cx+"px";w.style.top=cy+"px";
-          w.style.opacity=String(1-i*0.28);
-          w.addEventListener("animationend",function(){if(w.parentNode)wk.removeChild(w)});
-          wk.appendChild(w);
-        },LQ.WAVE_DELAY+i*LQ.WAVE_GAP)})(i);
-      }
-    });
+    b.insertAdjacentHTML("beforeend",BM_ARROW);
   });
 }
 
@@ -461,5 +405,6 @@ function route(){const h=location.hash.slice(1),c=BY[h],l=h=='list'||h=='watch';
 {const c=BY['002310']||C[0];if(c){$('pvb').innerHTML=`<div class="pvh"><div><b>${esc(c.name)}</b><span>${esc(c.ind)}</span></div><span class="qtag" style="font-size:14px">${qn(D.fq)}</span></div><div class="kpi two"><div><small>예상 매출</small><strong>${won(c.n[0])}</strong></div><div><small>작년 대비</small><strong class="up">${pct(up(c))}</strong></div></div><div class="key" id="k0"></div><div class="fig mini" id="c0"></div><a class="btn" style="display:block;text-align:center;margin-top:20px" href="#${c.code}">자세히 보기</a>`;
  const S=[{n:'매출',c:A,v:c.yoy,fill:1}];if(c.s.length)S.push({n:D.s[c.s[0]][0],c:B,v:D.s[c.s[0]][1]});key('k0',S);line('c0',D.qs,S,pct,{unit:'%'})}}
 $('cnt').textContent=C.length.toLocaleString();$('foot').textContent=`자료 DART·한국은행·통계청·관세청${API?'·키움증권':''} | 기준일 ${D.asof} | 과거 예측은 재현한 값 | 투자 권유 아님`;
-paintCount();initSpotlight(document.querySelector('header'));initLiquid(document);addEventListener('hashchange',route);route();
+{const v=document.querySelector('.stage-bg');if(v&&slReduced()){v.removeAttribute('autoplay');v.pause()}}
+paintCount();initSpotlight(document.querySelector('header'));initBeam(document);addEventListener('hashchange',route);route();
 const ro=new ResizeObserver(()=>Object.values(draws).forEach(f=>f()));ro.observe(document.querySelector('main'));ro.observe($('vco'));

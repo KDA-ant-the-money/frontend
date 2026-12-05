@@ -38,19 +38,10 @@
 <div class="wrap page-nav" id="pageNav" hidden><button class="back" type="button" id="pageBack">뒤로가기</button></div>
 <main id="top">
 <div class="stage">
-  <div class="beam beam-top" aria-hidden="true"><i></i><span class="fibre"></span><b></b></div>
-  <div class="beam beam-bot" aria-hidden="true"><i></i><span class="fibre"></span><b></b></div>
-  <svg class="traces" viewBox="0 0 1400 420" fill="none" aria-hidden="true">
-    <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#bcd6ff" stop-opacity="0"/><stop offset="1" stop-color="#d8e8ff"/>
-    </linearGradient></defs>
-    <g><path d="M420 140 H340 L300 100 H120"/><path class="pulse" d="M420 140 H340 L300 100 H120" pathLength="1"/></g>
-    <g><path d="M420 180 H320 L280 220 H40"/><path class="pulse" d="M420 180 H320 L280 220 H40" pathLength="1" style="animation-delay:-.8s"/></g>
-    <g><path d="M420 260 H360 L320 300 H180"/><path class="pulse" d="M420 260 H360 L320 300 H180" pathLength="1" style="animation-delay:-1.6s"/></g>
-    <g><path d="M980 140 H1060 L1100 100 H1280"/><path class="pulse" d="M980 140 H1060 L1100 100 H1280" pathLength="1" style="animation-delay:-.4s"/></g>
-    <g><path d="M980 180 H1080 L1120 220 H1360"/><path class="pulse" d="M980 180 H1080 L1120 220 H1360" pathLength="1" style="animation-delay:-1.2s"/></g>
-    <g><path d="M980 260 H1040 L1080 300 H1220"/><path class="pulse" d="M980 260 H1040 L1080 300 H1220" pathLength="1" style="animation-delay:-2s"/></g>
-  </svg>
+  <!-- 홈 배경 영상: 소리 없이 자동 재생·반복, 장식용이라 스크린리더에서 숨깁니다 -->
+  <video class="stage-bg" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1">
+    <source src="assets/home-bg.mp4" type="video/mp4">
+  </video>
 
   <div class="wrap stage-in">
     <div>
