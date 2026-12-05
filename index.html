@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nostra</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<a class="skip" href="#top">본문으로 건너뛰기</a>
+<header><div class="wrap bar">
+  <a class="logo" href="#" aria-label="Nostra 홈"><i></i>Nostra</a>
+  <nav class="nav">
+    <div class="navtabs" id="navtabs">
+    <div class="menu">
+      <button class="mtrig" id="mtrig" aria-expanded="false" aria-haspopup="true" aria-controls="mdrop">종목 확인</button>
+      <div class="mdrop" id="mdrop" role="menu">
+        <button role="menuitem" data-mkt="코스피"><b>코스피</b></button>
+        <button role="menuitem" data-mkt="코스닥"><b>코스닥</b></button>
+        <a role="menuitem" href="#watch" class="mdwatch"><b>관심 종목 <span class="wcount" id="wcount2"></span></b></a>
+      </div>
+    </div>
+    <a href="#watch" id="mwatch" class="navwatch">관심 종목<span class="wcount" id="wcount"></span></a>
+    <a href="#record">적중 기록</a><a href="#pricing">요금</a>
+    </div>
+    <div class="navtools">
+    <button class="msearch" id="msearch" aria-label="종목 검색">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    </button>
+    <div class="navwrap">
+      <form class="navsrch" id="navForm" role="search" autocomplete="off">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="navInput" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="navSug" aria-autocomplete="list" placeholder="종목명 또는 종목코드 검색" aria-label="종목 검색">
+        <button class="clear" type="button" data-clear aria-label="검색어 지우기">×</button>
+      </form>
+      <div class="sug" id="navSug" role="listbox" aria-label="검색 제안"></div>
+    </div>
+    <button class="btn" id="openLogin">로그인</button>
+    </div>
+  </nav>
+</div></header>
+<div class="wrap page-nav" id="pageNav" hidden><button class="back" type="button" id="pageBack">뒤로가기</button></div>
+<main id="top">
+<div class="stage">
+  <div class="beam beam-top" aria-hidden="true"><i></i><span class="fibre"></span><b></b></div>
+  <div class="beam beam-bot" aria-hidden="true"><i></i><span class="fibre"></span><b></b></div>
+  <svg class="traces" viewBox="0 0 1400 420" fill="none" aria-hidden="true">
+    <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#bcd6ff" stop-opacity="0"/><stop offset="1" stop-color="#d8e8ff"/>
+    </linearGradient></defs>
+    <g><path d="M420 140 H340 L300 100 H120"/><path class="pulse" d="M420 140 H340 L300 100 H120" pathLength="1"/></g>
+    <g><path d="M420 180 H320 L280 220 H40"/><path class="pulse" d="M420 180 H320 L280 220 H40" pathLength="1" style="animation-delay:-.8s"/></g>
+    <g><path d="M420 260 H360 L320 300 H180"/><path class="pulse" d="M420 260 H360 L320 300 H180" pathLength="1" style="animation-delay:-1.6s"/></g>
+    <g><path d="M980 140 H1060 L1100 100 H1280"/><path class="pulse" d="M980 140 H1060 L1100 100 H1280" pathLength="1" style="animation-delay:-.4s"/></g>
+    <g><path d="M980 180 H1080 L1120 220 H1360"/><path class="pulse" d="M980 180 H1080 L1120 220 H1360" pathLength="1" style="animation-delay:-1.2s"/></g>
+    <g><path d="M980 260 H1040 L1080 300 H1220"/><path class="pulse" d="M980 260 H1040 L1080 300 H1220" pathLength="1" style="animation-delay:-2s"/></g>
+  </svg>
+
+  <div class="wrap stage-in">
+    <div>
+      <h1>실적 발표보다 먼저,<br>데이터가 말하는 분기 실적</h1>
+
+      <div class="sugwrap">
+      <form class="srch" id="srchForm" role="search" autocomplete="off">
+        <svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="srchInput" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" placeholder="종목명 또는 종목코드 검색" aria-label="종목명 또는 종목코드 검색">
+        <button class="clear" type="button" data-clear aria-label="검색어 지우기">×</button>
+        <button class="btn" type="submit">검색</button>
+      </form>
+      <div class="sug" id="sug" role="listbox" aria-label="검색 제안"></div>
+      </div>
+      <div class="quick">
+        <button data-go="002310">아세아제지</button><button data-go="011280">태림포장</button><button data-go="002200">한국수출포장공업</button></div>
+    </div>
+
+    <div class="glass lit card"><div class="in">
+      <div class="pvb" id="pvb"></div>
+    </div></div>
+  </div>
+</div>
+
+<section id="browse"><div class="wrap">
+<div id="vlist" hidden><div class="bhead"><h2 id="vh"></h2><div class="seg" id="seg"><button data-m="">전체</button><button data-m="코스피">코스피</button><button data-m="코스닥">코스닥</button></div><button type="button" class="btn ghost" id="bell1">알림 설정</button></div>
+ <div class="lay" id="lay"><nav class="inds" id="inds" aria-label="업종"></nav><div>
+ <table class="list" id="tb"><thead><tr><th>종목</th><th><button data-sort="rev">예상 매출</button><small>전분기 대비</small></th><th><button data-sort="op">예상 영업이익</button><small>전분기 대비</small></th><th><button data-sort="err">매출 오차</button></th><th><span class="sr">관심 종목</span></th></tr></thead><tbody id="rows"></tbody></table><p id="none" hidden>해당하는 종목이 없습니다.</p><button type="button" class="btn ghost more" id="more">더 보기</button></div></div></div>
+<div id="vco" class="graphs" hidden>
+ <div class="bfall w"><div class="beam bf-top" aria-hidden="true"><i></i><span class="fibre"></span><b></b></div><div class="glass lit bfcard"><div class="in"><div class="bfbody">
+  <small class="code" id="code"></small>
+  <div class="row2"><div class="bfname"><b id="name"></b><button type="button" class="wstar" id="w2" aria-label="관심 종목"></button><button type="button" class="wstar" id="bell2" aria-label="알림 설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20.5h4"/></svg></button><span class="badge" id="badge"></span></div><a class="btn ghost" id="price" target="_blank" rel="noopener">주가 보기</a></div>
+  <div class="kpi" id="kpi"></div></div></div></div></div>
+ <div class="panel w" id="p1"><div class="row2"><h3 id="t1"></h3><div class="seg" id="r1"></div></div><div class="key" id="k1"><span><i class="dot full"></i>노스트라 예측 (과거는 재현)</span><span><i class="dot"></i>잠정실적</span><span><i class="dot rep"></i>정기보고서</span><span id="nx"></span></div><div class="fig days" id="c1"></div></div>
+ <div class="panel w" id="p2"><div class="row2"><h3>매출과 영업이익</h3><div class="key"><span><i class="bar"></i>매출</span><span><i class="bar op"></i>영업이익</span><span><i class="dot pd"></i>노스트라 예측</span></div></div><div class="bars" id="c2" tabindex="0" aria-label="분기별 매출과 영업이익. 옆으로 밀면 지난 분기가 나옵니다"></div></div>
+ <div class="panel" id="p4"><h3>대체데이터</h3><table class="list alt"><thead><tr><th>이름</th><th>작년 대비</th><th><button data-alt="hit">적중률</button></th><th><button data-alt="err">오차</button></th><th>추이</th></tr></thead><tbody id="alts"></tbody></table></div>
+ <div class="panel" id="p5"><h3>같은 업종, 곧 발표할 종목</h3><table class="list alt"><thead><tr><th>종목</th><th>발표 예상일</th><th>매출 오차</th></tr></thead><tbody id="peers"></tbody></table></div>
+</div></div></section>
+<section id="record"><div class="wrap split">
+  <div>
+    <h2 style="margin-bottom:14px">매출 예측 오차</h2>
+    <table class="tbl" style="margin-top:28px"><thead><tr><th>규모</th><th>기준선</th><th>Nostra</th><th>줄어든 오차</th></tr></thead><tbody>
+      <tr><td>대형 228곳</td><td>10.6%</td><td class="nostra">8.7%</td><td class="gain">−1.9%p</td></tr>
+      <tr><td>중형 789곳</td><td>13.2%</td><td class="nostra">11.0%</td><td class="gain">−2.2%p</td></tr>
+      <tr><td>소형 1,317곳</td><td>23.7%</td><td class="nostra">20.4%</td><td class="gain">−3.3%p</td></tr>
+    </tbody></table>
+  </div>
+  <div>
+    <p class="slabel" style="margin-bottom:14px;font-size:20px;color:var(--text)">업종별</p>
+    <table class="tbl" id="rec"><thead><tr><th>업종</th><th>회사</th><th>매출 오차</th><th>영업이익</th></tr></thead><tbody></tbody></table>
+  </div>
+</div></section>
+
+<section id="pricing"><div class="wrap pr">
+  <div>
+    <h2 style="margin-bottom:14px">하나의 요금제, 모든 기능</h2>
+  </div>
+  <div class="glass price"><div class="in">
+    <div class="n">7,900<small>원 / 월</small></div>
+    <ul>
+      <li><span>상장사 <b id="cnt"></b>곳의 매출·영업이익 예측</span></li>
+      <li><span>관심 종목 대체데이터 변화 알림</span></li>
+    </ul>
+    <button class="btn" id="sub">구독 시작하기</button>
+  </div></div>
+</div>
+
+</section></main>
+<footer><div class="wrap"><p class="fine" id="foot"></p></div></footer>
+<div id="login" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="glass"><div class="in">
+    <button class="close" id="closeLogin" aria-label="닫기">×</button>
+    <div class="logo"><i></i>Nostra</div>
+    <h2 id="loginTitle">로그인</h2>
+    <p class="lead" style="font-size:15px">간편 로그인으로 바로 시작하세요. 처음이라면 로그인과 동시에 계정이 만들어집니다.</p>
+    <ul class="terms">
+      <li>월 <b>7,900원</b> · 언제든 해지, 위약금 없음</li>
+      <li>지금은 계정만 만들어집니다. 결제는 다음 단계예요</li>
+    </ul>
+    <div class="sso">
+      <!-- 카카오: developers.kakao.com → 도구 → 리소스 다운로드의 공식 심볼을 아래 .mark 안에 넣으세요.
+           예: <span class="mark"><img src="/assets/kakao_symbol.svg" alt=""></span> -->
+      <button class="kakao" data-sso="카카오"><span class="mark"></span>카카오 로그인</button>
+      <!-- Google: developers.google.com/identity/branding-guidelines 의 공식 G 로고(SVG/PNG)를 그대로 넣으세요.
+           예: <span class="mark"><img src="/assets/google_g.svg" alt=""></span> -->
+      <button class="google" data-sso="구글"><span class="mark"></span>Google 계정으로 로그인</button>
+    </div>
+    <p class="fine">계속하면 <button type="button" class="ul" data-doc="terms">이용약관</button>과 <button type="button" class="ul" data-doc="privacy">개인정보 처리방침</button>에 동의하게 됩니다.</p>
+
+    <div class="doc" id="doc" hidden>
+      <div class="dochead">
+        <button type="button" class="back" id="docBack">돌아가기</button>
+        <h3 id="docTitle"></h3>
+      </div>
+      <div class="docbody" id="docBody" tabindex="0"></div>
+    </div>
+  </div></div>
+</div>
+<dialog id="alt"><button type="button" class="close" data-close aria-label="닫기">×</button><h2 id="altname"></h2><div class="altgrid"><div>
+  <div class="row2"><div class="seg" id="r2"></div><div class="seg" id="vs"><button data-v="rev">매출</button><button data-v="op">영업이익</button><button data-v="">없음</button></div></div>
+  <div class="key" id="k6"></div><div class="fig" id="c6"></div><div id="opbox"><div class="key"><span><i style="border-color:var(--blue)"></i>영업이익</span></div><div class="fig mini" id="c7"></div></div></div>
+ <div><h3>어떤 자료인가</h3><p id="altwhat"></p><h3>최근 동향</h3><p id="altnow"></p><h3>매출과의 관계</h3><p id="altfit"></p></div></div></dialog>
+<dialog id="noti"><button type="button" class="close" data-close aria-label="닫기">×</button><h2>알림 설정</h2><label><input type="checkbox" value="alt">새 대체데이터</label><label><input type="checkbox" value="pred">예상 실적</label><label><input type="checkbox" value="real">실제 실적 발표</label><p>관심 종목의 알림입니다. 알림 발송은 준비 중입니다.</p></dialog>
+<div id="toast" role="status"></div>
+
+<script type="module" src="app.js"></script></body></html>
