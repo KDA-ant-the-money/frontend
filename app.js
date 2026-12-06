@@ -302,6 +302,8 @@ window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() =
 /* ============================================================
    1. 홈: 시장 지도의 빈칸이 채워지는 장면
    ============================================================ */
+// 첫 화면 제목에서 '중소형주' 자리가 달력 넘기듯 위로 넘어가며 바뀌는 단어들
+const ROLL_WORDS = ['중소형주', '대형주', '삼성전자', '코스닥 종목', '반도체주'];
 function Home(){
   const ex = BY['002310'] || STOCKS.find(s => vfList(s).length) || STOCKS[0];  // 미리보기 카드용 예시 종목
   const exN = vfList(ex).length * 2;
@@ -309,7 +311,7 @@ function Home(){
   const html = `
   <section class="hero wrap">
     <div>
-      <h1 class="r1">대체데이터로 미리 보는<br><span class="hl">중소형주 실적 예측</span></h1>
+      <h1 class="r1" aria-label="대체데이터로 미리 보는 중소형주 실적 예측">대체데이터로 미리 보는<br><span class="hl"><span class="roll" aria-hidden="true">${ROLL_WORDS.map((w, i) => `<span class="${i ? 'down' : 'in'}">${w}</span>`).join('')}</span> 실적 예측</span></h1>
       <p class="lead r2">수출, 물가, 검색량 데이터로 증권사 리포트가 없는 중소형주의 다음 분기 매출과 영업이익을 실적 발표 45일 전에 예측해요. 실적이 나오면 예측이 얼마나 맞았는지도 공개해요.</p>      <div class="search r3">
         <label for="q">종목 검색</label>
         <div class="box">${ICON.search}<input id="q" type="search" autocomplete="off" placeholder="종목명 또는 종목코드" aria-controls="suggest"></div>
@@ -340,6 +342,19 @@ function Home(){
       setTimeout(tick, 1200);
     }
     bindSearch(q, ul);
+    // 제목 단어 넘기기: 지금 단어는 위로 빠지고 다음 단어가 아래에서 올라옴, 형광펜 폭도 단어 길이에 맞춰 늘었다 줄었다
+    const roll = document.querySelector('.roll');
+    if (roll && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const ws = [...roll.children]; let i = 0;
+      const fit = () => { roll.style.width = ws[i].offsetWidth + 'px'; };
+      ws.forEach(w => { w.style.position = 'absolute'; }); fit();
+      const timer = setInterval(() => {
+        if (!document.body.contains(roll)) { clearInterval(timer); return; }
+        const cur = ws[i]; i = (i + 1) % ws.length; const nx = ws[i];
+        nx.className = 'down'; void nx.offsetWidth;
+        cur.className = 'up'; nx.className = 'in'; fit();
+      }, 2600);
+    }
   } };
 }
 
