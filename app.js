@@ -124,6 +124,7 @@ async function loadSeries(s){
   if (!Array.isArray(P) || !P.length) { s._noSeries = true; return false; }
   const pts = P.map(([d, v]) => [new Date(d), +v]).filter(p => !isNaN(p[1])).sort((a, b) => a[0] - b[0]);
   if (!pts.length) { s._noSeries = true; return false; }
+  s.weekly = pts.map(p => p[1]);   // 목록 '추이' 칸용 (백엔드 주가는 주 단위)
   let j = 0, cur = pts[0][1];
   s.prices = DATES.map(d => { while (j < pts.length && pts[j][0] <= d) { cur = pts[j][1]; j++; } return cur; });
   if (s.price == null) { s.price = pts[pts.length - 1][1]; if (pts.length > 1) s.chg = (pts[pts.length - 1][1] / pts[pts.length - 2][1] - 1) * 100; }
@@ -142,6 +143,7 @@ const wa = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 &
 const md = d => `${d.getMonth() + 1}월 ${d.getDate()}일`;
 const ym = d => `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 const dday = d => d ? Math.ceil((d - TODAY) / DAY) : null;
+const sparkCell = s => s.weekly ? spark(s.weekly.slice(-26), (s.chg ?? 0) >= 0 ? 'var(--up)' : 'var(--down)', 67, 28) : '';
 const priceCell = s => s.price == null ? '<span class="pr" style="color:var(--ink-3)">-</span>' : `<span class="pr">${fmt(s.price)}원</span>${chgTag(s.chg)}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const store = {
@@ -258,6 +260,14 @@ async function refreshQuotes(){
   if (!need.length || !(await loadQuotes(need))) return;
   document.querySelectorAll('[data-p]').forEach(c => { const s = BY[c.dataset.p]; if (s) c.innerHTML = priceCell(s); });
   document.querySelectorAll('[data-pp]').forEach(c => { const s = BY[c.dataset.pp]; if (s && s.price != null) c.textContent = fmt(s.price) + '원'; });
+  document.querySelectorAll('[data-sp]').forEach(c => { const s = BY[c.dataset.sp]; if (s && s.weekly) c.innerHTML = sparkCell(s); });
+}
+// 목록 '추이' 칸: 보이는 종목의 주가 선을 6개씩 나눠 받아서 그림 (전일 대비 오르면 빨강, 내리면 파랑)
+async function refreshSparks(){
+  const todo = [...new Set([...document.querySelectorAll('[data-sp]')].map(c => c.dataset.sp))].map(c => BY[c]).filter(s => s && !s.weekly && !s._noSeries);
+  const paint = s => document.querySelectorAll(`[data-sp="${s.code}"]`).forEach(c => { c.innerHTML = sparkCell(s); });
+  const worker = async () => { while (todo.length) { const s = todo.shift(); if (await loadSeries(s)) paint(s); } };
+  await Promise.all(Array.from({ length: 6 }, worker));
 }
 
 // 탭·업종 목록의 선택 표시(glider): 이전 자리에서 새로 고른 버튼 자리로 미끄러짐
@@ -403,7 +413,7 @@ function Stocks(){
           <thead><tr>
             <th scope="col">종목</th>
             <th scope="col">${sortBtn(state.sort, 'price', '주가')}</th>
-            <th scope="col">매출 추이</th>
+            <th scope="col">추이</th>
             <th class="gapc" aria-hidden="true"></th>
             <th scope="col"><i class="sw fill th-mark" aria-hidden="true"></i>${sortBtn(state.sort, 'rev', '예상 매출')}</th>
             <th scope="col"><i class="sw fill th-mark" aria-hidden="true"></i>${sortBtn(state.sort, 'op', '예상 영업이익')}</th>
@@ -414,7 +424,7 @@ function Stocks(){
             <tr data-act="go" data-v="#stock-${s.code}">
               <td><a class="co" href="#stock-${s.code}">${logo(s)}<span><b>${esc(s.name)}</b></span></a></td>
               <td data-p="${s.code}">${priceCell(s)}</td>
-              <td>${spark(s.revQs.slice(-12), 'var(--ink-3)', 67, 28)}</td>
+              <td data-sp="${s.code}">${sparkCell(s)}</td>
               <td class="gapc" aria-hidden="true"></td>
               <td><b class="fv">${eok(s.next.fRev)}</b><span class="sub ${dirCls(s.nextRevQoq)}">${pct(s.nextRevQoq)}</span></td>
               <td><b class="fv">${eok(s.next.fOp)}</b><span class="sub ${s.nextOpTxt ? (s.nextOpTxt === '흑자 전환' ? 'up' : 'down') : dirCls(s.nextOpQoq)}">${s.nextOpTxt || pct(s.nextOpQoq)}</span></td>
@@ -426,7 +436,7 @@ function Stocks(){
       </div>
     </div>
   </div>`;
-  return { html, title: '전체 종목', after: refreshQuotes };
+  return { html, title: '전체 종목', after: () => { refreshQuotes(); refreshSparks(); } };
 }
 
 /* ============================================================

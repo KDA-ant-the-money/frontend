@@ -392,7 +392,8 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .list-grid .tbl th,.list-grid .tbl td{width:1%}
 .list-grid .tbl .gapc{width:auto;min-width:24px;padding:0}
 .list-grid .tbl th:nth-child(1),.list-grid .tbl td:nth-child(1){padding-right:4px}
-.list-grid .tbl th:nth-child(2),.list-grid .tbl td:nth-child(2){padding-right:28px}
+.list-grid .tbl th:nth-child(2),.list-grid .tbl td:nth-child(2){padding-right:10px}
+.list-grid .tbl th:nth-child(3),.list-grid .tbl td:nth-child(3){padding-left:10px}
 .list-grid .tbl th:nth-child(n+5),.list-grid .tbl td:nth-child(n+5){text-align:left;padding-left:28px}
 .nores{padding:48px 0;text-align:center;color:var(--ink-2)}
 
