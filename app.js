@@ -159,7 +159,7 @@ const ICON = {
   search: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="var(--ink-2)" stroke-width="2"/><path d="M16.5 16.5 L21 21" stroke="var(--ink-2)" stroke-width="2" stroke-linecap="round"/></svg>',
   play: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 L19 12 L8 19 Z" fill="var(--ink)"/></svg>',
 };
-const logo = s => `<span class="lg" aria-hidden="true">${s.name[0]}</span>`;
+const logo = s => `<span class="lg" aria-hidden="true">${s.name[0]}<img src="https://ssl.pstatic.net/imgstock/fn/real/logo/stock/Stock${s.code}.svg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
 // 등락률: 대각선 화살표 + 부호 없는 퍼센트, 상승 빨강·하락 파랑
 // 결론: 이번 분기 매출이 작년 같은 분기보다 어떻게 될지 한 단어로
 // 실적 전망: 이번 분기 매출을 작년 같은 분기와 비교해 개선 / 유지 / 부진 세 단계로
