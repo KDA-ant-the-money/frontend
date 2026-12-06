@@ -230,7 +230,7 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .vf-tab{border:1px solid var(--pencil-soft);background:var(--paper);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--ink-2);display:inline-flex;gap:8px;align-items:center}
 .vf-tab:hover{border-color:var(--ink)}
 .vf-tab.on{border-color:var(--ink);color:var(--ink);background:var(--paper-2)}
-.vf-tab .ok{color:var(--marker-ink)} .vf-tab .ng{color:var(--ink-3)}
+.vf-tab .ok{color:var(--up)} .vf-tab .ng{color:var(--ink-3)}
 .vf-result{margin-top:16px}
 .vf-tbl{width:100%;border-collapse:collapse;font-size:14px}
 .vf-tbl th,.vf-tbl td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--pencil-soft);white-space:nowrap}
