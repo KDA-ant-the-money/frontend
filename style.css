@@ -585,7 +585,8 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}.drawln{stroke-dashoffset:0!important}.fadein{opacity:1!important}}
 
 /* ===== 실제 데이터용 추가 ===== */
-.lside .sectors{max-height:calc(100vh - 230px);overflow-y:auto;scrollbar-width:thin}
+.lside .sectors{max-height:calc(100vh - 230px);overflow-y:auto;scrollbar-width:none}
+.lside .sectors::-webkit-scrollbar{display:none}
 .more-rows{display:block;margin:16px auto 8px}
 .more-rows small{color:var(--ink-3);font-weight:500;margin-left:4px}
 .note{color:var(--ink-3);font-size:14px;padding:12px 0}
