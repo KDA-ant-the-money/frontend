@@ -1032,3 +1032,19 @@ dialog h2{font-size:24px;margin:0 48px 20px 0}dialog h3{font-size:17px;margin:0 
 
 /* 히어로 문장 속 상장사 수: 기본 굵게(700)에서 살짝 낮춤 */
 .hero-l .lead b{font-weight:600}
+
+/* 종목별 데이터: 시장 탭(전체/코스피/코스닥)을 제목 오른쪽, 알림 설정 옆으로 */
+#vlist .bhead{align-items:center}
+#vlist .bhead .seg{margin-left:auto}
+#vlist .bhead #bell1{margin-left:0}
+
+/* 종목 표와 종목 상세의 증감 색: 한국 증시 관례대로 늘면 빨강, 줄면 파랑 */
+:root{--rise:#ff7b7b;--fall:#5f9bff}
+#tb,#vco{--up:var(--rise);--dn:var(--fall)}
+
+/* 홈 히어로 제목: 기본 500에서 조금 더 굵게 */
+.hero-l h1{font-weight:600}
+
+/* 히어로 한 문장: "실적 발표 전에" 뒤에서 줄 바꿈. 좁은 화면에서는 자연스럽게 흐르게 */
+.hero-l .lead{max-width:none}
+@media(max-width:600px){.hero-l .lead .lead-br{display:none}}
