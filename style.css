@@ -202,10 +202,10 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .sum2-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 24px}
 /* 종목 화면: 상단바~종목명 여백과 종목명~요약 상자 여백을 24px로 같게 */
 .page:has(.dlayout){padding-top:24px}
-.sum2-h .nm{display:flex;align-items:center;gap:10px}
+.sum2-h .nm{display:flex;align-items:center;gap:10px;margin-top:4px}
 .sum2-h .meta{display:flex;gap:8px;align-items:center;color:var(--ink-3);font-size:13px;font-weight:600}
 .sum2-h .meta i{width:3px;height:3px;border-radius:50%;background:var(--pencil)}
-.sum2-h h1{font-size:32px;margin-top:4px}
+.sum2-h h1{font-size:32px;margin:0;line-height:1.2}
 .sum2-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .sum2-c{padding:20px 28px 22px;display:grid;gap:12px;align-content:start}
 .sum2-c + .sum2-c{border-left:1px solid var(--pencil-soft)}
