@@ -561,7 +561,7 @@ function Detail(s){
         </section>
 
         <section class="panel" id="sec-sim">
-          <div class="panel-head"><div><h2>${esc(s.name)}${wa(s.name)} 비슷한 종목 Top 5</h2></div></div>
+          <div class="panel-head"><div><h2 class="h2-help">${esc(s.name)}${wa(s.name)} 비슷한 종목 Top 5<span class="help help-lg" tabindex="0" aria-label="비슷한 종목 선정 기준">?<span class="tipbox tip-left" role="tooltip"><b>어떻게 골랐나요?</b><span class="tiprow"><i>①</i>${esc(s.name)}${wa(s.name)} <em>같은 업종(${esc(s.sector)})</em> 종목 중에서</span><span class="tiprow"><i>②</i>아직 실적 발표 전인 종목만 골라</span><span class="tiprow"><i>③</i>실적 발표가 <em>가장 빨리 다가오는 순</em>으로 5개를 보여줘요.</span>곧 발표되는 같은 업종 종목의 결과를 보면, 이 종목 실적 흐름도 미리 가늠해 볼 수 있어요.</span></span></h2></div></div>
           <div class="tbl-wrap mini"><table class="tbl">
             <thead><tr><th scope="col">기업명</th><th scope="col">주가</th><th scope="col">오차율</th><th scope="col">예측일</th><th scope="col">실적 발표</th></tr></thead>
             <tbody>${sim.map(x => `
