@@ -181,7 +181,6 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .drawln{stroke-dasharray:1;stroke-dashoffset:1;animation:drawln .9s ease .25s forwards}
 .fadein{opacity:0;animation:fade .3s ease forwards}
 @keyframes fade{to{opacity:1}}
-#qChart rect:hover{filter:brightness(.93)}
 .tbl tbody tr:last-child td{border-bottom:0}
 .tbl .gap{color:var(--pencil)}
 .tbl .fv{font-weight:400}
