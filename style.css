@@ -476,7 +476,23 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .qtag{font-size:11px;font-weight:700;fill:var(--on-marker)}
 .ftick{animation:fadein .4s ease both}
 /* 대체데이터 이름이 길면 한 줄로 자르고 … 으로 (전체 이름은 마우스를 올리면 보임) */
-.altnm{display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.altnm{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 대체데이터 표는 상자 폭에 딱 맞게: 숫자 칸은 고정 폭, 남는 폭은 이름 칸 → 이름이 길면 … 으로, 좌우 스크롤 없음 */
+#sec-alt .tbl{table-layout:fixed;width:100%}
+#sec-alt .tbl th:nth-child(2){width:84px}
+#sec-alt .tbl th:nth-child(3){width:72px}
+#sec-alt .tbl th:nth-child(4){width:76px}
+#sec-alt .tbl th:nth-child(5){width:94px}
+#sec-alt .tbl td{overflow:hidden}
+/* 비슷한 종목 표도 같은 방식: 기업명 칸이 남는 폭을 쓰고, 길면 … */
+#sec-sim .tbl{table-layout:fixed;width:100%}
+#sec-sim .tbl th:nth-child(2){width:84px}
+#sec-sim .tbl th:nth-child(3){width:60px}
+#sec-sim .tbl th:nth-child(4){width:72px}
+#sec-sim .tbl th:nth-child(5){width:62px}
+#sec-sim .tbl td{overflow:hidden;white-space:nowrap}
+#sec-sim .co{min-width:0}
+#sec-sim .co span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .alt-chip{display:inline-block;vertical-align:middle;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink-2);background:var(--paper-2);border:1px solid var(--pencil-soft);border-radius:999px;padding:2px 9px}
 /* 적중률 차트 ①③ 점: 라이트 모드는 진한 테두리, 다크 모드는 테두리 없이 */
 .stepdot{stroke:var(--ink);stroke-width:2}
