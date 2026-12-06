@@ -134,7 +134,7 @@ async function loadSeries(s){
    포맷 & 공통 조각
    ============================================================ */
 const fmt = n => n == null || isNaN(n) ? '-' : Math.round(n).toLocaleString('ko-KR');
-const eok = n => n == null || isNaN(n) ? '-' : n >= 10000 ? (n / 10000).toFixed(2) + '조' : fmt(n) + '억';
+const eok = n => { if (n == null || isNaN(n)) return '-'; const a = Math.abs(n); return a >= 10000 ? (n / 10000).toFixed(a >= 100000 ? 1 : 2) + '조' : fmt(n) + '억'; };
 const pct = (v, d = 1) => v == null || isNaN(v) ? '-' : (v > 0 ? '+' : '') + v.toFixed(d) + '%';
 const dirCls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
 // 받침 있으면 '과', 없으면 '와' (한울가스와 / 누리제지와 / 삼원케미칼과)
@@ -607,7 +607,7 @@ function drawQuarter2(s){
   for (let k = 0; k <= 5; k++) {
     const yy = (T + (H - T - B) * k / 5).toFixed(1), vl = mxL * (1 - k / 5), vr = Math.round(mxR * (1 - k / 5) * 10) / 10;
     g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/>
-      <text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(Math.round(vl))}${narrow ? '' : '억'}</text>
+      <text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${Math.abs(vl) >= 10000 ? eok(vl) : fmt(Math.round(vl)) + (narrow ? '' : '억')}</text>
       <text x="${W - R + 8}" y="${+yy + 4}" class="ax">${vr % 1 ? vr.toFixed(1) : vr}%</text>`;
   }
   const shape = (x, top) => { const h = base - top, r = Math.min(4, h / 2, bw / 2); return `M${x.toFixed(1)} ${base}V${(top + r).toFixed(1)}Q${x.toFixed(1)} ${top.toFixed(1)} ${(x + r).toFixed(1)} ${top.toFixed(1)}H${(x + bw - r).toFixed(1)}Q${(x + bw).toFixed(1)} ${top.toFixed(1)} ${(x + bw).toFixed(1)} ${(top + r).toFixed(1)}V${base}Z`; };
@@ -615,12 +615,12 @@ function drawQuarter2(s){
   cols.forEach((q, k) => {
     const cx = L + cw * k + cw / 2, xr = cx - gap / 2 - bw, xo = cx + gap / 2;
     if (q.reported) {
-      g += `<path d="${shape(xr, yL(q.rev))}" fill="var(--marker)"><title>${q.label} 매출 ${fmt(q.rev)}억 (예측 ${fmt(q.fRev)}억)</title></path>
-        <path d="${shape(xo, yL(q.op))}" fill="var(--ink-2)"><title>${q.label} 영업이익 ${fmt(q.op)}억 (예측 ${fmt(q.fOp)}억)</title></path>`;
+      g += `<path d="${shape(xr, yL(q.rev))}" fill="var(--marker)"><title>${q.label} 매출 ${eok(q.rev)} (예측 ${eok(q.fRev)})</title></path>
+        <path d="${shape(xo, yL(q.op))}" fill="var(--ink-2)"><title>${q.label} 영업이익 ${eok(q.op)} (예측 ${eok(q.fOp)})</title></path>`;
       pts.push([cx, yR(errs[k]), errs[k], q.label]);
     } else {
-      g += `<path d="${shape(xr, yL(q.fRev))}" fill="none" stroke="var(--marker-ink)" stroke-width="1.5" stroke-dasharray="4 3"><title>${q.label} 매출 예측 ${fmt(q.fRev)}억</title></path>
-        <path d="${shape(xo, yL(q.fOp))}" fill="none" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="4 3"><title>${q.label} 영업이익 예측 ${fmt(q.fOp)}억</title></path>
+      g += `<path d="${shape(xr, yL(q.fRev))}" fill="none" stroke="var(--marker-ink)" stroke-width="1.5" stroke-dasharray="4 3"><title>${q.label} 매출 예측 ${eok(q.fRev)}</title></path>
+        <path d="${shape(xo, yL(q.fOp))}" fill="none" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="4 3"><title>${q.label} 영업이익 예측 ${eok(q.fOp)}</title></path>
         <text x="${cx.toFixed(1)}" y="${(Math.min(yL(q.fRev), yL(q.fOp)) - 8).toFixed(1)}" class="qbl" text-anchor="middle">예측</text>`;
     }
     g += `<text x="${cx.toFixed(1)}" y="${H - 10}" class="ax" text-anchor="middle" style="font-weight:${q.reported ? 500 : 700}">${q.label}</text>`;
@@ -645,7 +645,7 @@ function drawQuarter(s){
   const H = narrow ? 250 : 262, T = 46, B = 64, ch = H - T - B, base = T + ch;
   const gap = narrow ? 10 : 6, bw = Math.min(46, colW * (narrow ? 0.28 : 0.3));
   const err = (a, f) => Math.abs(a - f) / Math.abs(a) * 100;
-  const v = x => narrow ? fmt(x) : fmt(x) + '억';
+  const v = x => narrow && Math.abs(x) < 10000 ? fmt(x) : eok(x);
   const nv = narrow ? ' style="font-size:10px"' : '';
   const row = (key, name) => {
     const K = key[0].toUpperCase() + key.slice(1);
@@ -744,7 +744,7 @@ function drawVerify(s){
   box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label}: ${md(DATES[a])} 노스트라 예측, ${md(DATES[b])} 실제 실적 발표">${g}</svg>`;
   const pchg = s.prices ? (s.prices[b] / s.prices[a] - 1) * 100 : null;
   const line = (name, pu, au) => { const hit = pu === au; return `<li class="${hit ? 'ok' : 'ng'}"><span class="mk3">${hit ? '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.3 L4.9 9 L9.8 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3 L9 9 M9 3 L3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'}<span class="sr">${hit ? '적중' : '빗나감'}</span></span><b class="vf-name">${name}</b><span class="vf-kv">예측 <b class="${pu ? 'up' : 'down'}">${word(pu)}</b></span><span class="vf-arrow">→</span><span class="vf-kv">실제 <b class="${au ? 'up' : 'down'}">${word(au)}</b></span></li>`; };
-  const row = (name, f, act) => `<tr><th scope="row">${name}</th><td>${fmt(f)}억</td><td>${fmt(act)}억</td><td>${(Math.abs(f / act - 1) * 100).toFixed(1)}%</td></tr>`;
+  const row = (name, f, act) => `<tr><th scope="row">${name}</th><td>${eok(f)}</td><td>${eok(act)}</td><td>${(Math.abs(f / act - 1) * 100).toFixed(1)}%</td></tr>`;
   document.getElementById('verifyResult').innerHTML = `
     <ul class="vf-lines">${line('매출', dr.pR, dr.aR)}${line('영업이익', dr.pO, dr.aO)}</ul>
     <details class="vf-more"><summary>숫자 자세히 보기 <span class="chev" aria-hidden="true">▾</span></summary>
