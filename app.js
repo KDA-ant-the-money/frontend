@@ -326,21 +326,6 @@ function Home(){
   </section>`;
   return { html, after(){
     const q = document.getElementById('q'), ul = document.getElementById('suggest');
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const words = [ex.name, STOCKS[3].name, STOCKS[1].code, STOCKS[7].name, STOCKS[12].name];
-      let w = 0, c = 0, del = false;
-      const tick = () => {
-        if (!document.body.contains(q)) return;
-        if (q.value || document.activeElement === q) { q.placeholder = '종목명 또는 종목코드'; setTimeout(tick, 800); return; }
-        const word = words[w];
-        c += del ? -1 : 1;
-        q.placeholder = (c > 0 ? word.slice(0, c) : '') + (c > 0 ? '' : '종목명 또는 종목코드');
-        if (!del && c === word.length) { del = true; setTimeout(tick, 1400); return; }
-        if (del && c === 0) { del = false; w = (w + 1) % words.length; setTimeout(tick, 600); return; }
-        setTimeout(tick, del ? 60 : 130);
-      };
-      setTimeout(tick, 1200);
-    }
     bindSearch(q, ul);
     // 제목 단어 넘기기: 지금 단어는 위로 빠지고 다음 단어가 아래에서 올라옴, 형광펜 폭도 단어 길이에 맞춰 늘었다 줄었다
     const roll = document.querySelector('.roll');
