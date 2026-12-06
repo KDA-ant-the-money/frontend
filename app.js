@@ -540,7 +540,7 @@ function Detail(s){
             <thead><tr><th scope="col">대체데이터</th><th scope="col">최근 값</th><th scope="col">${sortBtn(state.altSort, 'hit', '적중률', 'altSort')}</th><th scope="col">${sortBtn(state.altSort, 'err', '오차율', 'altSort')}</th><th scope="col">추이</th></tr></thead>
             <tbody>${alts.map(a => `
               <tr data-act="go" data-v="#stock-${s.code}-alt-${a.id}">
-                <td><a href="#stock-${s.code}-alt-${a.id}"><b>${esc(a.name)}</b></a></td>
+                <td><a class="altnm" href="#stock-${s.code}-alt-${a.id}" title="${esc(a.name)}"><b>${esc(a.name)}</b></a></td>
                 <td class="${dirCls(a.value)}">${pct(a.value)}</td>
                 <td>${a.hit == null ? '-' : a.hit + '%'}</td>
                 <td>${a.err == null ? '-' : a.err.toFixed(1) + '%p'}</td>

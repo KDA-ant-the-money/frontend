@@ -475,6 +475,8 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .qa.mk2{fill:var(--marker-ink)}
 .qtag{font-size:11px;font-weight:700;fill:var(--on-marker)}
 .ftick{animation:fadein .4s ease both}
+/* 대체데이터 이름이 길면 한 줄로 자르고 … 으로 (전체 이름은 마우스를 올리면 보임) */
+.altnm{display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .alt-chip{display:inline-block;vertical-align:middle;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink-2);background:var(--paper-2);border:1px solid var(--pencil-soft);border-radius:999px;padding:2px 9px}
 /* 적중률 차트 ①③ 점: 라이트 모드는 진한 테두리, 다크 모드는 테두리 없이 */
 .stepdot{stroke:var(--ink);stroke-width:2}
