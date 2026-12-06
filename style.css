@@ -395,6 +395,8 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .list-grid .tbl th:nth-child(2),.list-grid .tbl td:nth-child(2){padding-right:10px}
 .list-grid .tbl th:nth-child(3),.list-grid .tbl td:nth-child(3){padding-left:10px}
 .list-grid .tbl th:nth-child(n+5),.list-grid .tbl td:nth-child(n+5){text-align:left;padding-left:28px}
+/* 하트는 실적 전망 바로 옆에 붙임 → 남는 폭은 가운데 빈 칸이 가져가서 오른쪽 묶음 전체가 오른쪽으로 */
+.list-grid .tbl th:last-child,.list-grid .tbl td:last-child{padding-left:0;padding-right:4px}
 .nores{padding:48px 0;text-align:center;color:var(--ink-2)}
 
 /* ===== 3. 종목 상세 ===== */
