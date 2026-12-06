@@ -417,7 +417,7 @@ function Stocks(){
             <th class="gapc" aria-hidden="true"></th>
             <th scope="col"><i class="sw fill th-mark" aria-hidden="true"></i>${sortBtn(state.sort, 'rev', '예상 매출')}</th>
             <th scope="col"><i class="sw fill th-mark" aria-hidden="true"></i>${sortBtn(state.sort, 'op', '예상 영업이익')}</th>
-            <th scope="col">${sortBtn(state.sort, 'yoy', '실적 전망')}</th>
+            <th scope="col" class="th-help">${sortBtn(state.sort, 'yoy', '실적 전망')}<span class="help" tabindex="0" aria-label="실적 전망 설명">?<span class="tipbox" role="tooltip"><b>실적 전망이란?</b>다음 분기 노스트라 예상 매출을 <em>작년 같은 분기</em>와 비교한 결과예요.<span class="tiprow"><i class="up">개선</i>3% 이상 늘어날 것으로 예상</span><span class="tiprow"><i>유지</i>±3% 안쪽</span><span class="tiprow"><i class="down">부진</i>3% 이상 줄어들 것으로 예상</span>막대는 가운데 선을 기준으로 오른쪽은 증가, 왼쪽은 감소 폭이에요 (끝이 ±20%).</span></span></th>
             <th scope="col"><span class="sr">관심 종목</span></th>
           </tr></thead>
           <tbody>${rows.slice(0, state.max).map(s => `
