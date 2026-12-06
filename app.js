@@ -559,7 +559,7 @@ function Detail(s){
                 <td><a class="co" href="#stock-${x.code}">${logo(x)}<span><b>${esc(x.name)}</b></span></a></td>
                 <td data-pp="${x.code}">${x.price == null ? '-' : fmt(x.price) + '원'}</td>
                 <td>${x.errRev == null ? '-' : x.errRev.toFixed(1) + '%'}</td>
-                <td>${md(x.next.ours)}</td>
+                <td>${x.next.ours.getMonth() + 1}/${x.next.ours.getDate()}</td>
                 <td class="dday">D-${dday(x.upcoming)}</td>
               </tr>`).join('')}
             </tbody>

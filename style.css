@@ -488,7 +488,7 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 #sec-sim .tbl{table-layout:fixed;width:100%}
 #sec-sim .tbl th:nth-child(2){width:84px}
 #sec-sim .tbl th:nth-child(3){width:60px}
-#sec-sim .tbl th:nth-child(4){width:72px}
+#sec-sim .tbl th:nth-child(4){width:60px}
 #sec-sim .tbl th:nth-child(5){width:62px}
 #sec-sim .tbl td{overflow:hidden;white-space:nowrap}
 #sec-sim .co{min-width:0}
