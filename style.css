@@ -481,9 +481,10 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .roll{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;height:1.34em;transition:width .6s cubic-bezier(.65,0,.35,1)}
 .roll>span{position:absolute;left:0;top:0;white-space:nowrap;transition:transform .6s cubic-bezier(.65,0,.35,1),opacity .6s}
 .roll>span:first-child{position:relative}
-.roll>span.in{transform:translateY(0);opacity:1}
-.roll>span.down{transform:translateY(100%);opacity:0}
-.roll>span.up{transform:translateY(-100%);opacity:0}
+/* 클래스 이름을 r-로 시작: 'up'/'down'은 사이트에서 오름(빨강)·내림(파랑) 글자색이라 겹치지 않게 */
+.roll>span.r-in{transform:translateY(0);opacity:1}
+.roll>span.r-down{transform:translateY(100%);opacity:0}
+.roll>span.r-up{transform:translateY(-100%);opacity:0}
 /* 대체데이터 이름이 길면 한 줄로 자르고 … 으로 (전체 이름은 마우스를 올리면 보임) */
 .altnm{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 대체데이터 표는 상자 폭에 딱 맞게: 숫자 칸은 고정 폭, 남는 폭은 이름 칸 → 이름이 길면 … 으로, 좌우 스크롤 없음 */
