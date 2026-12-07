@@ -1042,7 +1042,7 @@ function drawVerify(s, opt = {}){
   };
   const sc0 = box.querySelector('.vf-scroll'), prevLeft = sc0 ? sc0.scrollLeft : null, sameStock = box.dataset.code === s.code;
   box.dataset.code = s.code;
-  box.innerHTML = `<div class="vf-wrap"><div class="tip vf-tip" role="tooltip"></div>${hasP ? `<svg class="vf-axis" width="${L}" height="${H}" viewBox="0 0 ${L} ${H}" aria-hidden="true"></svg>` : ''}<div class="vf-scroll" tabindex="0" aria-label="좌우로 밀어서 다른 기간 보기"><svg class="vf-chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label}: ${md(DATES[a])} 노스트라 예측, ${md(DATES[b])} 실제 실적 발표"></svg></div></div>`;
+  box.innerHTML = `<div class="vf-wrap"><div class="tip vf-tip" data-k="pred" role="tooltip"></div><div class="tip vf-tip" data-k="act" role="tooltip"></div>${hasP ? `<svg class="vf-axis" width="${L}" height="${H}" viewBox="0 0 ${L} ${H}" aria-hidden="true"></svg>` : ''}<div class="vf-scroll" tabindex="0" aria-label="좌우로 밀어서 다른 기간 보기"><svg class="vf-chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label}: ${md(DATES[a])} 노스트라 예측, ${md(DATES[b])} 실제 실적 발표"></svg></div></div>`;
   const scr = box.querySelector('.vf-scroll'), target = Math.max(0, x((i0 + i1) / 2) - VW / 2);   // 고른 분기를 가운데로
   // 스크롤하면 보이는 구간에 맞춰 가격 눈금을 다시 잡음
   const visScale = () => { const j0 = s0 + Math.floor((scr.scrollLeft - P) / pp), j1 = s0 + Math.ceil((scr.scrollLeft + VW - P) / pp); return scaleOf(j0, j1); };
@@ -1070,16 +1070,18 @@ function drawVerify(s, opt = {}){
   sc_.addEventListener('pointerup', e => { const k = downK; downK = null; end(); if (k && Math.abs(e.clientX - downX) < 5) pinTip(k, e); });
   sc_.addEventListener('pointercancel', end);
   // 초록 구간에 마우스를 올리면 예측(방향+예측치)과 실제 실적을 한 번에 보여 줌
-  const tip = box.querySelector('.vf-tip');
+  const tips = { pred: box.querySelector('.vf-tip[data-k="pred"]'), act: box.querySelector('.vf-tip[data-k="act"]') };
   const relp = (v, prev) => prev > 0 && v != null ? (v / prev - 1) * 100 : null;
   const tr = (name, up, v, amt) => `<div class="vt-r"><span class="vt-k">${name}</span><b class="${up ? 'up' : 'down'}">${up ? '▲ 증가' : '▼ 감소'}</b><span>${v == null ? '' : pct(v)}</span><b>${eok(amt)}</b></div>`;
   const TIP = {
     pred: `<div class="vt-h">노스트라 예측 <small>${md(DATES[a])} · ${q.label}</small></div>${tr('매출', dr.pR, relp(q.fRev, q.prevRev), q.fRev)}${tr('영업이익', dr.pO, relp(q.fOp, q.prevOp), q.fOp)}`,
     act: `<div class="vt-h">실제 실적 <small>${md(DATES[b])} 발표</small></div>${tr('매출', dr.aR, relp(q.rev, q.prevRev), q.rev)}${tr('영업이익', dr.aO, relp(q.op, q.prevOp), q.op)}`
   };
-  let pinned = null, shown = null;
-  const place = (cx_, cy_, k) => {
-    const th = tip.offsetHeight, tw = tip.offsetWidth, L_ = cx_ - 16 - tw, R_ = cx_ + 16;
+  tips.pred.innerHTML = TIP.pred; tips.act.innerHTML = TIP.act;
+  // 예측·실제 툴팁이 따로 있어서 둘 다 동시에 고정할 수 있음
+  const pinned = new Set();
+  const place = (k, cx_, cy_) => {
+    const tip = tips[k], th = tip.offsetHeight, tw = tip.offsetWidth, L_ = cx_ - 16 - tw, R_ = cx_ + 16;
     const top_ = Math.max(8, Math.min(cy_ - th / 2, innerHeight - th - 8));
     // 예측(초록 점)은 왼쪽 → 차트를 가리지 않음
     if (k === 'pred') { tip.style.left = (L_ >= 8 ? L_ : R_) + 'px'; tip.style.top = top_ + 'px'; return; }
@@ -1088,20 +1090,22 @@ function drawVerify(s, opt = {}){
     const cb = sc_.getBoundingClientRect().bottom;
     tip.style.left = Math.max(8, Math.min(cx_ - tw + 24, innerWidth - tw - 8)) + 'px'; tip.style.top = (cb + 4) + 'px';
   };
-  const show = (k, ex, ey) => { if (shown !== k) { tip.innerHTML = TIP[k]; shown = k; } tip.style.display = 'block'; place(ex, ey, k); sc_.querySelectorAll('.vf-hot').forEach(h => h.classList.toggle('on', h.dataset.k === k)); };
-  const hide = () => { tip.style.display = 'none'; tip.classList.remove('pinned'); shown = null; sc_.querySelectorAll('.vf-hot.on').forEach(h => h.classList.remove('on')); };
-  // 누르면 그 자리에 고정 (다시 누르거나 바깥을 누르면 닫힘)
-  const pinTip = (k, e) => { if (pinned === k) { pinned = null; hide(); return; } pinned = k; const dot = sc_.querySelector(`.vf-dot[data-k="${k}"] .vf-core`)?.getBoundingClientRect(); show(k, dot ? (k === 'pred' ? dot.left : dot.right) : e.clientX, dot ? dot.top + dot.height / 2 : e.clientY); tip.classList.add('pinned'); };
+  const mark = () => sc_.querySelectorAll('.vf-hot').forEach(h => h.classList.toggle('on', tips[h.dataset.k]?.style.display === 'block'));
+  const show = (k, ex, ey) => { tips[k].style.display = 'block'; place(k, ex, ey); mark(); };
+  const hide = k => { tips[k].style.display = 'none'; tips[k].classList.remove('pinned'); mark(); };
+  const hideAll = () => { pinned.clear(); hide('pred'); hide('act'); };
+  const dotAt = k => { const d = sc_.querySelector(`.vf-dot[data-k="${k}"] .vf-core`)?.getBoundingClientRect(); return d ? [k === 'pred' ? d.left : d.right, d.top + d.height / 2] : null; };
+  // 누르면 그 자리에 고정 (다시 누르면 그것만 닫힘, 바깥을 누르면 모두 닫힘)
+  const pinTip = (k, e) => { if (pinned.has(k)) { pinned.delete(k); hide(k); return; } pinned.add(k); const p = dotAt(k) || [e.clientX, e.clientY]; show(k, p[0], p[1]); tips[k].classList.add('pinned'); };
   sc_.addEventListener('pointermove', e => {
-    if (pinned) return;
-    if (dragX != null) { hide(); return; }
-    const k = e.target.closest?.('.vf-hot')?.dataset.k;
-    if (k) show(k, e.clientX, e.clientY); else hide();
+    const k = dragX != null ? null : e.target.closest?.('.vf-hot')?.dataset.k;
+    ['pred', 'act'].forEach(t => { if (!pinned.has(t) && t !== k) hide(t); });
+    if (k && !pinned.has(k)) show(k, e.clientX, e.clientY);
   });
-  sc_.addEventListener('pointerleave', () => { if (!pinned) hide(); });
+  sc_.addEventListener('pointerleave', () => ['pred', 'act'].forEach(t => { if (!pinned.has(t)) hide(t); }));
   sc_.addEventListener('keydown', e => { const k = e.target.closest?.('.vf-hot')?.dataset.k; if (k && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const r = e.target.getBoundingClientRect(); pinTip(k, { clientX: r.right, clientY: r.top }); } });
-  vfOutside = e => { if (pinned && !sc_.contains(e.target)) { pinned = null; hide(); } };
-  sc_.addEventListener('scroll', () => { if (pinned) { pinned = null; hide(); } }, { passive: true });
+  vfOutside = e => { if (pinned.size && !sc_.contains(e.target)) hideAll(); };
+  sc_.addEventListener('scroll', () => { if (pinned.size) hideAll(); }, { passive: true });
   document.getElementById('verifyResult').innerHTML = '';
 }
 
