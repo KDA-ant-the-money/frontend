@@ -1438,21 +1438,25 @@ function openLogin(){
     <div class="me-col"><button class="btn kakao" data-act="loginWith" data-v="kakao">카카오로 시작하기</button><button class="btn" data-act="loginWith" data-v="google">구글로 시작하기</button></div>`);
 }
 async function openMe(){
-  const d = dlg('meDlg', `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div><p class="me-p">불러오는 중…</p>`);
+  // 이미 열려 있으면(스위치·체크 뒤 새로 고침) 지금 화면을 그대로 두고 바꿔 끼움. 처음 열 때도 0.6초 넘게 걸릴 때만 '불러오는 중'
+  const old = document.getElementById('meDlg'), d = old?.open ? old : dlg('meDlg', `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div><p class="me-p me-wait" hidden>불러오는 중…</p>`);
+  const wait = setTimeout(() => { const p = d.querySelector('.me-wait'); if (p) p.hidden = false; }, 600);
   let k = null, w = [];
   try { [k, w] = await Promise.all([api('/api/kakao/status'), api('/api/watchlist').then(j => j.watchlist || [])]); }
-  catch (e) { d.innerHTML = `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div><p class="me-p">${esc(e.message)}</p>`; return; }
+  catch (e) { clearTimeout(wait); d.innerHTML = `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div><p class="me-p">${esc(e.message)}</p>`; return; }
+  clearTimeout(wait);
   const kakao = !k.ready ? `<p class="me-p">카톡 알림은 백엔드 설정(카카오 키) 뒤에 켤 수 있어요.</p>`
     : !k.connected ? `<p class="me-p">카톡 '나와의 채팅'으로 관심 종목 소식을 보내 드려요. 카카오에서 <b>카카오톡 메시지 전송</b>에 동의해 주세요.</p><button class="btn kakao" data-act="kconnect">카톡 알림 연결</button>`
-    : `${k.can_send ? '' : `<p class="me-p">⚠️ ${esc(k.last_error || '다시 연결이 필요해요')}</p>`}
-       <div class="me-row"><button class="btn" data-act="ktest">시험 메시지 보내기</button>${k.can_send ? '' : '<button class="btn kakao" data-act="kconnect">다시 연결</button>'}<button class="btn ghost" data-act="kdisc">연결 끊기</button></div>`;
+    : `${!k.can_send ? `<p class="me-p">⚠️ ${esc(k.last_error || '다시 연결이 필요해요')}</p>` : k.alerts_on === false ? '<p class="me-p">카톡 알림을 꺼 뒀어요. 다시 켜면 그 뒤 소식부터 보내요.</p>' : ''}
+       ${k.can_send ? '' : '<div class="me-row"><button class="btn kakao" data-act="kconnect">다시 연결</button></div>'}`;
   const rows = w.length ? w.map(x => `<li><a href="#stock-${x.stock_code}" data-act="dlgClose">${esc(x.companies?.name || x.stock_code)}</a>
-      <label class="me-sw">예측<input type="checkbox" role="switch" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_pred" ${x.alert_pred ? 'checked' : ''} aria-label="${esc(x.companies?.name || x.stock_code)} 예측 알림"></label>
-      <label class="me-sw">실적<input type="checkbox" role="switch" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_real" ${x.alert_real ? 'checked' : ''} aria-label="${esc(x.companies?.name || x.stock_code)} 실적 알림"></label>
+      <label><input type="checkbox" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_pred" ${x.alert_pred ? 'checked' : ''}>예측</label>
+      <label><input type="checkbox" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_real" ${x.alert_real ? 'checked' : ''}>실적</label>
+      ${k.connected && k.can_send ? `<button class="btn sm me-send" data-act="ksend" data-v="${x.stock_code}" aria-label="${esc(x.companies?.name || x.stock_code)} 최근 소식 카톡으로 보내기">보내기</button>` : ''}
       <button class="me-x" data-act="wdel" data-v="${x.stock_code}" aria-label="${esc(x.companies?.name || x.stock_code)} 빼기">✕</button></li>`).join('')
     : '<li class="me-empty">종목 화면에서 ♡를 누르면 여기에 담겨요</li>';
   d.innerHTML = `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div>
-    <section class="me-sec"><h4>카카오톡 알림</h4>${kakao}</section>
+    <section class="me-sec"><div class="me-sec-h"><h4>카카오톡 알림</h4>${k.ready ? `<label class="me-sw"><span class="sr">카카오톡 알림 켜기</span><input type="checkbox" role="switch" data-act="kalerts" data-c="${k.connected ? 1 : 0}" ${k.connected && k.alerts_on !== false ? 'checked' : ''} aria-label="카카오톡 알림 켜기"></label>` : ''}</div>${kakao}</section>
     <section class="me-sec"><h4>관심 종목 ${w.length}개</h4><ul class="me-list">${rows}</ul></section>
 
     <button class="btn ghost me-out" data-act="logout">로그아웃</button>`;
@@ -1467,7 +1471,15 @@ document.addEventListener('click', async e => {
       case 'me': openMe(); break;
       case 'dlgClose': t.closest('dialog')?.close(); break;
       case 'logout': await api('/api/auth/logout', { method: 'POST' }).catch(() => null); auth.set(null); document.getElementById('meDlg')?.close(); toast('로그아웃했어요'); break;
+      case 'kalerts': {
+        if (t.dataset.c !== '1') { t.checked = false; sessionStorage.setItem(AUTH_BACK, location.hash || '#home'); const j = await api('/api/kakao/connect?back=' + encodeURIComponent(location.origin + location.pathname)); location.href = j.url; break; }
+        const on = t.checked; t.disabled = true;
+        try { await api('/api/kakao/alerts', { method: 'PUT', body: JSON.stringify({ on }) }); toast(on ? '카톡 알림을 켰어요' : '카톡 알림을 껐어요'); openMe(); }
+        catch (err) { t.checked = !on; t.disabled = false; throw err; }
+        break;
+      }
       case 'kconnect': { sessionStorage.setItem(AUTH_BACK, location.hash || '#home'); const j = await api('/api/kakao/connect?back=' + encodeURIComponent(location.origin + location.pathname)); location.href = j.url; break; }
+      case 'ksend': { t.disabled = true; t.textContent = '보내는 중'; try { const j = await api('/api/kakao/send?code=' + v, { method: 'POST' }); toast('보냈어요 · ' + (j.title || '최근 소식')); } finally { t.disabled = false; t.textContent = '보내기'; } break; }
       case 'ktest': t.disabled = true; await api('/api/kakao/test', { method: 'POST' }); toast('보냈어요. 카톡 \'나와의 채팅\'을 확인해 주세요'); openMe(); break;
       case 'kdisc': if (!confirm('카톡 알림 연결을 끊을까요? (카카오 메시지 동의도 철회돼요)')) break; await api('/api/kakao/connect', { method: 'DELETE' }); toast('카톡 알림 연결을 끊었어요'); openMe(); break;
       case 'wdel': await api(`/api/watchlist/${v}`, { method: 'DELETE' }); store.set('fav', store.get('fav', []).filter(c => c !== v)); openMe(); render(); break;
