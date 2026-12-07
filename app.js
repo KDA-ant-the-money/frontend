@@ -43,15 +43,17 @@ const SRC = [[/ 값$/, '한국은행 생산자물가'], [/수출 단가$/, '관�
 /* 중앙값: 홀수면 가운데 값, 짝수면 가운데 두 값의 평균 (백엔드 lib/screen.ts median과 같음, 12-07) */
 const median = xs => { if (!xs.length) return null; const a = [...xs].sort((x, y) => x - y), k = a.length; return k % 2 ? a[(k - 1) / 2] : (a[k / 2 - 1] + a[k / 2]) / 2; };
 
-/* 대체데이터 하나로 매출 증가율을 맞혀 본 성적: 앞선 분기들로만 식을 세우고 다음 분기를 맞힘 (기존 화면과 같은 방법) */
+/* 대체데이터 하나로 매출 증가율을 맞혀 본 성적: 앞선 분기들로만 식을 세우고 다음 분기를 맞힘 (기존 화면과 같은 방법)
+   겹치는 분기가 16개 이상이면 8개로 식을 세우고 8개 이상 맞힘. 이력이 짧은 회사(8~15개, 증권사 등)는 4개로 세우고 4개 이상 맞힘 → short, n(맞힌 분기 수) 표시 (12-07, 백엔드 lib/screen.ts fit과 같음) */
 function fit(yoy, v){
   const P = yoy.map((y, i) => [v[i], y]).filter(([a, b]) => a != null && b != null), E = [];
-  for (let i = 8; i < P.length; i++) {
+  const start = P.length >= 16 ? 8 : 4;
+  for (let i = start; i < P.length; i++) {
     const T = P.slice(0, i), mx = avg(T.map(t => t[0])), my = avg(T.map(t => t[1]));
     const sx = T.reduce((s, t) => s + (t[0] - mx) ** 2, 0), b = sx ? T.reduce((s, t) => s + (t[0] - mx) * (t[1] - my), 0) / sx : 0, h = my + b * (P[i][0] - mx);
     E.push([(h > 0) === (P[i][1] > 0), Math.abs(h - P[i][1])]);
   }
-  return E.length < 8 ? { hit: null, err: null } : { hit: Math.round(E.filter(e => e[0]).length / E.length * 100), err: median(E.map(e => e[1])) };
+  return E.length < start ? { hit: null, err: null, n: 0 } : { n: E.length, short: start === 4, hit: Math.round(E.filter(e => e[0]).length / E.length * 100), err: median(E.map(e => e[1])) };
 }
 
 function buildStock(x){
@@ -106,7 +108,7 @@ function buildStock(x){
   };
   s.alts = sIdx.map((si, j) => {
     const [aname, series] = D.s[si], f = fit(yoy, series), value = last(series);
-    return { id: String(j + 1), name: aname, series, value, hit: f.hit, err: f.err, weight: null, src: SRC.find(r => r[0].test(aname))[1], cycle: '분기' };
+    return { id: String(j + 1), name: aname, series, value, hit: f.hit, err: f.err, n: f.n, short: f.short, weight: null, src: SRC.find(r => r[0].test(aname))[1], cycle: '분기' };
   });
   return s;
 }
@@ -581,7 +583,7 @@ function Detail(s){
               <tr data-act="go" data-v="#stock-${s.code}-alt-${a.id}">
                 <td><a class="altnm" href="#stock-${s.code}-alt-${a.id}" title="${esc(a.name)}"><b>${esc(a.name)}</b></a></td>
                 <td class="${dirCls(a.value)}">${pct(a.value)}</td>
-                <td>${a.hit == null ? '-' : a.hit + '%'}</td>
+                <td>${a.hit == null ? '-' : a.hit + '%'}${a.short ? ` <small style="color:var(--ink-3);font-size:11px" title="이력이 짧아 ${a.n}개 분기로만 맞혀 본 값이에요">${a.n}분기</small>` : ''}</td>
                 <td>${a.err == null ? '-' : a.err.toFixed(1) + '%p'}</td>
                 <td>${spark(a.series.slice(-12), a.value >= 0 ? 'var(--up)' : 'var(--down)', 72, 24)}</td>
               </tr>`).join('')}
@@ -874,7 +876,7 @@ function AltDetail(s, id){
         <dl>
           <dt>출처</dt><dd>${esc(a.src)}</dd>
           <dt>단위</dt><dd>분기별, 작년 같은 분기 대비</dd>
-          <dt>적중률</dt><dd>${a.hit == null ? '-' : a.hit + '%'}</dd>
+          <dt>적중률</dt><dd>${a.hit == null ? '-' : a.hit + '%'}${a.short ? ` <small style="color:var(--ink-3)">(이력이 짧아 ${a.n}개 분기로 계산)</small>` : ''}</dd>
           <dt>오차</dt><dd>${a.err == null ? '-' : a.err.toFixed(1) + '%p'}</dd>
         </dl>
         ${share == null ? '<!--' : ''}<div class="share">
