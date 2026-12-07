@@ -1199,7 +1199,7 @@ function AltDetail(s, id){
           <dl class="alt-facts">
             <div><dt>출처</dt><dd>${esc(a.src)}</dd></div>
             <div><dt>단위</dt><dd>분기별, 작년 같은 분기 대비</dd></div>
-            <div><dt class="dt-help">적중률<span class="help" tabindex="0" aria-label="적중률 설명">?<span class="tipbox tip-alt" role="tooltip">이 데이터로 실적 <em>방향을 맞힌 비율</em>이에요. 매출·영업이익 적중률을 평균 낸 값들의 <em>중앙값</em>이라, 튀는 값에 덜 흔들려요.</span></span></dt><dd>${a.hit == null ? '-' : a.hit + '%'}</dd></div>
+            <div><dt class="dt-help">적중률<span class="help" tabindex="0" aria-label="적중률 설명">?<span class="tipbox tip-alt" role="tooltip">매출·영업이익 적중률을 평균 낸 값들의 <em>중앙값</em>이라, 튀는 값에 덜 흔들려요.</span></span></dt><dd>${a.hit == null ? '-' : a.hit + '%'}</dd></div>
             <div><dt>오차</dt><dd>${a.err == null ? '-' : a.err.toFixed(1) + '%p'}</dd></div>
           </dl>
         </div>
