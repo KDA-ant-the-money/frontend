@@ -662,7 +662,9 @@ body.is-home{overflow:hidden}
 
 /* 대체데이터 화면: 왼쪽 고정 목록(업종 목록과 같은 모양) + 오른쪽 차트, 설명은 차트 위 */
 @media (min-width:721px){.list-grid.alt-layout{grid-template-columns:240px minmax(0,1fr);margin-top:0}}
-.alt-list button{white-space:normal;text-align:left;gap:10px}
+.alt-list button{text-align:left;gap:10px}
+/* 이름이 한 줄을 넘으면 … 으로 줄이고, 마우스를 올리면 전체 이름이 보임 */
+.alt-list .altnm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .alt-list button small{flex:none}
 .alt-info{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 24px;flex-wrap:wrap;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--pencil-soft)}
 .alt-info h2{margin:0;font-size:20px;line-height:1.3}

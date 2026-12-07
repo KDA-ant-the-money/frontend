@@ -811,7 +811,7 @@ function AltDetail(s, id){
     <div class="list-grid alt-layout">
       <!-- 왼쪽: 대체데이터 목록 (전체 종목 화면의 업종 목록처럼 고정) -->
       <aside class="lside">
-        <nav class="sectors alt-list" aria-label="${esc(s.name)} 대체데이터 목록">${[...s.alts].sort((x, y) => (y.hit ?? -1) - (x.hit ?? -1)).map(x => `<button class="${x === a ? 'on' : ''}" data-act="go" data-v="#stock-${s.code}-alt-${x.id}" aria-current="${x === a ? 'page' : 'false'}">${esc(x.name)}<small>${x.hit == null ? '' : `${x.hit}%`}</small></button>`).join('')}</nav>
+        <nav class="sectors alt-list" aria-label="${esc(s.name)} 대체데이터 목록">${[...s.alts].sort((x, y) => (y.hit ?? -1) - (x.hit ?? -1)).map(x => `<button class="${x === a ? 'on' : ''}" data-act="go" data-v="#stock-${s.code}-alt-${x.id}" aria-current="${x === a ? 'page' : 'false'}" title="${esc(x.name)}"><span class="altnm">${esc(x.name)}</span><small>${x.hit == null ? '' : `${x.hit}%`}</small></button>`).join('')}</nav>
       </aside>
       <section class="panel">
         <!-- 차트 위: 지금 고른 대체데이터 설명 -->
