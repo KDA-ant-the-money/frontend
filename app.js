@@ -27,7 +27,8 @@ const D = await fetch(API + '/api/screen').then(r => { if (!r.ok) throw 0; retur
   throw new Error('screen');
 });
 
-const DATES = (() => { const a = []; let d = new Date(TODAY); while (a.length < 1000) { const w = d.getDay(); if (w !== 0 && w !== 6) a.unshift(new Date(d)); d = addDays(d, -1); } return a; })();
+// 주가 차트 날짜 격자: 2016-12-07부터 오늘까지 평일 (백엔드 일봉 10년치와 같은 범위)
+const DATES = (() => { const a = [], start = new Date(2016, 11, 7); let d = new Date(TODAY); while (d >= start) { const w = d.getDay(); if (w !== 0 && w !== 6) a.unshift(new Date(d)); d = addDays(d, -1); } return a; })();
 function nearest(date){ if (!date) return -1; if (date < DATES[0]) return -1; if (date > DATES[DATES.length - 1]) return Infinity; let lo = 0, hi = DATES.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (DATES[m] < date) lo = m + 1; else hi = m; } return lo; }
 const FLAT = DATES.map(() => 1);   // 주가가 없을 때 차트 뼈대만 그리기 위한 평평한 선
 
@@ -130,7 +131,8 @@ async function loadSeries(s){
   if (!Array.isArray(P) || !P.length) { s._noSeries = true; return false; }
   const pts = P.map(([d, v]) => [new Date(d), +v]).filter(p => !isNaN(p[1])).sort((a, b) => a[0] - b[0]);
   if (!pts.length) { s._noSeries = true; return false; }
-  s.weekly = pts.map(p => p[1]);   // 목록 '추이' 칸용 (백엔드 주가는 주 단위)
+  // 목록 '추이' 칸용: 백엔드 주가가 일봉이라 주마다 마지막 값만 (월요일에 바뀌는 주 번호)
+  s.weekly = pts.filter((p, i) => i === pts.length - 1 || Math.floor((pts[i + 1][0] / DAY + 3) / 7) !== Math.floor((p[0] / DAY + 3) / 7)).map(p => p[1]);
   let j = 0, cur = pts[0][1];
   s.prices = DATES.map(d => { while (j < pts.length && pts[j][0] <= d) { cur = pts[j][1]; j++; } return cur; });
   if (s.price == null) { s.price = pts[pts.length - 1][1]; if (pts.length > 1) s.chg = (pts[pts.length - 1][1] / pts[pts.length - 2][1] - 1) * 100; }
@@ -525,7 +527,7 @@ function Detail(s){
         </div>
         <div id="priceBody" ${state.priceOpen ? '' : 'hidden'}>
         <div class="panel-head" style="justify-content:flex-end;margin-top:-4px">
-          <div class="seg" role="group" aria-label="기간">${['6M', '1Y', '3Y', 'ALL'].map(r => `<button class="${state.range === r ? 'on' : ''}" data-act="range" data-v="${r}" aria-pressed="${state.range === r}">${r}</button>`).join('')}</div>
+          <div class="seg" role="group" aria-label="기간">${['6M', '1Y', '3Y', '5Y', 'ALL'].map(r => `<button class="${state.range === r ? 'on' : ''}" data-act="range" data-v="${r}" aria-pressed="${state.range === r}">${r}</button>`).join('')}</div>
         </div>
         <div class="legend">
           <span><i class="sw" style="background:var(--marker);border:1.5px solid var(--ink)"></i>노스트라 예측 공개</span>
@@ -799,7 +801,7 @@ function drawPrice(s){
   const box = document.getElementById('priceChart'); if (!box) return;
   if (!s.prices) { box.innerHTML = `<p class="note">${s._noSeries ? '주가 정보를 받지 못해서 이 차트는 비워 둘게요. 백엔드가 켜져 있으면 주가가 함께 나와요.' : '주가를 불러오는 중이에요.'}</p>`; return; }
   const W = Math.max(300, box.clientWidth), H = W < 600 ? 240 : 320, L = 4, R = 60, T = 22, B = 30;
-  const N = Math.min(DATES.length, { '6M': 126, '1Y': 252, '3Y': 756, 'ALL': 1000 }[state.range]);
+  const N = Math.min(DATES.length, { '6M': 126, '1Y': 252, '3Y': 756, '5Y': 1260, 'ALL': DATES.length }[state.range]);
   const i0 = DATES.length - N, i1 = DATES.length - 1;
   const vals = s.prices.slice(i0); let mn = Math.min(...vals), mx = Math.max(...vals); const pd = (mx - mn) * 0.08; mn -= pd; mx += pd;
   const x = i => L + (i - i0) / (N - 1) * (W - L - R), y = v => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
