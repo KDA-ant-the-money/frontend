@@ -255,6 +255,25 @@ function swapStocks(){
 }
 
 // 지금 화면에 보이는 종목만 주가를 받아서 칸을 채움
+/* 장중 10초마다: 지금 화면에 보이는 종목만 다시 받아, 값이 바뀐 칸만 고쳐 그리고 잠깐 색으로 표시 (백엔드가 5초씩 모아 두므로 키움 호출은 접속자 수와 상관없음) */
+async function liveQuotes(){
+  if (!API || document.hidden) return;
+  const cells = [...document.querySelectorAll('[data-p], [data-pp], [data-sum]')].filter(c => c.offsetParent);
+  const codes = [...new Set(cells.map(c => c.dataset.p || c.dataset.pp || c.dataset.sum))].filter(c => BY[c]);
+  if (!codes.length) return;
+  const old = Object.fromEntries(codes.map(c => [c, BY[c].price]));
+  if (!(await loadQuotes(codes))) return;
+  for (const c of cells) {
+    const code = c.dataset.p || c.dataset.pp || c.dataset.sum, s = BY[code];
+    if (!s || s.price == null || s.price === old[code]) continue;
+    if (c.dataset.p) c.innerHTML = priceCell(s);
+    else if (c.dataset.pp) c.textContent = fmt(s.price) + '원';
+    else c.innerHTML = `<span class="p">${fmt(s.price)}원</span>${chgTag(s.chg, true)}`;
+    if (old[code] != null) { c.classList.remove('tick-up', 'tick-down'); void c.offsetWidth; c.classList.add(s.price > old[code] ? 'tick-up' : 'tick-down'); }
+  }
+}
+setInterval(liveQuotes, 10000);
+
 async function refreshQuotes(){
   const cells = [...document.querySelectorAll('[data-p], [data-pp]')];
   const need = [...new Set(cells.map(c => c.dataset.p || c.dataset.pp))].filter(c => BY[c] && BY[c].price == null);
@@ -471,7 +490,7 @@ function Detail(s){
       <div class="sum2-g">
         <div class="sum2-c">
           <div class="sum2-k"><b>주가</b></div>
-          <div class="sum2-p">${s.price == null ? `<span class="p" style="color:var(--ink-3)">-</span><small style="color:var(--ink-3)">${s._noSeries ? '주가 정보를 받지 못했어요' : '주가를 불러오는 중'}</small>` : `<span class="p">${fmt(s.price)}원</span>${chgTag(s.chg, true)}`}</div>
+          <div class="sum2-p" data-sum="${s.code}">${s.price == null ? `<span class="p" style="color:var(--ink-3)">-</span><small style="color:var(--ink-3)">${s._noSeries ? '주가 정보를 받지 못했어요' : '주가를 불러오는 중'}</small>` : `<span class="p">${fmt(s.price)}원</span>${chgTag(s.chg, true)}`}</div>
         </div>
         <div class="sum2-c">
           <div class="sum2-k"><b>적중률</b><small>최근 8개 분기, 방향을 맞힌 횟수</small></div>

@@ -42,6 +42,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--marker-ink);outline-offset:2px}
 .wrap{max-width:1320px;margin:0 auto;padding-left:max(24px, env(safe-area-inset-left, 0px));padding-right:max(24px, env(safe-area-inset-right, 0px))}
 .up{color:var(--up)} .down{color:var(--down)}
+/* 10초 주가 갱신 때 값이 바뀐 칸을 잠깐 표시 */
+@keyframes tick-up{from{background:color-mix(in srgb,var(--up) 18%,transparent)}to{background:transparent}}
+@keyframes tick-down{from{background:color-mix(in srgb,var(--down) 18%,transparent)}to{background:transparent}}
+.tick-up{animation:tick-up 1.2s ease-out}.tick-down{animation:tick-down 1.2s ease-out}
+@media (prefers-reduced-motion:reduce){.tick-up,.tick-down{animation:none}}
 .mk{background:var(--marker);color:var(--on-marker);padding:1px 5px;border-radius:2px}
 
 /* ===== 상단바 ===== */
