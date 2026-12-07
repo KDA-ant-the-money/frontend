@@ -433,8 +433,8 @@ function Stocks(){
               <td><a class="co" href="#stock-${s.code}">${logo(s)}<span><b>${esc(s.name)}</b></span></a></td>
               <td data-p="${s.code}">${priceCell(s)}</td>
               <td class="gapc" aria-hidden="true"></td>
-              <td><b class="fv">${eok(s.next.fRev)}</b><span class="sub ${dirCls(s.nextRevQoq)}">${pct(s.nextRevQoq)}</span></td>
-              <td><b class="fv">${eok(s.next.fOp)}</b><span class="sub ${s.nextOpTxt ? (s.nextOpTxt === '흑자 전환' ? 'up' : 'down') : dirCls(s.nextOpQoq)}">${s.nextOpTxt || pct(s.nextOpQoq)}</span></td>
+              <td><b class="fv">${eok(s.next.fRev)}</b><span class="sub ${dirCls(s.nextRevQoq)}" title="전년 분기 대비 (작년 같은 분기 매출과 비교)">${pct(s.nextRevQoq)}</span></td>
+              <td><b class="fv">${eok(s.next.fOp)}</b><span class="sub ${s.nextOpTxt ? (s.nextOpTxt === '흑자 전환' ? 'up' : 'down') : dirCls(s.nextOpQoq)}" title="전년 분기 대비 (작년 같은 분기 영업이익과 비교)">${s.nextOpTxt || pct(s.nextOpQoq)}</span></td>
               <td>${verdictTag(s)}</td>
               <td><button class="heart-btn" data-act="favRow" data-v="${s.code}" aria-pressed="${favs.includes(s.code)}" aria-label="${esc(s.name)} 관심 종목${favs.includes(s.code) ? '에서 빼기' : '에 추가'}">${ICON.heart(favs.includes(s.code))}</button></td>
             </tr>`).join('')}
@@ -1437,12 +1437,34 @@ function openLogin(){
     <p class="me-p">관심 종목을 저장하고, 새 실적 예측·잠정실적·실제 실적이 나오면 카톡으로 받아 볼 수 있어요.</p>
     <div class="me-col"><button class="btn kakao" data-act="loginWith" data-v="kakao">카카오로 시작하기</button><button class="btn" data-act="loginWith" data-v="google">구글로 시작하기</button></div>`);
 }
+/* 브라우저 알림(웹 푸시): 이 기기에서 켜기·끄기. 카톡 '나와의 채팅'은 알림이 안 울려서 실제 알림은 이걸로 (12-07) */
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
+async function pushSub(){ if (!pushOk()) return null; const r = await navigator.serviceWorker.getRegistration(); return r ? r.pushManager.getSubscription() : null; }
+const u8 = b64 => { const s = atob((b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+const deviceName = () => { const u = navigator.userAgent; const os = /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iOS' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : '기타'; const b = /SamsungBrowser/.test(u) ? '삼성 인터넷' : /Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : '브라우저'; return os + ' · ' + b; };
+async function pushOn(){
+  if (!pushOk()) throw new Error(isIOS() ? '아이폰은 공유 → 홈 화면에 추가한 뒤 그 아이콘으로 열어 주세요' : '이 브라우저는 알림을 지원하지 않아요');
+  const perm = await Notification.requestPermission();
+  if (perm === 'denied') throw new Error('알림이 차단돼 있어요. 주소창 왼쪽 아이콘 → 알림을 허용으로 바꾼 뒤 새로고침해 주세요');
+  if (perm !== 'granted') throw new Error('알림 허용 창이 닫혔어요. 스위치를 다시 눌러 허용을 골라 주세요');
+  const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+  const k = await fetch(API + '/api/push/key').then(r => r.json());
+  if (!k.public_key) throw new Error('알림 서버 설정이 아직 없어요');
+  const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(k.public_key) });
+  await api('/api/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON(), device: deviceName() }) });
+}
+async function pushOff(){
+  const sub = await pushSub(); if (!sub) return;
+  await api('/api/push/subscribe', { method: 'DELETE', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => null);
+  await sub.unsubscribe();
+}
 async function openMe(){
   // 이미 열려 있으면(스위치·체크 뒤 새로 고침) 지금 화면을 그대로 두고 바꿔 끼움. 처음 열 때도 0.6초 넘게 걸릴 때만 '불러오는 중'
   const old = document.getElementById('meDlg'), d = old?.open ? old : dlg('meDlg', `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div><p class="me-p me-wait" hidden>불러오는 중…</p>`);
   const wait = setTimeout(() => { const p = d.querySelector('.me-wait'); if (p) p.hidden = false; }, 600);
-  let k = null, w = [];
-  try { [k, w] = await Promise.all([api('/api/kakao/status'), api('/api/watchlist').then(j => j.watchlist || [])]); }
+  let k = null, w = [], psub = null;
+  try { [k, w, psub] = await Promise.all([api('/api/kakao/status'), api('/api/watchlist').then(j => j.watchlist || []), pushSub().catch(() => null)]); }
   catch (e) { clearTimeout(wait); d.innerHTML = `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div><p class="me-p">${esc(e.message)}</p>`; return; }
   clearTimeout(wait);
   const kakao = !k.ready ? `<p class="me-p">카톡 알림은 백엔드 설정(카카오 키) 뒤에 켤 수 있어요.</p>`
@@ -1452,10 +1474,11 @@ async function openMe(){
   const rows = w.length ? w.map(x => `<li><a href="#stock-${x.stock_code}" data-act="dlgClose">${esc(x.companies?.name || x.stock_code)}</a>
       <label><input type="checkbox" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_pred" ${x.alert_pred ? 'checked' : ''}>예측</label>
       <label><input type="checkbox" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_real" ${x.alert_real ? 'checked' : ''}>실적</label>
-      ${k.connected && k.can_send ? `<button class="btn sm me-send" data-act="ksend" data-v="${x.stock_code}" aria-label="${esc(x.companies?.name || x.stock_code)} 최근 소식 카톡으로 보내기">보내기</button>` : ''}
+      ${(k.connected && k.can_send) || psub ? `<button class="btn sm me-send" data-act="ksend" data-v="${x.stock_code}" aria-label="${esc(x.companies?.name || x.stock_code)} 최근 소식 보내기">보내기</button>` : ''}
       <button class="me-x" data-act="wdel" data-v="${x.stock_code}" aria-label="${esc(x.companies?.name || x.stock_code)} 빼기">✕</button></li>`).join('')
     : '<li class="me-empty">종목 화면에서 ♡를 누르면 여기에 담겨요</li>';
   d.innerHTML = `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div>
+    <section class="me-sec"><div class="me-sec-h"><h4>브라우저 알림</h4><label class="me-sw"><span class="sr">이 기기 브라우저 알림 켜기</span><input type="checkbox" role="switch" data-act="palerts" ${psub ? 'checked' : ''} aria-label="이 기기 브라우저 알림 켜기"></label></div>${!pushOk() ? `<p class="me-p">${isIOS() ? '아이폰은 공유 → <b>홈 화면에 추가</b>한 뒤 그 아이콘으로 열면 켤 수 있어요.' : '이 브라우저는 알림을 지원하지 않아요.'}</p>` : Notification.permission === 'denied' ? '<p class="me-p">⚠️ 알림이 차단돼 있어요. 주소창 왼쪽 아이콘 → <b>알림</b>을 허용으로 바꾼 뒤 새로고침해 주세요.</p>' : ''}</section>
     <section class="me-sec"><div class="me-sec-h"><h4>카카오톡 알림</h4>${k.ready ? `<label class="me-sw"><span class="sr">카카오톡 알림 켜기</span><input type="checkbox" role="switch" data-act="kalerts" data-c="${k.connected ? 1 : 0}" ${k.connected && k.alerts_on !== false ? 'checked' : ''} aria-label="카카오톡 알림 켜기"></label>` : ''}</div>${kakao}</section>
     <section class="me-sec"><h4>관심 종목 ${w.length}개</h4><ul class="me-list">${rows}</ul></section>
 
@@ -1478,8 +1501,21 @@ document.addEventListener('click', async e => {
         catch (err) { t.checked = !on; t.disabled = false; throw err; }
         break;
       }
+      case 'palerts': {
+        const on = t.checked; t.disabled = true;
+        try { if (on) { await pushOn(); toast('이 기기로 알림을 보내 드려요'); } else { await pushOff(); toast('이 기기 알림을 껐어요'); } openMe(); }
+        catch (err) { t.checked = !on; t.disabled = false; throw err; }
+        break;
+      }
       case 'kconnect': { sessionStorage.setItem(AUTH_BACK, location.hash || '#home'); const j = await api('/api/kakao/connect?back=' + encodeURIComponent(location.origin + location.pathname)); location.href = j.url; break; }
-      case 'ksend': { t.disabled = true; t.textContent = '보내는 중'; try { const j = await api('/api/kakao/send?code=' + v, { method: 'POST' }); toast('보냈어요 · ' + (j.title || '최근 소식')); } finally { t.disabled = false; t.textContent = '보내기'; } break; }
+      case 'ksend': { t.disabled = true; t.textContent = '보내는 중';
+        try {
+          // 켜 둔 곳 모두로: 이 기기 브라우저 알림 + 카톡(연결돼 있으면)
+          const [p, kk] = await Promise.allSettled([(await pushSub()) ? api('/api/push/send?code=' + v, { method: 'POST' }) : Promise.reject(null), api('/api/kakao/send?code=' + v, { method: 'POST' })]);
+          const ok = [p, kk].find(x => x.status === 'fulfilled');
+          if (!ok) throw ([p, kk].find(x => x.reason)?.reason || new Error('보낼 곳이 없어요'));
+          toast('보냈어요 · ' + (ok.value.title || '최근 소식'));
+        } finally { t.disabled = false; t.textContent = '보내기'; } break; }
       case 'ktest': t.disabled = true; await api('/api/kakao/test', { method: 'POST' }); toast('보냈어요. 카톡 \'나와의 채팅\'을 확인해 주세요'); openMe(); break;
       case 'kdisc': if (!confirm('카톡 알림 연결을 끊을까요? (카카오 메시지 동의도 철회돼요)')) break; await api('/api/kakao/connect', { method: 'DELETE' }); toast('카톡 알림 연결을 끊었어요'); openMe(); break;
       case 'wdel': await api(`/api/watchlist/${v}`, { method: 'DELETE' }); store.set('fav', store.get('fav', []).filter(c => c !== v)); openMe(); render(); break;
