@@ -180,7 +180,7 @@ const HATCH = id => `<defs><pattern id="${id}" width="8" height="8" patternUnits
 /* ============================================================
    상태 & 라우터 (#home, #stocks, #stock-코드, #stock-코드-alt-번호)
    ============================================================ */
-const state = { market: '전체', sector: '전체', sort: { k: 'rev', d: -1 }, range: '6M', metric: 'rev', altSort: { k: 'hit', d: -1 }, altRange: '3Y', vq: null, priceOpen: false, q2Open: false, altShow: { rev: true, op: false }, showIdx: true, max: 100, pop: false };
+const state = { market: '전체', sector: '전체', sort: { k: 'rev', d: -1 }, range: '6M', metric: 'rev', altSort: { k: 'hit', d: -1 }, altRange: '3Y', vq: null, priceOpen: false, q2Open: false, altShow: { rev: true, op: false }, showIdx: true, pvOpen: true, max: 100, pop: false };
 let current = { draw: null };
 function parse(){ const h = location.hash.replace(/^#/, ''); if (!h || h === 'home') return []; if (h === 'stocks') return ['stocks']; const m = h.match(/^stock-(\d{6})(?:-alt-(\d+))?$/); if (m) return m[2] ? ['stock', m[1], 'alt', m[2]] : ['stock', m[1]]; return ['?']; }
 function render(){
@@ -498,6 +498,15 @@ function Detail(s){
         <div class="vf-result" id="verifyResult"></div>
       </section>
 
+      <!-- 노스트라 적중률 (새 구성): 예측 → 주가 흐름 → 실제 결과 순서. 접고 펼칠 수 있음 -->
+      <section class="panel" id="sec-pv" aria-labelledby="pv-title">
+        <div class="panel-head">
+          <div><h2 id="pv-title">노스트라 예측 돌아보기</h2><p>예측을 먼저 보고, 그 뒤 주가 흐름과 실제 결과를 확인해요</p></div>
+          <button class="fold" data-act="fold3" aria-expanded="${state.pvOpen}" aria-controls="pvBody"><span class="fl">${state.pvOpen ? '접기' : '펼치기'}</span> <span class="chev" aria-hidden="true">▾</span></button>
+        </div>
+        <div id="pvBody"${state.pvOpen ? '' : ' hidden'}></div>
+      </section>
+
       <!-- 예측 방향 vs 실제 방향: 작년 같은 분기를 가운데 선으로 두고, 예측·실제 막대가 같은 쪽이면 적중 -->
       <section class="panel" id="sec-compare" aria-labelledby="cmp-title"><div id="verifyCompare"></div></section>
 
@@ -759,8 +768,8 @@ function renderCompare(s, q){
     const hit = pu === au;
     return `<div class="cmp-m">
       <div class="cmp-mh"><b>${name}</b><small>작년 같은 분기 ${eok(prev)} 기준</small><span class="cmp-chip ${hit ? 'ok' : 'ng'}">${hit ? '✓ 적중' : '✕ 빗나감'}</span></div>
-      <div class="cmp-row"><span class="cmp-k">노스트라 예측<small>${md(q.ours)}</small></span>${bar(dp, pu, 'pred')}${val(pv, f, pu)}</div>
-      <div class="cmp-row"><span class="cmp-k">실제 실적<small>${md(q.actual)}</small></span>${bar(da, au, 'act')}${val(av, act, au)}</div>
+      <div class="cmp-row"><span class="cmp-k">노스트라 예측<small>${md(DATES[nearest(q.ours)])}</small></span>${bar(dp, pu, 'pred')}${val(pv, f, pu)}</div>
+      <div class="cmp-row"><span class="cmp-k">실제 실적<small>${md(DATES[Math.min(nearest(q.actual), DATES.length - 1)])}</small></span>${bar(da, au, 'act')}${val(av, act, au)}</div>
     </div>`;
   };
   box.innerHTML = `
@@ -809,6 +818,54 @@ function renderScore(s, q){
   const on = box.querySelector('.sc-cell.on'), wrap = box.querySelector('.sc-grid-wrap');
   if (on && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = on.offsetLeft - wrap.clientWidth / 2;
 }
+// 노스트라 예측 돌아보기: ① 예측 카드 → ② 그 분기 주가 흐름 (예측 구간 안에 예측 내용 표시) → ③ 실제 결과 카드
+function renderPV(s, q){
+  const box = document.getElementById('pvBody'); if (!box || box.hidden || !q) return;
+  const d = vfDir(s, q), hits = (d.pR === d.aR) + (d.pO === d.aO);
+  const rel = (v, prev) => prev > 0 && v != null ? (v / prev - 1) * 100 : null;
+  const dir = up => `<b class="pv-dir ${up ? 'up' : 'down'}">${up ? '▲ 증가' : '▼ 감소'}</b>`;
+  const row = (name, up, v, amt, hit) => `<div class="pv-row"><span class="pv-k">${name}</span>${dir(up)}<span class="pv-n">${v == null ? '' : pct(v)}</span><small>${eok(amt)}</small>${hit == null ? '' : `<i class="pv-hit ${hit ? 'ok' : 'ng'}">${hit ? '✓ 적중' : '✕ 빗나감'}</i>`}</div>`;
+  box.innerHTML = `
+    <div class="pv-cards">
+      <div class="pv-card pred">
+        <div class="pv-ch"><span class="pv-step">1</span><b>노스트라 예측</b><small>${md(DATES[nearest(q.ours)])} · ${q.label}</small></div>
+        ${row('매출', d.pR, rel(q.fRev, q.prevRev), q.fRev)}
+        ${row('영업이익', d.pO, rel(q.fOp, q.prevOp), q.fOp)}
+        <p class="pv-note">작년 같은 분기와 비교한 예측이에요</p>
+      </div>
+      <div class="pv-arrow" aria-hidden="true">→</div>
+      <div class="pv-card res">
+        <div class="pv-ch"><span class="pv-step">3</span><b>실제 결과</b><small>${md(DATES[Math.min(nearest(q.actual), DATES.length - 1)])} 발표</small><em class="pv-score ${hits === 2 ? 'ok' : ''}">${hits}/2 적중</em></div>
+        ${row('매출', d.aR, rel(q.rev, q.prevRev), q.rev, d.pR === d.aR)}
+        ${row('영업이익', d.aO, rel(q.op, q.prevOp), q.op, d.pO === d.aO)}
+      </div>
+    </div>
+    <div class="pv-chart-h"><span class="pv-step">2</span><b>예측 이후 주가 흐름</b></div>
+    <div class="chart" id="pvChart"></div>`;
+  // 차트: 고른 분기 앞뒤 10거래일까지, 예측 구간 안에 '노스트라 예측: 매출 증가 ▲'를 직접 써서 색의 뜻을 알려 줌
+  const el = document.getElementById('pvChart'), PR = s.prices || FLAT, hasP = !!s.prices;
+  const a = nearest(q.ours), b = Math.min(nearest(q.actual), DATES.length - 1), c = q.prelim ? nearest(q.prelim) : null;
+  const i0 = Math.max(0, a - 10), i1 = Math.min(DATES.length - 1, b + 10);
+  const vs = PR.slice(i0, i1 + 1); let lo = Math.min(...vs), hi = Math.max(...vs); const pd = (hi - lo) * 0.12 || 1; lo -= pd; hi += pd;
+  let step = 0;
+  if (hasP) { const raw = (hi - lo) / 3, p10 = 10 ** Math.floor(Math.log10(raw)), f = raw / p10; step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p10; lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; }
+  const L = hasP ? Math.max(56, String(fmt(hi)).length * 7.2 + 14) : 8, W = Math.max(300, el.clientWidth), H = W < 600 ? 250 : 270, R = 8, T = 50, B = 30;
+  const x = i => L + (i - i0) / (i1 - i0) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const col = d.pR ? 'var(--up)' : 'var(--down)';
+  let g = '';
+  if (hasP) for (let v = lo; v <= hi + step / 2; v += step) { const yy = y(v).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(v)}</text>`; }
+  const xa = x(a), xb = x(b);
+  g += `<rect x="${xa.toFixed(1)}" y="${T}" width="${(xb - xa).toFixed(1)}" height="${H - T - B}" fill="${col}" opacity="0.08"/>`;
+  // 구간 위 띠: 예측 내용을 글로
+  g += `<rect x="${xa.toFixed(1)}" y="${T - 26}" width="${(xb - xa).toFixed(1)}" height="22" rx="6" fill="${col}" opacity="0.14"/><text x="${((xa + xb) / 2).toFixed(1)}" y="${T - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="${col}">노스트라 예측 구간 · 매출 ${d.pR ? '증가 ▲' : '감소 ▼'} · 영업이익 ${d.pO ? '증가 ▲' : '감소 ▼'}</text>`;
+  let dd = ''; for (let i = i0; i <= i1; i++) dd += (i === i0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
+  let dIn = ''; for (let i = a; i <= b; i++) dIn += (i === a ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
+  g += `<path d="${dd}" fill="none" stroke="var(--pencil)" stroke-width="1.5"/><path d="${dIn}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>`;
+  const marks = [[a, '예측', 'var(--marker)'], ...(c != null && c > a && c < b ? [[c, '잠정실적', 'var(--paper)']] : []), [b, '실제 발표', 'var(--ink)']];
+  marks.forEach(([i, t, fill]) => { const xi = x(i), yi = y(PR[i]); g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${T}" y2="${H - B}" stroke="var(--ink-3)" stroke-dasharray="3 3" opacity=".6"/><circle cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="5.5" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 2}"/><text x="${xi.toFixed(1)}" y="${H - 8}" class="ax" text-anchor="${i === a ? 'start' : i === b ? 'end' : 'middle'}" style="font-weight:600">${t} ${DATES[i].getMonth() + 1}/${DATES[i].getDate()}</text>`; });
+  const pchg = s.prices ? (s.prices[b] / s.prices[a] - 1) * 100 : null;
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label} 노스트라 예측 이후 주가 흐름">${g}</svg>${pchg == null ? '' : `<p class="pv-foot">예측일부터 실제 발표일까지 주가 <b class="${pchg >= 0 ? 'up' : 'down'}">${pct(pchg)}</b></p>`}`;
+}
 let vfLock = 0;   // 분기 버튼으로 이동하는 동안은 스크롤 위치로 분기를 바꾸지 않음
 function drawVerify(s, opt = {}){
   const box = document.getElementById('verifyChart'); if (!box) return;
@@ -818,6 +875,7 @@ function drawVerify(s, opt = {}){
   const dr = vfDir(s, q);
   renderCompare(s, q);
   renderScore(s, q);
+  renderPV(s, q);
   const a = nearest(q.ours), b = Math.min(nearest(q.actual), DATES.length - 1), c = q.prelim ? nearest(q.prelim) : null;
   const i0 = Math.max(0, a - 10), i1 = Math.min(DATES.length - 1, b + 10);   // 처음 보이는 범위 (고른 분기)
   // 좌우로 스크롤할 수 있는 전체 범위: 가장 오래된 검증 분기부터 오늘까지
@@ -1063,6 +1121,7 @@ document.addEventListener('click', e => {
     case 'range': state.range = v; t.parentElement.querySelectorAll('button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); drawPrice(s); break;
     case 'metric': state.metric = v; render(); break;
     case 'altRange': state.altRange = v; render(); break;
+    case 'fold3': { state.pvOpen = !state.pvOpen; document.getElementById('pvBody').hidden = !state.pvOpen; t.setAttribute('aria-expanded', state.pvOpen); t.querySelector('.fl').textContent = state.pvOpen ? '접기' : '펼치기'; if (state.pvOpen) { const l = vfAll(s); renderPV(s, l[Math.min(state.vq ?? 0, l.length - 1)]); } break; }
     case 'fold2': { state.q2Open = !state.q2Open; document.getElementById('q2Body').hidden = !state.q2Open; t.setAttribute('aria-expanded', state.q2Open); t.querySelector('.fl').textContent = state.q2Open ? '접기' : '펼치기'; if (state.q2Open) drawQuarter2(s); break; }
     case 'fold': { state.priceOpen = !state.priceOpen; const body = document.getElementById('priceBody'); body.hidden = !state.priceOpen; t.setAttribute('aria-expanded', state.priceOpen); t.querySelector('.fl').textContent = state.priceOpen ? '접기' : '펼치기'; if (state.priceOpen) drawPrice(s); break; }
     case 'vq': setVq(s, +v); break;
