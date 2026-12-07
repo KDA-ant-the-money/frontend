@@ -786,20 +786,31 @@ function drawVerify(s){
   const a = nearest(q.ours), b = Math.min(nearest(q.actual), DATES.length - 1), c = q.prelim ? nearest(q.prelim) : null;
   const i0 = Math.max(0, a - 10), i1 = Math.min(DATES.length - 1, b + 10);
   const hasP = !!s.prices;                   // 주가를 못 받았으면 금액 축을 그리지 않음
-  const W = Math.max(300, box.clientWidth), H = W < 600 ? 280 : 300, L = hasP ? (W < 600 ? 52 : 62) : 8, R = 8, T = 78, B = 30;
+  const W = Math.max(300, box.clientWidth), H = W < 600 ? 280 : 300, R = 8, T = 78, B = 30;
   const vals = PR.slice(i0, i1 + 1); let mn = Math.min(...vals), mx = Math.max(...vals); const pd = (mx - mn) * 0.12 || 1; mn -= pd; mx += pd;
   /* 눈금 간격의 배수로 위아래를 넓혀, 가로선이 딱 떨어지는 금액에 걸리게 함 */
-  let step = 0;
-  if (hasP) { step = niceStep(mx - mn, W < 600 ? 3 : 4); mn = Math.floor(mn / step) * step; mx = Math.ceil(mx / step) * step; }
+  let step = 0, yTicks = [];
+  if (hasP) {
+    step = niceStep(mx - mn, W < 600 ? 3 : 4);
+    mn = Math.floor(mn / step) * step; mx = Math.ceil(mx / step) * step;
+    for (let v = mn; v <= mx + step / 2; v += step) yTicks.push(v);
+  }
+  /* 축 자리는 가장 긴 금액 글자에 맞춰 잡습니다. 좁은 화면에서 '190,000'이 잘리지 않게 */
+  const L = hasP ? Math.min(90, Math.max(...yTicks.map(v => fmt(v).length)) * 7 + 24) : 8;
   const x = i => L + (i - i0) / (i1 - i0) * (W - L - R), y = v => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
   const col = dr.pR ? 'var(--up)' : 'var(--down)';  // 구간 색은 매출 예측 방향 기준
+  /* 가로축 눈금: 달이 바뀌는 날. 좁으면 몇 달씩 건너뜁니다 */
+  const months = []; for (let i = i0 + 1; i <= i1; i++) if (DATES[i].getMonth() !== DATES[i - 1].getMonth()) months.push(i);
+  const mStride = Math.ceil(months.length / (W < 600 ? 3 : 6)) || 1;
+  const mTicks = months.length >= 2 ? months.filter((_, n) => !(n % mStride)) : [];
   let g = '';
   if (hasP) {
-    g += `<text x="${L - 8}" y="${T - 10}" class="ax" text-anchor="end">원</text>`;
-    for (let v = mn; v <= mx + step / 2; v += step) {
+    /* 단위는 맨 위 눈금에만 붙입니다. 따로 적으면 발표일 글자와 겹쳐요 */
+    yTicks.forEach((v, n) => {
       const yy = y(v).toFixed(1);
-      g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(v)}</text>`;
-    }
+      g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(v)}${n === yTicks.length - 1 ? '원' : ''}</text>`;
+    });
+    mTicks.forEach(i => { const xi = x(i).toFixed(1); g += `<line x1="${xi}" x2="${xi}" y1="${T}" y2="${H - B}" stroke="var(--pencil-soft)"/>`; });
   }
   g += `<rect x="${x(a).toFixed(1)}" y="${T}" width="${(x(b) - x(a)).toFixed(1)}" height="${H - T - B}" fill="${col}" opacity="0.1"/>`;
   let d = ''; for (let i = i0; i <= i1; i++) d += (i === i0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
@@ -824,7 +835,12 @@ function drawVerify(s){
       <text x="${tx.toFixed(1)}" y="55" text-anchor="${anchor}" font-size="12" fill="var(--ink-2)">${md(DATES[i])}</text>
       ${t2 ? `<text x="${xi.toFixed(1)}" y="72" text-anchor="${anchor}" font-size="12" fill="var(--ink-2)">${t2}</text>` : ''}`;
   });
-  g += `<text x="${L}" y="${H - 8}" class="ax">${ym(DATES[i0])}</text><text x="${W - R}" y="${H - 8}" class="ax" text-anchor="end">${ym(DATES[i1])}</text>`;
+  if (mTicks.length) {
+    mTicks.forEach(i => { const tx = Math.max(L + 16, Math.min(W - R - 16, x(i)));
+      g += `<text x="${tx.toFixed(1)}" y="${H - 8}" class="ax" text-anchor="middle">${ym(DATES[i])}</text>`; });
+  } else {
+    g += `<text x="${L}" y="${H - 8}" class="ax">${ym(DATES[i0])}</text><text x="${W - R}" y="${H - 8}" class="ax" text-anchor="end">${ym(DATES[i1])}</text>`;
+  }
   stage && stage.style.setProperty('--plotL', L + 'px');
   box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label}: ${md(DATES[a])} 노스트라 예측, ${md(DATES[b])} 실제 실적 발표">${g}</svg>`;
   const pchg = s.prices ? (s.prices[b] / s.prices[a] - 1) * 100 : null;
