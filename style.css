@@ -299,7 +299,7 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .vf-lines li.ok .mk3{background:var(--marker);color:var(--on-marker)}
 .vf-lines li.ng .mk3{background:var(--pencil-soft);color:var(--ink-2)}
 .vf-more{margin-top:14px}
-.vf-more summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2);display:block;text-align:right;list-style:none}
+.vf-more summary{cursor:pointer;font-size:15px;font-weight:600;color:var(--ink-2);display:block;text-align:right;list-style:none}
 .vf-more summary::-webkit-details-marker{display:none}
 .vf-more[open] summary{margin-bottom:8px}
 .verdict-line{display:grid;gap:4px;padding:18px 20px;background:var(--paper-2);border-radius:var(--r)}
