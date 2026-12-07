@@ -487,7 +487,7 @@ function Detail(s){
     <div class="stack">
       <section class="panel" id="sec-verify" aria-labelledby="vf-title">
         <div class="panel-head">
-          <div><h2 id="vf-title">노스트라 적중률</h2></div>
+          <div><h2 id="vf-title">노스트라 예측과 실제 실적 비교</h2></div>
         </div>
         <div class="vf-tabs" role="group" aria-label="분기 선택">${vfTabs(s)}</div>
         <div class="vf-opts">
@@ -895,6 +895,7 @@ function renderPV(s, q){
   const pchg = s.prices ? (s.prices[b] / s.prices[a] - 1) * 100 : null;
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label} 노스트라 예측 이후 주가 흐름">${g}</svg>${pchg == null ? '' : `<p class="pv-foot">예측일부터 실제 발표일까지 주가 <b class="${pchg >= 0 ? 'up' : 'down'}">${pct(pchg)}</b></p>`}`;
 }
+let vfOutside = null; document.addEventListener('pointerdown', e => vfOutside && vfOutside(e));   // 고정된 툴팁: 바깥을 누르면 닫힘
 let vfLock = 0;   // 분기 버튼으로 이동하는 동안은 스크롤 위치로 분기를 바꾸지 않음
 // 적중률 다른 버전: 고른 분기 앞뒤만 그린 차트 + 아래에 ①②③ 단계와 예측·실제 수치
 function renderVF2(s, q){
@@ -944,6 +945,9 @@ function renderVF2(s, q){
   st.innerHTML = marks.map(([i, t], n) => `<div class="vf2-step ${kind[n]}"><div class="vf2-h"><span class="vf2-n">${n + 1}</span><b>${t}</b><small>${md(DATES[i])}</small></div>${body[n]}</div>`).join('');
 }
 // 예측 구간 띠 글자: 증가는 빨강, 감소는 파랑
+// 띠 글자 폭 (글자 뒤 흰 바탕을 글자만큼만 깔려고)
+let _mctx = null;
+const bandW = d => { _mctx ||= document.createElement('canvas').getContext('2d'); _mctx.font = `700 12px ${getComputedStyle(document.body).fontFamily}`; return _mctx.measureText(`노스트라 예측 구간 · 매출 ${d.pR ? '증가 ▲' : '감소 ▼'} · 영업이익 ${d.pO ? '증가 ▲' : '감소 ▼'}`).width; };
 const bandDir = (name, up) => `<tspan fill="var(--${up ? 'up' : 'down'})">${name} ${up ? '증가 ▲' : '감소 ▼'}</tspan>`;
 function drawVerify(s, opt = {}){
   const box = document.getElementById('verifyChart'); if (!box) return;
@@ -989,10 +993,10 @@ function drawVerify(s, opt = {}){
   if (c != null && c > a && c < b) steps.push([c, '잠정실적 발표', '', 'var(--paper)']);
   steps.push([b, '실제 실적 발표', '', 'var(--ink)']);
   // 글자 위치: 각 표시 위 가운데에 두되, 서로 겹치면 옆으로 밀어서 맞춤
-  const lw = steps.map(([, t1]) => t1.length * 13 + 4), gapL = 10;
+  const lw = steps.map(([, t1]) => t1.replace(/ /g, '').length * 13 + (t1.split(' ').length - 1) * 4), gapL = 8;
   const cx = steps.map(([i], n) => Math.max(lw[n] / 2, Math.min(W - lw[n] / 2, x(i))));
-  for (let n = 1; n < cx.length; n++) cx[n] = Math.max(cx[n], cx[n - 1] + lw[n - 1] / 2 + gapL + lw[n] / 2);
-  for (let n = cx.length - 1; n >= 0; n--) { cx[n] = Math.min(cx[n], W - lw[n] / 2); if (n < cx.length - 1) cx[n] = Math.min(cx[n], cx[n + 1] - lw[n + 1] / 2 - gapL - lw[n] / 2); }
+  // 겹치면 두 글자를 반씩 양쪽으로 벌림 (한쪽만 멀리 밀리지 않게)
+  for (let k = 0; k < 8; k++) for (let n = 1; n < cx.length; n++) { const ov = cx[n - 1] + lw[n - 1] / 2 + gapL + lw[n] / 2 - cx[n]; if (ov > 0) { cx[n - 1] -= ov / 2; cx[n] += ov / 2; } }
   // 가격 눈금이 바뀌면 다시 그리는 부분 (가로 위치는 그대로)
   const paint = ({ mn, mx, step, imn, imx }) => {
     const y = v => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
@@ -1012,20 +1016,27 @@ function drawVerify(s, opt = {}){
     let dIn = ''; for (let i = a; i <= b; i++) dIn += (i === a ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
     g += `<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/><path d="${dIn}" pathLength="1"${vAnim ? ' class="drawln"' : ''} fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>`;
     vAnim = false;
+    const dots = [];
     steps.forEach(([i, t1, t2, fill], n) => {
       const xi = x(i), yi = y(PR[i]), tx = cx[n];
+      // 예측(①·초록 점)과 실제 발표(③·검정 점)는 마우스를 올리거나 누르면 수치가 나옴
+      const k = n === 0 ? 'pred' : n === steps.length - 1 ? 'act' : '';
       g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${t2 ? 82 : 64}" y2="${(yi - 8).toFixed(1)}" stroke="var(--ink-3)" stroke-dasharray="3 3"/>
-        ${fill === 'var(--paper)' ? `<circle cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>` : `<circle class="stepdot" cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="6" fill="${fill}"/>`}
+        <g${k ? ` class="vf-hot" data-k="${k}" tabindex="0" role="button" aria-label="${t1} 수치 보기"` : ''}>${k ? `<rect x="${(Math.min(xi, tx - lw[n] / 2) - 6).toFixed(1)}" y="0" width="${(Math.max(xi, tx + lw[n] / 2) - Math.min(xi, tx - lw[n] / 2) + 12).toFixed(1)}" height="62" fill="transparent"/>` : ''}
         <circle cx="${xi.toFixed(1)}" cy="12" r="10" fill="var(--ink)"/><text x="${xi.toFixed(1)}" y="16.5" text-anchor="middle" font-size="12" font-weight="700" fill="var(--paper)">${n + 1}</text>
-        <text x="${tx.toFixed(1)}" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${t1}</text>
-        <text x="${tx.toFixed(1)}" y="55" text-anchor="middle" font-size="12" fill="var(--ink-2)">${md(DATES[i])}</text>`;
+        <text class="${k ? 'vf-hl' : ''}" x="${tx.toFixed(1)}" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${t1}</text>
+        <text x="${tx.toFixed(1)}" y="55" text-anchor="middle" font-size="12" fill="var(--ink-2)">${md(DATES[i])}</text></g>`;
+      // 점은 맨 위에 따로 (선·글자에 가리지 않게)
+      dots.push(k ? `<g class="vf-hot vf-dot ${k}" data-k="${k}"><circle class="vf-ring" cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="8"/><circle class="vf-ring r2" cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="8"/><circle class="vf-core" cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="8" fill="${fill}"/><circle cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="18" fill="transparent"/></g>`
+        : `<circle cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`);
     });
     // 고른 분기 구간 위 띠: 노스트라가 무엇을 예측했는지 글로 (점선 위에 덮도록 바탕을 깔고 그림)
-    { const xa = x(a), xb = x(b), bw = (xb - xa).toFixed(1);
-      g += `<rect x="${xa.toFixed(1)}" y="${T - 26}" width="${bw}" height="22" fill="var(--paper)"/><text x="${((xa + xb) / 2).toFixed(1)}" y="${T - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">노스트라 예측 구간 · ${bandDir('매출', dr.pR)} · ${bandDir('영업이익', dr.pO)}</text>`; }
+    { const xa = x(a), xb = x(b), tw = bandW(dr);
+      g += `<rect x="${((xa + xb) / 2 - tw / 2 - 6).toFixed(1)}" y="${T - 26}" width="${(tw + 12).toFixed(1)}" height="22" fill="var(--paper)"/><text x="${((xa + xb) / 2).toFixed(1)}" y="${T - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">노스트라 예측 구간 · ${bandDir('매출', dr.pR)} · ${bandDir('영업이익', dr.pO)}</text>`; }
     // 아래 날짜: 달이 바뀌는 곳마다 (너무 붙으면 건너뜀)
     let lastX = -1e9;
     for (let i = s0 + 1; i <= s1; i++) { if (DATES[i].getMonth() === DATES[i - 1].getMonth()) continue; const xi = x(i); if (xi - lastX < 64 || xi > W - 24) continue; lastX = xi; g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${H - B}" y2="${H - B + 4}" stroke="var(--pencil)"/><text x="${xi.toFixed(1)}" y="${H - 8}" class="ax" text-anchor="middle">${ym(DATES[i])}</text>`; }
+    g += dots.join('');
     const ax = box.querySelector('.vf-axis'), ch = box.querySelector('.vf-chart');
     if (ax) ax.innerHTML = axis; ch.innerHTML = g;
   };
@@ -1052,35 +1063,37 @@ function drawVerify(s, opt = {}){
   else { scr.scrollLeft = target; paint(sc); }
   const sc_ = scr;
   // 마우스로 끌어서 좌우 이동
-  let dragX = null, dragL = 0;
-  sc_.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; dragX = e.clientX; dragL = sc_.scrollLeft; sc_.classList.add('dragging'); sc_.setPointerCapture(e.pointerId); });
+  let dragX = null, dragL = 0, downK = null, downX = 0;
+  sc_.addEventListener('pointerdown', e => { downK = e.target.closest?.('.vf-hot')?.dataset.k || null; downX = e.clientX; if (e.pointerType !== 'mouse') return; dragX = e.clientX; dragL = sc_.scrollLeft; sc_.classList.add('dragging'); sc_.setPointerCapture(e.pointerId); });
   sc_.addEventListener('pointermove', e => { if (dragX != null) sc_.scrollLeft = dragL - (e.clientX - dragX); });
   const end = () => { dragX = null; sc_.classList.remove('dragging'); };
-  sc_.addEventListener('pointerup', end); sc_.addEventListener('pointercancel', end);
+  sc_.addEventListener('pointerup', e => { const k = downK; downK = null; end(); if (k && Math.abs(e.clientX - downX) < 5) pinTip(k, e); });
+  sc_.addEventListener('pointercancel', end);
   // 초록 구간에 마우스를 올리면 예측(방향+예측치)과 실제 실적을 한 번에 보여 줌
   const tip = box.querySelector('.vf-tip');
   const relp = (v, prev) => prev > 0 && v != null ? (v / prev - 1) * 100 : null;
   const tr = (name, up, v, amt) => `<div class="vt-r"><span class="vt-k">${name}</span><b class="${up ? 'up' : 'down'}">${up ? '▲ 증가' : '▼ 감소'}</b><span>${v == null ? '' : pct(v)}</span><b>${eok(amt)}</b></div>`;
-  tip.innerHTML = `<div class="vt-h">노스트라 예측 <small>${md(DATES[a])}</small></div>${tr('매출', dr.pR, relp(q.fRev, q.prevRev), q.fRev)}${tr('영업이익', dr.pO, relp(q.fOp, q.prevOp), q.fOp)}
-    <div class="vt-h">실제 실적 <small>${md(DATES[b])}</small></div>${tr('매출', dr.aR, relp(q.rev, q.prevRev), q.rev)}${tr('영업이익', dr.aO, relp(q.op, q.prevOp), q.op)}`;
+  const TIP = {
+    pred: `<div class="vt-h">노스트라 예측 <small>${md(DATES[a])} · ${q.label}</small></div>${tr('매출', dr.pR, relp(q.fRev, q.prevRev), q.fRev)}${tr('영업이익', dr.pO, relp(q.fOp, q.prevOp), q.fOp)}`,
+    act: `<div class="vt-h">실제 실적 <small>${md(DATES[b])} 발표</small></div>${tr('매출', dr.aR, relp(q.rev, q.prevRev), q.rev)}${tr('영업이익', dr.aO, relp(q.op, q.prevOp), q.op)}`
+  };
+  let pinned = null, shown = null;
+  const place = (cx_, cy_) => { const th = tip.offsetHeight, tw = tip.offsetWidth; tip.style.left = (cx_ + 16 + tw > innerWidth - 8 ? cx_ - 16 - tw : cx_ + 16) + 'px'; /* 오른쪽에 두되, 화면 밖으로 잘릴 때만 왼쪽 */ tip.style.top = Math.max(8, Math.min(cy_ - th / 2, innerHeight - th - 8)) + 'px'; };
+  const show = (k, ex, ey) => { if (shown !== k) { tip.innerHTML = TIP[k]; shown = k; } tip.style.display = 'block'; place(ex, ey); sc_.querySelectorAll('.vf-hot').forEach(h => h.classList.toggle('on', h.dataset.k === k)); };
+  const hide = () => { tip.style.display = 'none'; tip.classList.remove('pinned'); shown = null; sc_.querySelectorAll('.vf-hot.on').forEach(h => h.classList.remove('on')); };
+  // 누르면 그 자리에 고정 (다시 누르거나 바깥을 누르면 닫힘)
+  const pinTip = (k, e) => { if (pinned === k) { pinned = null; hide(); return; } pinned = k; const dot = sc_.querySelector(`.vf-dot[data-k="${k}"] .vf-core`)?.getBoundingClientRect(); show(k, dot ? dot.right : e.clientX, dot ? dot.top + dot.height / 2 : e.clientY); tip.classList.add('pinned'); };
   sc_.addEventListener('pointermove', e => {
-    if (dragX != null) { tip.style.display = 'none'; return; }
-    const sv = sc_.querySelector('svg').getBoundingClientRect(), px = e.clientX - sv.left, py = e.clientY - sv.top;
-    if (px < x(a) || px > x(b) || py < T || py > H - B) { tip.style.display = 'none'; return; }
-    tip.style.display = 'block';
-    // 화면 기준(fixed)으로 커서 오른쪽에 둠 → 페이지에 가로 스크롤이 생기지 않음
-    const th = tip.offsetHeight;
-    tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = Math.max(8, Math.min(e.clientY - th / 2, innerHeight - th - 8)) + 'px';
+    if (pinned) return;
+    if (dragX != null) { hide(); return; }
+    const k = e.target.closest?.('.vf-hot')?.dataset.k;
+    if (k) show(k, e.clientX, e.clientY); else hide();
   });
-  sc_.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
-  const pchg = s.prices ? (s.prices[b] / s.prices[a] - 1) * 100 : null;
-  const row = (name, f, act) => `<tr><th scope="row">${name}</th><td>${eok(f)}</td><td>${eok(act)}</td><td>${(Math.abs(f / act - 1) * 100).toFixed(1)}%</td></tr>`;
-  document.getElementById('verifyResult').innerHTML = `
-    <details class="vf-more"><summary>숫자 자세히 보기 <span class="chev" aria-hidden="true">▾</span></summary>
-      <div class="tbl-wrap"><table class="vf-tbl"><thead><tr><th></th><th scope="col">예측</th><th scope="col">실제</th><th scope="col">오차</th></tr></thead>
-      <tbody>${row('매출', q.fRev, q.rev)}${row('영업이익', q.fOp, q.op)}</tbody></table></div>
-      <p class="vf-foot">${pchg == null ? '' : `예측일부터 실적 발표일까지 주가 <b class="${pchg >= 0 ? 'up' : 'down'}">${pct(pchg)}</b>. `}증가·감소는 작년 같은 분기 대비예요.</p>
-    </details>`;
+  sc_.addEventListener('pointerleave', () => { if (!pinned) hide(); });
+  sc_.addEventListener('keydown', e => { const k = e.target.closest?.('.vf-hot')?.dataset.k; if (k && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const r = e.target.getBoundingClientRect(); pinTip(k, { clientX: r.right, clientY: r.top }); } });
+  vfOutside = e => { if (pinned && !sc_.contains(e.target)) { pinned = null; hide(); } };
+  sc_.addEventListener('scroll', () => { if (pinned) { pinned = null; hide(); } }, { passive: true });
+  document.getElementById('verifyResult').innerHTML = '';
 }
 
 function drawPrice(s){
