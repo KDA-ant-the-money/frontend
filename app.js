@@ -856,6 +856,12 @@ function drawAlt(s, a){
   let mn = Math.min(...vis), mx = Math.max(...vis); const pd = (mx - mn) * 0.1 || 5; mn -= pd; mx += pd;
   const x = i => L + (i - m0) / Math.max(1, n - 1) * (W - L - R), y = v => T + (1 - (clip(v) - mn) / (mx - mn)) * (H - T - B);
   let g = '';
+  // 예측 구간(아직 실적이 안 나온 다음 분기)은 배경을 다르게 칠하고 '예측' 표시
+  const fi = QS.findIndex(q => q.label === s.next.label);
+  if (fi >= m0 && fi < N) {
+    const fx = fi > m0 ? x(fi - 1) : L;   // 마지막 실적 분기부터 예측 분기까지
+    g += `<rect x="${fx.toFixed(1)}" y="${T}" width="${(W - R - fx).toFixed(1)}" height="${H - T - B}" fill="var(--marker-soft)" opacity=".55"/><line x1="${fx.toFixed(1)}" x2="${fx.toFixed(1)}" y1="${T}" y2="${H - B}" stroke="var(--pencil)" stroke-dasharray="3 3"/><text x="${((fx + W - R) / 2).toFixed(1)}" y="${T + 14}" class="ax" text-anchor="middle" style="font-weight:700;fill:var(--ink-2)">예측</text>`;
+  }
   for (let k = 0; k <= 4; k++) { const v = mn + (mx - mn) * k / 4, yy = y(v).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${W - R + 8}" y="${+yy + 4}" class="ax">${pct(v, 0)}</text>`; }
   g += `<line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--pencil)"/>`;
   const ticks = Math.min(n - 1, W < 600 ? 3 : 6);
