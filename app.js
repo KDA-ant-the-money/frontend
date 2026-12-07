@@ -1442,10 +1442,9 @@ async function openMe(){
   let k = null, w = [];
   try { [k, w] = await Promise.all([api('/api/kakao/status'), api('/api/watchlist').then(j => j.watchlist || [])]); }
   catch (e) { d.innerHTML = `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div><p class="me-p">${esc(e.message)}</p>`; return; }
-  const when = t => t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
   const kakao = !k.ready ? `<p class="me-p">카톡 알림은 백엔드 설정(카카오 키) 뒤에 켤 수 있어요.</p>`
     : !k.connected ? `<p class="me-p">카톡 '나와의 채팅'으로 관심 종목 소식을 보내 드려요. 카카오에서 <b>카카오톡 메시지 전송</b>에 동의해 주세요.</p><button class="btn kakao" data-act="kconnect">카톡 알림 연결</button>`
-    : `<p class="me-p">${k.can_send ? '✅ 연결됨' : '⚠️ ' + esc(k.last_error || '다시 연결이 필요해요')} · ${when(k.connected_at)} 연결${k.last_sent_at ? ` · 마지막 보냄 ${when(k.last_sent_at)}` : ''}</p>
+    : `${k.can_send ? '' : `<p class="me-p">⚠️ ${esc(k.last_error || '다시 연결이 필요해요')}</p>`}
        <div class="me-row"><button class="btn" data-act="ktest">시험 메시지 보내기</button>${k.can_send ? '' : '<button class="btn kakao" data-act="kconnect">다시 연결</button>'}<button class="btn ghost" data-act="kdisc">연결 끊기</button></div>`;
   const rows = w.length ? w.map(x => `<li><a href="#stock-${x.stock_code}" data-act="dlgClose">${esc(x.companies?.name || x.stock_code)}</a>
       <label class="me-sw">예측<input type="checkbox" role="switch" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_pred" ${x.alert_pred ? 'checked' : ''} aria-label="${esc(x.companies?.name || x.stock_code)} 예측 알림"></label>
