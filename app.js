@@ -187,7 +187,7 @@ const HATCH = id => `<defs><pattern id="${id}" width="8" height="8" patternUnits
 /* ============================================================
    상태 & 라우터 (#home, #stocks, #stock-코드, #stock-코드-alt-번호)
    ============================================================ */
-const state = { market: '전체', sector: '전체', sort: { k: 'rev', d: -1 }, range: '6M', metric: 'rev', altSort: { k: 'hit', d: -1 }, altRange: '3Y', vq: null, priceOpen: false, q2Open: false, altShow: { rev: true, op: false }, max: 100, pop: false };
+const state = { market: '전체', sector: '전체', sort: { k: 'rev', d: -1 }, range: '6M', metric: 'rev', altSort: { k: 'hit', d: -1 }, altRange: '3Y', vq: null, vqPick: false, priceOpen: false, q2Open: false, altShow: { rev: true, op: false }, max: 100, pop: false };
 let current = { draw: null };
 function parse(){ const h = location.hash.replace(/^#/, ''); if (!h || h === 'home') return []; if (h === 'stocks') return ['stocks']; const m = h.match(/^stock-(\d{6})(?:-alt-(\d+))?$/); if (m) return m[2] ? ['stock', m[1], 'alt', m[2]] : ['stock', m[1]]; return ['?']; }
 function render(){
@@ -515,8 +515,12 @@ function Detail(s){
         <div class="panel-head">
           <div><h2 id="vf-title">노스트라 적중률</h2></div>
         </div>
-        <div class="vf-tabs" role="group" aria-label="분기 선택">${vfTabs(s)}</div>
-        <div class="chart" id="verifyChart"></div>
+        <div class="vf-tabs" role="group" aria-label="분기 선택" id="vfTabs">${vfTabs(s)}</div>
+        <div class="vf-stage" tabindex="0" role="group" aria-label="분기 넘기기 (좌우로 쓸거나 방향키)">
+          <button class="vf-arw prev" data-act="vqstep" data-v="1" aria-label="지난 분기 보기"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 L5 8 L10 13"/></svg></button>
+          <div class="chart" id="verifyChart"></div>
+          <button class="vf-arw next" data-act="vqstep" data-v="-1" aria-label="다음 분기 보기"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 L11 8 L6 13"/></svg></button>
+        </div>
         <div class="vf-result" id="verifyResult"></div>
       </section>
 
@@ -735,7 +739,11 @@ function drawQuarter(s){
 }
 
 // ===== 예측 검증: 한 분기를 골라 '예측 발표 → 잠정실적 → 실제 실적' 순서를 주가 위에 직접 표시 (매출·영업이익 둘 다) =====
-const vfList = s => s.qs.filter(q => q.ok && q.prevRev != null && q.prevOp != null && nearest(q.ours) >= 8 && nearest(q.actual) < DATES.length).slice(-4).reverse();  // 최신 분기가 맨 앞
+const vfAll = s => s.qs.filter(q => q.ok && q.prevRev != null && q.prevOp != null && nearest(q.ours) >= 8 && nearest(q.actual) < DATES.length).reverse();  // 검증 가능한 분기 전체, 최신이 맨 앞
+const vfList = s => vfAll(s).slice(0, 4);   // 적중률은 최근 4분기 기준
+const VF_FIXED = 3;                          // 탭에 고정으로 두는 최근 분기 수
+/* state.vq는 분기 이름('26.3Q'). 목록이 바뀌어도 고른 분기가 유지되도록 번호 대신 이름으로 둡니다 */
+const vfIdx = s => { const all = vfAll(s), i = all.findIndex(q => q.label === state.vq); return i < 0 ? 0 : i; };
 const vfDir = (s, q) => ({ pR: q.fRev >= q.prevRev, aR: q.rev >= q.prevRev, pO: q.fOp >= q.prevOp, aO: q.op >= q.prevOp });
 const word = up => up ? '증가' : '감소';
 function vfRate(s){
@@ -744,12 +752,31 @@ function vfRate(s){
   return `${Math.round(hit / (list.length * 2) * 100)}% <small>(${hit}/${list.length * 2})</small>`;
 }
 function vfTabs(s){
-  const list = vfList(s); const cur = state.vq ?? 0;
-  return list.map((q, i) => { const d = vfDir(s, q), n = (d.pR === d.aR) + (d.pO === d.aO); return `<button class="vf-tab${i === cur ? ' on' : ''}" data-act="vq" data-v="${i}" aria-pressed="${i === cur}">${q.label}<span class="${n === 2 ? 'ok' : 'ng'}">${n}/2 적중</span></button>`; }).join('');
+  const all = vfAll(s), i = vfIdx(s), cur = all[i];
+  if (!cur) return '';
+  const tab = (q, k) => { const d = vfDir(s, q), n = (d.pR === d.aR) + (d.pO === d.aO);
+    return `<button class="vf-tab${k === i ? ' on' : ''}" data-act="vq" data-v="${q.label}" aria-pressed="${k === i}">${q.label}<span class="${n === 2 ? 'ok' : 'ng'}">${n}/2 적중</span></button>`; };
+  const custom = i >= VF_FIXED;              // 고정 탭에 없는 분기를 보고 있으면 '직접 선택'이 켜진 상태
+  const open = state.vqPick || custom;
+  const years = [...new Set(all.map(q => q.y))].sort((a, b) => b - a);
+  const pickY = custom ? cur.y : years[0];
+  const qsOf = y => all.filter(q => q.y === y).map(q => q.q).sort((a, b) => a - b);
+  const sel = (key, label, opts) => `<label class="vf-sel"><span>${label}</span><span class="vf-selwrap"><select data-sel="${key}" aria-label="${label} 선택">${opts}</select></span></label>`;
+  return `${all.slice(0, VF_FIXED).map(tab).join('')}
+    <button class="vf-tab vf-pick${custom ? ' on' : ''}" data-act="vqpick" aria-expanded="${open}" aria-pressed="${custom}">${custom ? cur.label : '직접 선택'}<span class="chev" aria-hidden="true">▾</span></button>
+    <div class="vf-picker"${open ? '' : ' hidden'}>
+      ${sel('vqy', '연도', years.map(y => `<option value="${y}"${y === pickY ? ' selected' : ''}>${y}년</option>`).join(''))}
+      ${sel('vqq', '분기', qsOf(pickY).map(n => `<option value="${n}"${custom && n === cur.q ? ' selected' : ''}>${n}분기</option>`).join(''))}
+    </div>`;
 }
+function vfRefresh(s){ const bar = document.getElementById('vfTabs'); if (bar) bar.innerHTML = vfTabs(s); placeGliders(); drawVerify(s); }   /* 탭을 다시 그리면 선택 표시(glider)도 다시 올려 둡니다 */
+/* 한 칸 옮기기: d가 -1이면 더 최근 분기, +1이면 더 지난 분기 (목록이 최신순이라 방향이 반대) */
+function vfStep(s, d){ const all = vfAll(s), i = vfIdx(s) + d; if (i < 0 || i >= all.length) return; state.vq = all[i].label; vfRefresh(s); }
 function drawVerify(s){
   const box = document.getElementById('verifyChart'); if (!box) return;
-  const list = vfList(s); const q = list[Math.min(state.vq ?? 0, list.length - 1)];
+  const all = vfAll(s), vi = vfIdx(s), q = all[vi];
+  const arw = (sel, off) => { const b = document.querySelector(sel); if (b) b.disabled = vi + off < 0 || vi + off >= all.length; };
+  arw('.vf-arw.prev', 1); arw('.vf-arw.next', -1);
   if (!q) { box.innerHTML = '<p class="note">검증할 수 있는 지난 분기가 아직 없어요.</p>'; document.getElementById('verifyResult').innerHTML = ''; return; }
   const PR = s.prices || FLAT;
   const dr = vfDir(s, q);
@@ -937,7 +964,9 @@ document.addEventListener('click', e => {
     case 'altRange': state.altRange = v; render(); break;
     case 'fold2': { state.q2Open = !state.q2Open; document.getElementById('q2Body').hidden = !state.q2Open; t.setAttribute('aria-expanded', state.q2Open); t.querySelector('.fl').textContent = state.q2Open ? '접기' : '펼치기'; if (state.q2Open) drawQuarter2(s); break; }
     case 'fold': { state.priceOpen = !state.priceOpen; const body = document.getElementById('priceBody'); body.hidden = !state.priceOpen; t.setAttribute('aria-expanded', state.priceOpen); t.querySelector('.fl').textContent = state.priceOpen ? '접기' : '펼치기'; if (state.priceOpen) drawPrice(s); break; }
-    case 'vq': state.vq = +v; t.parentElement.innerHTML = vfTabs(s); drawVerify(s); break;
+    case 'vq': state.vq = v; state.vqPick = false; vfRefresh(s); break;
+    case 'vqpick': state.vqPick = !state.vqPick; vfRefresh(s); break;
+    case 'vqstep': vfStep(s, +v); break;
     case 'favRow': { const f = store.get('fav', []); const on = !f.includes(v); store.set('fav', on ? [...f, v] : f.filter(c => c !== v)); render(); const hb = document.querySelector(`.heart-btn[data-v="${v}"]`); if (hb && on) hb.classList.add('heart-pop'); toast(on ? '관심 종목에 추가했어요' : '관심 종목에서 뺐어요'); break; }
     case 'fav': { const f = store.get('fav', []); const on = !f.includes(s.code); store.set('fav', on ? [...f, s.code] : f.filter(c => c !== s.code)); render(); if (on) document.querySelectorAll('[data-act="fav"]').forEach(b => b.classList.add('heart-pop')); toast(on ? '관심 종목에 추가했어요' : '관심 종목에서 뺐어요'); break; }
     case 'pop': state.pop = !state.pop; render(); break;
@@ -955,8 +984,46 @@ document.addEventListener('click', e => {
   }
   placeGliders();
 });
-document.addEventListener('change', e => { if (e.target.name === 'altShow') { state.altShow = { ...state.altShow, [e.target.value]: e.target.checked }; render(); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.pop) { state.pop = false; render(); } });
+document.addEventListener('change', e => {
+  if (e.target.name === 'altShow') { state.altShow = { ...state.altShow, [e.target.value]: e.target.checked }; render(); return; }
+  const key = e.target.dataset && e.target.dataset.sel;
+  if (key !== 'vqy' && key !== 'vqq') return;
+  const s = byCode(parse()[1]); if (!s) return;
+  const box = e.target.closest('.vf-picker'), all = vfAll(s);
+  const y = +box.querySelector('[data-sel="vqy"]').value;
+  const have = all.filter(q => q.y === y); if (!have.length) return;
+  let n = +box.querySelector('[data-sel="vqq"]').value;
+  /* 연도를 바꾸면 그 해에 실제로 있는 분기로 맞춥니다 */
+  if (key === 'vqy' || !have.some(q => q.q === n)) n = have[0].q;   /* 목록이 최신순이라 맨 앞이 그 해의 마지막 분기 */
+  const hit = all.find(q => q.y === y && q.q === n);
+  if (hit) { state.vq = hit.label; state.vqPick = true; vfRefresh(s); }
+});
+
+/* 차트 위에서 옆으로 스크롤하거나 쓸어넘기면 분기가 바뀝니다. 세로 스크롤은 건드리지 않습니다 */
+let vfWheelAt = 0;
+document.addEventListener('wheel', e => {
+  const st = e.target.closest && e.target.closest('.vf-stage'); if (!st) return;
+  if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  const now = performance.now(); if (now - vfWheelAt < 320) return;
+  const s = byCode(parse()[1]); if (!s) return;
+  vfWheelAt = now; vfStep(s, e.deltaX > 0 ? -1 : 1);
+}, { passive: false });
+let vfTouchAt = null;
+document.addEventListener('touchstart', e => { const st = e.target.closest && e.target.closest('.vf-stage'); vfTouchAt = st && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!vfTouchAt) return;
+  const t = e.changedTouches[0], dx = t.clientX - vfTouchAt.x, dy = t.clientY - vfTouchAt.y; vfTouchAt = null;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
+  const s = byCode(parse()[1]); if (s) vfStep(s, dx < 0 ? -1 : 1);
+}, { passive: true });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.pop) { state.pop = false; render(); return; }
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (!(e.target.closest && e.target.closest('.vf-stage'))) return;
+  const s = byCode(parse()[1]); if (!s) return;
+  e.preventDefault(); vfStep(s, e.key === 'ArrowRight' ? -1 : 1);
+});
 
 
 // 로고: 처음 열 때 형광 칸이 한 바퀴, 마우스를 올리고 있는 동안 계속 돌고, 떼면 지금 바퀴를 마치고 제자리에서 멈춤

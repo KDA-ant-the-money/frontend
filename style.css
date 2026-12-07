@@ -238,6 +238,26 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .vf-tab:hover{border-color:var(--ink)}
 .vf-tab.on{border-color:var(--ink);color:var(--ink);background:var(--paper-2)}
 .vf-tab .ok{color:var(--up)} .vf-tab .ng{color:var(--ink-3)}
+.vf-pick .chev{font-size:10px;color:var(--ink-3);line-height:1}
+.vf-pick.on .chev{color:var(--ink)}
+/* 직접 선택: 연도·분기 드롭다운. 탭 줄 아래 한 줄을 통째로 씁니다 */
+.vf-picker{flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:2px 0 -4px}
+.vf-sel{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--ink-3)}
+.vf-selwrap{position:relative;display:inline-flex}
+.vf-selwrap::after{content:"";position:absolute;right:13px;top:50%;width:6px;height:6px;margin-top:-4px;border-right:1.6px solid var(--ink-3);border-bottom:1.6px solid var(--ink-3);transform:rotate(45deg);pointer-events:none}
+.vf-sel select{appearance:none;-webkit-appearance:none;border:1px solid var(--pencil-soft);background:var(--paper);border-radius:999px;padding:7px 32px 7px 14px;font:600 13px inherit;color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
+.vf-sel select:hover{border-color:var(--ink);background:var(--paper-2)}
+.vf-sel select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* 차트 양옆 넘기기 단추. 옆으로 쓸거나 방향키로도 넘어갑니다 */
+.vf-stage{position:relative;touch-action:pan-y;outline:none}
+.vf-stage:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:var(--r)}
+.vf-arw{position:absolute;top:50%;margin-top:-18px;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--pencil-soft);background:var(--paper);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow);opacity:.5;transition:opacity .15s,border-color .15s,color .15s}
+.vf-stage:hover .vf-arw,.vf-arw:focus-visible{opacity:1}
+.vf-arw:hover{border-color:var(--ink);color:var(--ink)}
+.vf-arw.prev{left:2px} .vf-arw.next{right:2px}
+.vf-arw[disabled]{opacity:.18;pointer-events:none}
+@media(hover:none){.vf-arw{opacity:.85}}
+@media(max-width:640px){.vf-arw{width:32px;height:32px;margin-top:-16px}}
 .vf-result{margin-top:16px}
 .vf-tbl{width:100%;border-collapse:collapse;font-size:14px}
 .vf-tbl th,.vf-tbl td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--pencil-soft);white-space:nowrap}
