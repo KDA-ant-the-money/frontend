@@ -925,7 +925,7 @@ function renderVF2(s, q){
   g += `<path d="${dd}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/><path d="${dIn}" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>`;
   const marks = [[a, '노스트라 예측', 'var(--marker)'], ...(c != null && c > a && c < b ? [[c, '잠정실적 발표', 'var(--paper)']] : []), [b, '실제 실적 발표', 'var(--ink)']];
   marks.forEach(([i, , fill], n) => { const xi = x(i), yi = y(PR[i]);
-    g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${(yi + 7).toFixed(1)}" y2="${H}" stroke="var(--ink-3)" stroke-dasharray="3 3"/><circle cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="6" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 2}"/>`; });
+    g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${(yi + 7).toFixed(1)}" y2="${H - B - 20}" stroke="var(--ink-3)" stroke-dasharray="3 3"/><circle cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="6" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 2}"/><circle cx="${xi.toFixed(1)}" cy="${H - B - 11}" r="9" fill="var(--ink)"/><text x="${xi.toFixed(1)}" y="${H - B - 7}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--paper)">${n + 1}</text>`; });
   // 아래 날짜: 달이 바뀌는 곳마다
   let lastX = -1e9;
   for (let i = i0 + 1; i <= i1; i++) { if (DATES[i].getMonth() === DATES[i - 1].getMonth()) continue; const xi = x(i); if (xi - lastX < 64 || xi > W - 24) continue; lastX = xi; g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${H - B}" y2="${H - B + 4}" stroke="var(--pencil)"/><text x="${xi.toFixed(1)}" y="${H - B + 18}" class="ax" text-anchor="middle">${ym(DATES[i])}</text>`; }
@@ -938,13 +938,9 @@ function renderVF2(s, q){
     ...(marks.length === 3 ? ['<p class="vf2-note">회사가 먼저 공개한 대략의 실적</p>'] : []),
     row('매출', d.aR, relp(q.rev, q.prevRev), q.rev, d.pR === d.aR) + row('영업이익', d.aO, relp(q.op, q.prevOp), q.op, d.pO === d.aO)
   ];
-  const cw = marks.map((m, n) => n === 1 && marks.length === 3 ? 140 : 250), gap = 10, SW = W;
-  const cx = marks.map(([i], n) => Math.max(cw[n] / 2, Math.min(SW - cw[n] / 2, x(i))));
-  for (let n = 1; n < cx.length; n++) cx[n] = Math.max(cx[n], cx[n - 1] + cw[n - 1] / 2 + gap + cw[n] / 2);
-  for (let n = cx.length - 1; n >= 0; n--) { cx[n] = Math.min(cx[n], SW - cw[n] / 2); if (n < cx.length - 1) cx[n] = Math.min(cx[n], cx[n + 1] - cw[n + 1] / 2 - gap - cw[n] / 2); }
-  st.style.width = SW + 'px';
-  st.innerHTML = marks.map(([i, t], n) => `<div class="vf2-step${n === 0 ? ' pred' : ''}" style="left:${(cx[n] - cw[n] / 2).toFixed(1)}px;width:${cw[n]}px"><div class="vf2-h"><span class="vf2-n">${n + 1}</span><b>${t}</b><small>${md(DATES[i])}</small></div>${body[n]}</div>`).join('');
-  st.style.height = Math.max(...[...st.children].map(e => e.offsetHeight)) + 'px';
+  // 같은 높이·같은 줄의 카드로 (차트 속 ①②③ 번호와 짝)
+  st.className = 'vf2-steps n' + marks.length;
+  st.innerHTML = marks.map(([i, t], n) => `<div class="vf2-step${n === 0 ? ' pred' : ''}"><div class="vf2-h"><span class="vf2-n">${n + 1}</span><b>${t}</b><small>${md(DATES[i])}</small></div>${body[n]}</div>`).join('');
 }
 // 예측 구간 띠 글자: 증가는 빨강, 감소는 파랑
 const bandDir = (name, up) => `<tspan fill="var(--${up ? 'up' : 'down'})">${name} ${up ? '증가 ▲' : '감소 ▼'}</tspan>`;
