@@ -769,7 +769,7 @@ function vfTabs(s){
   const y = list[cur].y, years = [...new Set(list.map(q => q.y))];
   const pick = `<label class="vf-pick on"><span class="sr">연도 선택</span><select data-vy-pick aria-label="연도 선택">${years.map(v => `<option value="${v}"${v === y ? ' selected' : ''}>${v}년</option>`).join('')}</select><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></label>`;
   const chips = list.map((q, i) => [q, i]).filter(([q]) => q.y === y).sort((m, n) => m[0].q - n[0].q)
-    .map(([q, i]) => { const n = hitN(q); return `<button class="vf-tab${i === cur ? ' on' : ''}" data-act="vq" data-v="${i}" aria-pressed="${i === cur}">${q.label}<span class="${n === 2 ? 'ok' : 'ng'}">${n}/2 적중</span></button>`; }).join('');
+    .map(([q, i]) => `<button class="vf-tab${i === cur ? ' on' : ''}" data-act="vq" data-v="${i}" aria-pressed="${i === cur}">${q.label}</button>`).join('');
   return pick + chips;
 }
 // 코스피·코스닥 지수 (market.json: 네이버 금융 일별 종가) → DATES 날짜에 맞춰 둠. 처음 필요할 때 한 번만 받음
