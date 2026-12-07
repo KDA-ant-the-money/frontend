@@ -1448,15 +1448,15 @@ async function openMe(){
     : `<p class="me-p">${k.can_send ? '✅ 연결됨' : '⚠️ ' + esc(k.last_error || '다시 연결이 필요해요')} · ${when(k.connected_at)} 연결${k.last_sent_at ? ` · 마지막 보냄 ${when(k.last_sent_at)}` : ''}</p>
        <div class="me-row"><button class="btn" data-act="ktest">시험 메시지 보내기</button>${k.can_send ? '' : '<button class="btn kakao" data-act="kconnect">다시 연결</button>'}<button class="btn ghost" data-act="kdisc">연결 끊기</button></div>`;
   const rows = w.length ? w.map(x => `<li><a href="#stock-${x.stock_code}" data-act="dlgClose">${esc(x.companies?.name || x.stock_code)}</a>
-      <label><input type="checkbox" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_pred" ${x.alert_pred ? 'checked' : ''}>예측</label>
-      <label><input type="checkbox" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_real" ${x.alert_real ? 'checked' : ''}>실적</label>
+      <label class="me-sw">예측<input type="checkbox" role="switch" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_pred" ${x.alert_pred ? 'checked' : ''} aria-label="${esc(x.companies?.name || x.stock_code)} 예측 알림"></label>
+      <label class="me-sw">실적<input type="checkbox" role="switch" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_real" ${x.alert_real ? 'checked' : ''} aria-label="${esc(x.companies?.name || x.stock_code)} 실적 알림"></label>
       <button class="me-x" data-act="wdel" data-v="${x.stock_code}" aria-label="${esc(x.companies?.name || x.stock_code)} 빼기">✕</button></li>`).join('')
     : '<li class="me-empty">종목 화면에서 ♡를 누르면 여기에 담겨요</li>';
   d.innerHTML = `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div>
     <section class="me-sec"><h4>카카오톡 알림</h4>${kakao}</section>
     <section class="me-sec"><h4>관심 종목 ${w.length}개</h4><ul class="me-list">${rows}</ul></section>
-    <p class="me-foot">알림은 평일 9:10 · 13:10 · 20:40에 새 소식을 모아 보내요. 데이터 신호 안내이며 투자 권유가 아니에요.</p>
-    <button class="btn ghost" data-act="logout">로그아웃</button>`;
+
+    <button class="btn ghost me-out" data-act="logout">로그아웃</button>`;
 }
 document.addEventListener('click', async e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
