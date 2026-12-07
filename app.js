@@ -944,8 +944,8 @@ function drawVerify(s, opt = {}){
     const yI = v => T + (1 - (v - imn) / (imx - imn)) * (H - T - B);
     let axis = '', g = '';
     if (hasP) for (let v = mn; v <= mx + step / 2; v += step) { const yy = y(v).toFixed(1); axis += `<text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(v)}</text>`; g += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/>`; }
-    // 다른 분기 구간은 옅게 (고른 분기만 색칠)
-    list.forEach(o => { if (o === q) return; const oa = nearest(o.ours), ob = Math.min(nearest(o.actual), DATES.length - 1); g += `<rect x="${x(oa).toFixed(1)}" y="${T}" width="${(x(ob) - x(oa)).toFixed(1)}" height="${H - T - B}" fill="var(--ink)" opacity="0.035"/><text x="${((x(oa) + x(ob)) / 2).toFixed(1)}" y="${T + 16}" class="ax" text-anchor="middle">${o.label}</text>`; });
+    // 다른 분기는 배경 없이 분기 이름만 (고른 분기만 색칠)
+    list.forEach(o => { if (o === q) return; const oa = nearest(o.ours), ob = Math.min(nearest(o.actual), DATES.length - 1); g += `<text x="${((x(oa) + x(ob)) / 2).toFixed(1)}" y="${T + 16}" class="ax" text-anchor="middle">${o.label}</text>`; });
     g += `<rect x="${x(a).toFixed(1)}" y="${T}" width="${(x(b) - x(a)).toFixed(1)}" height="${H - T - B}" fill="var(--marker-soft)"/>`;   // 고른 분기 구간: 노스트라 초록
     // 배경 지수: 옅은 면 + 얇은 선 (주가보다 뒤에)
     if (IX) {
