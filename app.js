@@ -669,9 +669,10 @@ function drawQuarter(s){
   const anim = qAnimKey !== s.code; qAnimKey = s.code;
   // 분기마다 '노스트라 예측' 막대와 '실제' 막대를 나란히 → 두 막대 높이가 비슷할수록 잘 맞힌 것
   // 다음 분기는 실제 자리가 아직 비어 있음(잠정실적이 있으면 점선으로)
-  const past = s.qs.filter(q => q.ok).slice(-3), next = s.qs.find(q => !q.reported);
-  const cols = next ? [...past, next] : past;
-  const W = Math.max(300, box.clientWidth), n = cols.length, colW = W / n, narrow = colW < 130;
+  // 한 화면에 4칸(지난 3개 + 다음 분기)씩 보이고, 왼쪽으로 밀면 더 지난 분기까지 볼 수 있음
+  const allPast = s.qs.filter(q => q.ok), past = allPast.slice(-3), next = s.qs.find(q => !q.reported);
+  const cols = next ? [...allPast, next] : allPast;
+  const VW = Math.max(300, box.clientWidth), n = cols.length, colW = VW / Math.min(4, n), W = Math.round(colW * n), narrow = colW < 130;
   const H = narrow ? 250 : 262, T = 46, B = 64, ch = H - T - B, base = T + ch;
   const gap = narrow ? 10 : 6, bw = Math.min(46, colW * (narrow ? 0.28 : 0.3));
   const err = (a, f) => Math.abs(a - f) / Math.abs(a) * 100;
@@ -684,7 +685,7 @@ function drawQuarter(s){
     const y = val => base - ch * Math.max(0, val) / mx;
     // 막대: 위쪽 모서리만 둥글게, 바닥(기준선과 닿는 부분)은 직각
     const shape = (x, top) => { const h = base - top, r = Math.min(5, h / 2, bw / 2); return `M${x.toFixed(1)} ${base.toFixed(1)}V${(top + r).toFixed(1)}Q${x.toFixed(1)} ${top.toFixed(1)} ${(x + r).toFixed(1)} ${top.toFixed(1)}H${(x + bw - r).toFixed(1)}Q${(x + bw).toFixed(1)} ${top.toFixed(1)} ${(x + bw).toFixed(1)} ${(top + r).toFixed(1)}V${base.toFixed(1)}Z`; };
-    const bar = (x, val, fill, extra, k, j) => `<path d="${shape(x, y(val))}" fill="${fill}"${extra}${anim ? ` class="grow" style="animation-delay:${k * 90 + j * 60}ms"` : ''}/>`;
+    const bar = (x, val, fill, extra, k, j) => `<path d="${shape(x, y(val))}" fill="${fill}"${extra}${anim ? ` class="grow" style="animation-delay:${Math.max(0, k - n + 4) * 90 + j * 60}ms"` : ''}/>`;
     let o = '';
     if (next) {
       const x0 = (n - 1) * colW + 4;
@@ -717,9 +718,23 @@ function drawQuarter(s){
     o += `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--ink-3)" stroke-width="1.5"/>`;
     const avg = past.reduce((t, q) => t + err(A(q), F(q)), 0) / past.length;
     return `<div class="qrow"><div class="qrow-h"><b>${name}</b><span>지난 3개 분기 평균 오차 <em>${avg.toFixed(1)}%</em></span></div>
-      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.name)} ${name}: 분기마다 노스트라 예측과 실제 실적을 나란히 비교, 다음 분기는 예측만">${o}</svg></div>`;
+      <div class="vf-scroll q-scroll" tabindex="0" aria-label="좌우로 밀어서 지난 분기 보기"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.name)} ${name}: 분기마다 노스트라 예측과 실제 실적을 나란히 비교, 다음 분기는 예측만">${o}</svg></div></div>`;
   };
+  const keep = box.dataset.code === s.code ? box.querySelector('.q-scroll')?.scrollLeft : null;
+  box.dataset.code = s.code;
   box.innerHTML = row('rev', '매출') + row('op', '영업이익');
+  // 처음엔 맨 오른쪽(최근 분기)부터. 매출·영업이익 두 줄은 같이 움직임
+  const scs = [...box.querySelectorAll('.q-scroll')];
+  let syncing = false;
+  scs.forEach(sc => {
+    sc.scrollLeft = keep ?? sc.scrollWidth;
+    sc.addEventListener('scroll', () => { if (syncing) return; syncing = true; scs.forEach(o => { if (o !== sc) o.scrollLeft = sc.scrollLeft; }); requestAnimationFrame(() => { syncing = false; }); }, { passive: true });
+    let dx = null, dl = 0;
+    sc.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; dx = e.clientX; dl = sc.scrollLeft; sc.classList.add('dragging'); sc.setPointerCapture(e.pointerId); });
+    sc.addEventListener('pointermove', e => { if (dx != null) sc.scrollLeft = dl - (e.clientX - dx); });
+    const end = () => { dx = null; sc.classList.remove('dragging'); };
+    sc.addEventListener('pointerup', end); sc.addEventListener('pointercancel', end);
+  });
 }
 
 // ===== 예측 검증: 한 분기를 골라 '예측 발표 → 잠정실적 → 실제 실적' 순서를 주가 위에 직접 표시 (매출·영업이익 둘 다) =====
@@ -897,7 +912,7 @@ function drawVerify(s, opt = {}){
   };
   let sc = scaleOf(i0, i1);
   const L = hasP ? Math.max(56, String(fmt(Math.max(...PR.slice(s0)) * 1.3)).length * 7.2 + 14) : 0;   // 왼쪽 가격 칸: 전체 기간 최고가 기준으로 고정 (분기를 바꿔도 폭이 같게)
-  const BW = Math.max(300, box.clientWidth), H = BW < 600 ? 280 : 300, T = 78, B = 30, P = 10;
+  const BW = Math.max(300, box.clientWidth), H = BW < 600 ? 306 : 326, T = 104, B = 30, P = 10;   // 위쪽에 단계 글자 + 예측 구간 띠 자리
   const VW = BW - L;                                                     // 스크롤 칸의 보이는 폭
   // 거래일당 픽셀: 어느 분기를 골라도 같은 축척 (가장 긴 분기 구간이 한 화면에 들어가게) → 넘겨도 위치가 어긋나지 않음
   const WIN = Math.max(...list.map(o => Math.min(nearest(o.actual), DATES.length - 1) - nearest(o.ours) + 20));
@@ -941,6 +956,9 @@ function drawVerify(s, opt = {}){
         <text x="${tx.toFixed(1)}" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${t1}</text>
         <text x="${tx.toFixed(1)}" y="55" text-anchor="middle" font-size="12" fill="var(--ink-2)">${md(DATES[i])}</text>`;
     });
+    // 고른 분기 구간 위 띠: 노스트라가 무엇을 예측했는지 글로 (점선 위에 덮도록 바탕을 깔고 그림)
+    { const xa = x(a), xb = x(b), bw = (xb - xa).toFixed(1);
+      g += `<rect x="${xa.toFixed(1)}" y="${T - 26}" width="${bw}" height="22" rx="6" fill="var(--paper)"/><rect x="${xa.toFixed(1)}" y="${T - 26}" width="${bw}" height="22" rx="6" fill="${col}" opacity="0.14"/><text x="${((xa + xb) / 2).toFixed(1)}" y="${T - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="${col}">노스트라 예측 구간 · 매출 ${dr.pR ? '증가 ▲' : '감소 ▼'} · 영업이익 ${dr.pO ? '증가 ▲' : '감소 ▼'}</text>`; }
     // 아래 날짜: 달이 바뀌는 곳마다 (너무 붙으면 건너뜀)
     let lastX = -1e9;
     for (let i = s0 + 1; i <= s1; i++) { if (DATES[i].getMonth() === DATES[i - 1].getMonth()) continue; const xi = x(i); if (xi - lastX < 64 || xi > W - 24) continue; lastX = xi; g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${H - B}" y2="${H - B + 4}" stroke="var(--pencil)"/><text x="${xi.toFixed(1)}" y="${H - 8}" class="ax" text-anchor="middle">${ym(DATES[i])}</text>`; }
