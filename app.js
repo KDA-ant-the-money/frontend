@@ -489,11 +489,11 @@ function Detail(s){
         <div class="panel-head">
           <div><h2 id="vf-title">노스트라 예측과 실제 실적 비교</h2></div>
         </div>
-        <div class="vf-tabs" role="group" aria-label="분기 선택">${vfTabs(s)}</div>
         <div class="vf-opts">
           <span class="vf-lg"><i class="sw line" style="background:var(--ink)"></i>${esc(s.name)} 주가 <small>(왼쪽 눈금)</small></span>
           <label class="vf-idx"><input type="checkbox" data-idx-toggle ${state.showIdx ? 'checked' : ''}><i class="sw idx" aria-hidden="true"></i>${idxOf(s)[1]} 지수 함께 보기</label>
         </div>
+        <div class="vf-tabs" role="group" aria-label="분기 선택">${vfTabs(s)}</div>
         <div class="chart" id="verifyChart"></div>
         <div class="vf-result" id="verifyResult"></div>
       </section>
