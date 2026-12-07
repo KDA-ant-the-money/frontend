@@ -8,7 +8,8 @@
      c    : 종목 [코드, 이름, 업종, 매출 전년대비%(qs), 대체데이터 번호들,
                   실제 매출(rq), 예측 매출(rq), 실제 영업이익(rq), 예측 영업이익(rq),
                   확신(rq), 다음 분기 [예측 매출, 하단, 상단, 작년 같은 분기 매출, 예측 영업이익],
-                  매출 오차율, 시장, 매출이 늘어날 확률, 잠정실적까지 날수(rq), 정기보고서까지 날수(rq)]
+                  매출 오차율, 시장, 매출이 늘어날 확률, 잠정실적까지 날수(rq), 정기보고서까지 날수(rq),
+                  매출 증가율 오차 중앙값(%p)·평가 분기 수 (12-07)]
    주가는 백엔드(API)에서 받음. 못 받으면 주가 칸만 비워 둠
    ============================================================ */
 const DAY = 864e5;
@@ -39,6 +40,9 @@ const fromEnd = (Q, days) => days == null ? null : addDays(Q.end, days);
 
 const SRC = [[/ 값$/, '한국은행 생산자물가'], [/수출 단가$/, '관세청 수출입 (무게당 수출 금액)'], [/수출액$/, '관세청 수출입'], [/ (생산|출하)$/, '통계청 산업활동동향'], [/ 매출$/, '통계청 서비스업 동향'], [/./, '공공 통계']];
 
+/* 중앙값: 홀수면 가운데 값, 짝수면 가운데 두 값의 평균 (백엔드 lib/screen.ts median과 같음, 12-07) */
+const median = xs => { if (!xs.length) return null; const a = [...xs].sort((x, y) => x - y), k = a.length; return k % 2 ? a[(k - 1) / 2] : (a[k / 2 - 1] + a[k / 2]) / 2; };
+
 /* 대체데이터 하나로 매출 증가율을 맞혀 본 성적: 앞선 분기들로만 식을 세우고 다음 분기를 맞힘 (기존 화면과 같은 방법) */
 function fit(yoy, v){
   const P = yoy.map((y, i) => [v[i], y]).filter(([a, b]) => a != null && b != null), E = [];
@@ -47,11 +51,11 @@ function fit(yoy, v){
     const sx = T.reduce((s, t) => s + (t[0] - mx) ** 2, 0), b = sx ? T.reduce((s, t) => s + (t[0] - mx) * (t[1] - my), 0) / sx : 0, h = my + b * (P[i][0] - mx);
     E.push([(h > 0) === (P[i][1] > 0), Math.abs(h - P[i][1])]);
   }
-  return E.length < 8 ? { hit: null, err: null } : { hit: Math.round(E.filter(e => e[0]).length / E.length * 100), err: E.map(e => e[1]).sort((a, b) => a - b)[E.length >> 1] };
+  return E.length < 8 ? { hit: null, err: null } : { hit: Math.round(E.filter(e => e[0]).length / E.length * 100), err: median(E.map(e => e[1])) };
 }
 
 function buildStock(x){
-  const [code, name, sector, yoy, sIdx, ra, rp, oa, op, conf, n, err, market, prob, first, rep] = x;
+  const [code, name, sector, yoy, sIdx, ra, rp, oa, op, conf, n, err, market, prob, first, rep, gErr = null, gN = 0] = x;   // gErr·gN: 매출 증가율 오차 중앙값(%p)·평가 분기 수 (12-07)
   const last = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return a[i]; return null; };
   const qs = D.rq.map((rq, i) => {
     const Q = QUARTERS[i], y = yoy[OFF + i];
@@ -75,7 +79,7 @@ function buildStock(x){
   next.dirUp = n[3] > 0 ? n[0] >= n[3] : true;
   qs.push(next);
 
-  // 적중률: 예측이 작년 같은 분기보다 늘지 줄지를 맞힌 비율 / 오차율: 매출은 data.json 값, 영업이익은 매출 대비 오차
+  // 적중률: 예측이 작년 같은 분기보다 늘지 줄지를 맞힌 비율 / 오차율: 매출은 작년 같은 분기 대비 증가율 오차의 중앙값(%p, 백엔드 계산), 영업이익은 매출 대비 오차
   const rh = [], oh = [], oe = [];
   qs.forEach(q => {
     if (!q.reported) return;
@@ -87,7 +91,7 @@ function buildStock(x){
   const s = {
     name, code, market, sector, price: null, chg: null, prices: null, qs, next,
     last: [...qs].reverse().find(q => q.reported) || next,
-    errRev: err, errOp: avg(oe), hitRev: rate(rh), hitOp: rate(oh), prob,
+    errRev: gErr, errRevN: gN, errOp: avg(oe), hitRev: rate(rh), hitOp: rate(oh), prob,
     nextRevQoq: lastRev > 0 ? (n[0] / lastRev - 1) * 100 : null,
     nextOpQoq: lastOp > 0 && n[4] > 0 ? (n[4] / lastOp - 1) * 100 : null,
     // 직전 분기나 다음 분기가 적자면 비율 대신 말로 (기존 화면과 같은 규칙)
@@ -502,8 +506,8 @@ function Detail(s){
           ${[['매출', s.hitRev], ['영업이익', s.hitOp]].map(([k, v]) => { const n = v == null ? 0 : Math.round(v / 100 * 8); return `<div class="m2"><span>${k}</span><span class="dots8" aria-label="8번 중 ${n}번">${Array.from({ length: 8 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span><b>${v == null ? '-' : Math.round(v) + '%'}</b></div>`; }).join('')}
         </div>
         <div class="sum2-c">
-          <div class="sum2-k"><b>오차율</b><small>예측과 실제의 차이, 짧을수록 정확</small></div>
-          ${[['매출', s.errRev], ['영업이익', s.errOp]].map(([k, v]) => `<div class="m2"><span>${k}</span><span class="ebar" aria-hidden="true"><i class="${v != null && v <= 5 ? 'good' : ''}" style="width:${v == null ? 0 : Math.min(100, v / 20 * 100).toFixed(1)}%"></i></span><b>${v == null ? '-' : v.toFixed(1) + '%'}</b></div>`).join('')}
+          <div class="sum2-k"><b>오차율</b><small>${s.errRevN ? `매출은 증가율 차이 중앙값(%p), 지난 ${s.errRevN}개 분기` : '예측과 실제의 차이, 짧을수록 정확'}</small></div>
+          ${[['매출', s.errRev], ['영업이익', s.errOp]].map(([k, v]) => `<div class="m2"><span>${k}</span><span class="ebar" aria-hidden="true"><i class="${v != null && v <= 5 ? 'good' : ''}" style="width:${v == null ? 0 : Math.min(100, v / 20 * 100).toFixed(1)}%"></i></span><b>${v == null ? '-' : v.toFixed(1) + '%p'}</b></div>`).join('')}
         </div>
       </div>
     </section>
@@ -593,7 +597,7 @@ function Detail(s){
               <tr data-act="go" data-v="#stock-${x.code}">
                 <td><a class="co" href="#stock-${x.code}">${logo(x)}<span><b>${esc(x.name)}</b></span></a></td>
                 <td data-pp="${x.code}">${x.price == null ? '-' : fmt(x.price) + '원'}</td>
-                <td>${x.errRev == null ? '-' : x.errRev.toFixed(1) + '%'}</td>
+                <td>${x.errRev == null ? '-' : x.errRev.toFixed(1) + '%p'}</td>
                 <td>${x.next.ours.getMonth() + 1}/${x.next.ours.getDate()}</td>
                 <td class="dday">D-${dday(x.upcoming)}</td>
               </tr>`).join('')}
