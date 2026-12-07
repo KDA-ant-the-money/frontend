@@ -879,7 +879,7 @@ function renderPV(s, q){
   const xa = x(a), xb = x(b);
   g += `<rect x="${xa.toFixed(1)}" y="${T}" width="${(xb - xa).toFixed(1)}" height="${H - T - B}" fill="${col}" opacity="0.08"/>`;
   // 구간 위 띠: 예측 내용을 글로
-  g += `<rect x="${xa.toFixed(1)}" y="${T - 26}" width="${(xb - xa).toFixed(1)}" height="22" rx="6" fill="${col}" opacity="0.14"/><text x="${((xa + xb) / 2).toFixed(1)}" y="${T - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="${col}">노스트라 예측 구간 · 매출 ${d.pR ? '증가 ▲' : '감소 ▼'} · 영업이익 ${d.pO ? '증가 ▲' : '감소 ▼'}</text>`;
+  g += `<rect x="${xa.toFixed(1)}" y="${T - 26}" width="${(xb - xa).toFixed(1)}" height="22" rx="6" fill="${col}" opacity="0.14"/><text x="${((xa + xb) / 2).toFixed(1)}" y="${T - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="${col}">노스트라 예측 구간 · ${bandDir('매출', d.pR)} · ${bandDir('영업이익', d.pO)}</text>`;
   let dd = ''; for (let i = i0; i <= i1; i++) dd += (i === i0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
   let dIn = ''; for (let i = a; i <= b; i++) dIn += (i === a ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
   g += `<path d="${dd}" fill="none" stroke="var(--pencil)" stroke-width="1.5"/><path d="${dIn}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>`;
@@ -889,6 +889,8 @@ function renderPV(s, q){
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label} 노스트라 예측 이후 주가 흐름">${g}</svg>${pchg == null ? '' : `<p class="pv-foot">예측일부터 실제 발표일까지 주가 <b class="${pchg >= 0 ? 'up' : 'down'}">${pct(pchg)}</b></p>`}`;
 }
 let vfLock = 0;   // 분기 버튼으로 이동하는 동안은 스크롤 위치로 분기를 바꾸지 않음
+// 예측 구간 띠 글자: 증가는 빨강, 감소는 파랑
+const bandDir = (name, up) => `<tspan fill="var(--${up ? 'up' : 'down'})">${name} ${up ? '증가 ▲' : '감소 ▼'}</tspan>`;
 function drawVerify(s, opt = {}){
   const box = document.getElementById('verifyChart'); if (!box) return;
   const list = vfAll(s); const q = list[Math.min(state.vq ?? 0, list.length - 1)];
@@ -965,7 +967,7 @@ function drawVerify(s, opt = {}){
     });
     // 고른 분기 구간 위 띠: 노스트라가 무엇을 예측했는지 글로 (점선 위에 덮도록 바탕을 깔고 그림)
     { const xa = x(a), xb = x(b), bw = (xb - xa).toFixed(1);
-      g += `<rect x="${xa.toFixed(1)}" y="${T - 26}" width="${bw}" height="22" rx="6" fill="var(--paper)"/><rect x="${xa.toFixed(1)}" y="${T - 26}" width="${bw}" height="22" rx="6" fill="${col}" opacity="0.14"/><text x="${((xa + xb) / 2).toFixed(1)}" y="${T - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="${col}">노스트라 예측 구간 · 매출 ${dr.pR ? '증가 ▲' : '감소 ▼'} · 영업이익 ${dr.pO ? '증가 ▲' : '감소 ▼'}</text>`; }
+      g += `<rect x="${xa.toFixed(1)}" y="${T - 26}" width="${bw}" height="22" rx="6" fill="var(--paper)"/><rect x="${xa.toFixed(1)}" y="${T - 26}" width="${bw}" height="22" rx="6" fill="${col}" opacity="0.14"/><text x="${((xa + xb) / 2).toFixed(1)}" y="${T - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="${col}">노스트라 예측 구간 · ${bandDir('매출', dr.pR)} · ${bandDir('영업이익', dr.pO)}</text>`; }
     // 아래 날짜: 달이 바뀌는 곳마다 (너무 붙으면 건너뜀)
     let lastX = -1e9;
     for (let i = s0 + 1; i <= s1; i++) { if (DATES[i].getMonth() === DATES[i - 1].getMonth()) continue; const xi = x(i); if (xi - lastX < 64 || xi > W - 24) continue; lastX = xi; g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${H - B}" y2="${H - B + 4}" stroke="var(--pencil)"/><text x="${xi.toFixed(1)}" y="${H - 8}" class="ax" text-anchor="middle">${ym(DATES[i])}</text>`; }
