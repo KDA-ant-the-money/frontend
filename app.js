@@ -62,10 +62,11 @@ function buildStock(x){
     q.dirUp = q.fRev != null && prevRev != null ? q.fRev >= prevRev : (y ?? 0) >= 0;
     return q;
   });
-  // 다음 분기: 발표일은 작년 같은 분기에 걸린 날수로 짐작
+  // 다음 분기: 아직 발표 전
   const NQ = QUARTERS[QUARTERS.length - 1], k = D.rq.length - 4;
   const next = { ...NQ, reported: false, ok: false, rev: null, op: null, fRev: n[0], fOp: n[4], pRev: null, pOp: null,
-    ours: new Date(D.asof), prelim: fromEnd(NQ, first[k]), actual: fromEnd(NQ, rep[k] ?? first[k]), conf: 0.6, _rev: null, _op: null, prevRev: n[3], prevOp: oa[k] };
+    ours: new Date(D.asof), prelim: null, actual: null,   // 다음 분기 발표 예정일은 공시된 값이 없어 비움 (작년 날짜로 짐작하지 않음, 12-07)
+    conf: 0.6, _rev: null, _op: null, prevRev: n[3], prevOp: oa[k] };
   next.dirUp = n[3] > 0 ? n[0] >= n[3] : true;
   qs.push(next);
 
@@ -76,7 +77,6 @@ function buildStock(x){
     errRev: gErr, errRevN: gN, errOp: oErr, errOpN: oN, hitRev: rHit, hitRevN: rHitN, hitOp: oHit, hitOpN: oHitN, prob, outlook,
     // 목록의 %: 백엔드 값 (작년 같은 분기 대비). 영업이익은 둘 다 흑자일 때만 %, 아니면 흑자 전환·적자 전환·적자 지속
     nextRevQoq: rYoy, nextOpQoq: oYoy, nextOpTxt: oTxt || '', nextRevYoy: rYoy,
-    upcoming: next.prelim || next.actual,
     yoyQs: yoy,
     // 영업이익 전년 대비 %는 두 분기 모두 흑자일 때만. 어느 쪽이 적자면 %가 뜻이 없어서 말(흑자 전환·적자 전환·적자 지속)로
     opYoyQs: QS.map((_, j) => { const i = j - OFF; return i >= 4 && oa[i] > 0 && oa[i - 4] > 0 ? (oa[i] / oa[i - 4] - 1) * 100 : null; }),
@@ -455,7 +455,7 @@ function Detail(s){
   const alerts = store.get('alert:' + s.code, { alt: true, fc: true, act: false });
   const altKey = { hit: a => a.hit ?? -1, err: a => a.err ?? 999 }[state.altSort.k];
   const alts = [...s.alts].sort((a, b) => (altKey(a) - altKey(b)) * state.altSort.d);
-  const sim = STOCKS.filter(x => x !== s && x.sector === s.sector && x.upcoming && x.upcoming > TODAY).sort((a, b) => a.upcoming - b.upcoming).slice(0, 5);  // 같은 업종만, 실적 발표 빠른 순
+  const sim = STOCKS.filter(x => x !== s && x.sector === s.sector).slice(0, 5);  // 같은 업종만 (발표 예정일은 공시된 값이 없어 순서에 쓰지 않음, 12-07)
   const nq = s.next;
   const pieces = [...s.alts].sort((a, b) => b.weight - a.weight);
   const html = `
@@ -571,14 +571,13 @@ function Detail(s){
         <section class="panel" id="sec-sim">
           <div class="panel-head"><div><h2 class="h2-help">${esc(s.name)}${wa(s.name)} 비슷한 종목 Top 5<span class="help help-lg" tabindex="0" aria-label="비슷한 종목 선정 기준">?<span class="tipbox tip-left" role="tooltip"><b>어떻게 골랐나요?</b><span class="tiprow"><i>①</i>${esc(s.name)}${wa(s.name)} <em>같은 업종(${esc(s.sector)})</em> 종목 중에서</span><span class="tiprow"><i>②</i>아직 실적 발표 전인 종목만 골라</span><span class="tiprow"><i>③</i>실적 발표가 <em>가장 빨리 다가오는 순</em>으로 5개를 보여줘요.</span>곧 발표되는 같은 업종 종목의 결과를 보면, 이 종목 실적 흐름도 미리 가늠해 볼 수 있어요.</span></span></h2></div></div>
           <div class="tbl-wrap mini"><table class="tbl">
-            <thead><tr><th scope="col">기업명</th><th scope="col">주가</th><th scope="col">오차율</th><th scope="col">예측일</th><th scope="col">실적 발표</th></tr></thead>
+            <thead><tr><th scope="col">기업명</th><th scope="col">주가</th><th scope="col">오차율</th><th scope="col">예측일</th></tr></thead>
             <tbody>${sim.map(x => `
               <tr data-act="go" data-v="#stock-${x.code}">
                 <td><a class="co" href="#stock-${x.code}">${logo(x)}<span><b>${esc(x.name)}</b></span></a></td>
                 <td data-pp="${x.code}">${x.price == null ? '-' : fmt(x.price) + '원'}</td>
                 <td>${x.errRev == null ? '-' : x.errRev.toFixed(1) + '%'}</td>
                 <td>${x.next.ours.getMonth() + 1}/${x.next.ours.getDate()}</td>
-                <td class="dday">D-${dday(x.upcoming)}</td>
               </tr>`).join('')}
             </tbody>
           </table></div>
@@ -682,7 +681,7 @@ function drawQuarter(s){
       const x0 = (n - 1) * colW + 4;
       o += `<rect x="${x0}" y="2" width="${colW - 8}" height="${H - 4}" rx="12" fill="var(--marker-soft)"/>
         <rect x="${(x0 + colW / 2 - 4 - 38).toFixed(1)}" y="10" width="76" height="20" rx="10" fill="var(--marker)"/>
-        <text x="${(x0 + colW / 2 - 4).toFixed(1)}" y="24" class="qtag" text-anchor="middle">${dday(next.actual) > 0 ? `발표 D-${dday(next.actual)}` : '다음 분기'}</text>`;
+        <text x="${(x0 + colW / 2 - 4).toFixed(1)}" y="24" class="qtag" text-anchor="middle">다음 분기</text>`;
     }
     cols.forEach((q, k) => {
       const cx = k * colW + colW / 2, xf = cx - gap / 2 - bw, xa = cx + gap / 2;
@@ -745,7 +744,8 @@ function drawVerify(s){
   const vKey = s.code + q.label, vAnim = vAnimKey !== vKey; vAnimKey = vKey;
   g += `<path d="${d}" fill="none" stroke="var(--pencil)" stroke-width="1.5"/><path d="${dIn}" pathLength="1"${vAnim ? ' class="drawln"' : ''} fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round"/>`;
   const steps = [[a, '노스트라 예측', '', 'var(--marker)']];
-  if (c != null && c > a && c < b) steps.push([c, '잠정실적 발표', '', 'var(--paper)']);
+  // 잠정실적: 수치가 있을 때만 ② 표시 (지금 백엔드에는 잠정실적 수치가 없어 표시 안 함, 12-07 사용자 결정)
+  if (c != null && c > a && c < b && (q.pRev != null || q.pOp != null)) steps.push([c, '잠정실적 발표', '', 'var(--paper)']);
   steps.push([b, '실제 실적 발표', '', 'var(--ink)']);
   // 글자 위치: 각 표시 위 가운데에 두되, 서로 겹치거나 화면 밖으로 나가면 옆으로 밀어서 맞춤
   const lw = steps.map(([, t1]) => t1.length * 13 + 4), gapL = 10;
@@ -799,7 +799,8 @@ function drawPrice(s){
     const xa = x(Math.max(a, i0)), xb = x(Math.min(b, i1)), w = Math.max(1, xb - xa);
     bands += `<rect x="${xa.toFixed(1)}" y="${T}" width="${w.toFixed(1)}" height="${H - T - B}" fill="${q.dirUp ? 'var(--up)' : 'var(--down)'}" opacity="${(0.08 + 0.22 * q.conf).toFixed(2)}"/>`;
     if (b <= i1) { marks += `<circle cx="${x(b).toFixed(1)}" cy="${y(s.prices[b]).toFixed(1)}" r="5.5" fill="var(--ink)" stroke="var(--paper)" stroke-width="1.5"/>`; addEv(b, `${q.label} 실제 실적 발표`); }
-    if (q.prelim) { const c = nearest(q.prelim); if (c >= i0 && c <= i1) { marks += `<circle cx="${x(c).toFixed(1)}" cy="${y(s.prices[c]).toFixed(1)}" r="5.5" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>`; addEv(c, `${q.label} 잠정실적 발표`); } }
+    if (q.prelim && (q.pRev != null || q.pOp != null)) { const c = nearest(q.prelim);   // 잠정실적은 수치가 있을 때만
+      if (c >= i0 && c <= i1) { marks += `<circle cx="${x(c).toFixed(1)}" cy="${y(s.prices[c]).toFixed(1)}" r="5.5" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>`; addEv(c, `${q.label} 잠정실적 발표`); } }
     if (a >= i0) { marks += `<rect x="${(x(a) - 5).toFixed(1)}" y="${(y(s.prices[a]) - 5).toFixed(1)}" width="10" height="10" rx="1.5" fill="var(--marker)" stroke="var(--ink)" stroke-width="1.5"/>`; addEv(a, `${q.label} 노스트라 예측 공개: 매출 ${q.dirUp ? '증가' : '감소'}`); }
   });
   box.innerHTML = `<div class="tip"></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.name)} 주가와 예측이 채운 구간">${grid}${bands}<path d="${path}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/>${marks}<line class="xh" y1="${T}" y2="${H - B}" stroke="var(--ink-3)" stroke-dasharray="3 3" visibility="hidden"/><circle class="xd" r="4" fill="var(--ink)" visibility="hidden"/></svg>`;
