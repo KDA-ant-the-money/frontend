@@ -476,8 +476,8 @@ function Detail(s){
           <div class="sum2-p">${s.price == null ? `<span class="p" style="color:var(--ink-3)">-</span><small style="color:var(--ink-3)">${s._noSeries ? '주가 정보를 받지 못했어요' : '주가를 불러오는 중'}</small>` : `<span class="p">${fmt(s.price)}원</span>${chgTag(s.chg, true)}`}</div>
         </div>
         <div class="sum2-c">
-          <div class="sum2-k"><b>적중률</b><small>최근 8개 분기, 방향을 맞힌 횟수</small></div>
-          ${[['매출', s.hitRev], ['영업이익', s.hitOp]].map(([k, v]) => { const n = v == null ? 0 : Math.round(v / 100 * 8); return `<div class="m2"><span>${k}</span><span class="dots8" aria-label="8번 중 ${n}번">${Array.from({ length: 8 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span><b>${v == null ? '-' : Math.round(v) + '%'}</b></div>`; }).join('')}
+          <div class="sum2-k"><b>적중률</b><small>전체 분기, 방향을 맞힌 비율</small></div>
+          ${[['매출', s.hitRev], ['영업이익', s.hitOp]].map(([k, v]) => { const n = v == null ? 0 : v >= 100 ? 10 : Math.min(9, Math.round(v / 10)); /* 10칸 = 10%씩, 100%일 때만 다 채움 */ return `<div class="m2"><span>${k}</span><span class="dots8" aria-label="10칸 중 ${n}칸 (${v == null ? '-' : Math.round(v) + '%'})">${Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span><b>${v == null ? '-' : Math.round(v) + '%'}</b></div>`; }).join('')}
         </div>
         <div class="sum2-c">
           <div class="sum2-k"><b>오차율</b><small>예측과 실제의 차이, 짧을수록 정확</small></div>
