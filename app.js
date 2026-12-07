@@ -1,5 +1,5 @@
 /* ============================================================
-   실제 데이터 (data.json) → 화면이 쓰는 모양으로 바꿈
+   실제 데이터 (백엔드 /api/screen, 예전 data.json과 같은 모양) → 화면이 쓰는 모양으로 바꿈
    data.json 구조
      qs   : 2018Q1~2026Q4 분기 이름 (대체데이터·매출 증가율이 이 순서)
      rq   : 실적이 나온 분기 (2021Q2~), asofs[i] = 그 분기 노스트라 예측일
@@ -21,8 +21,11 @@ const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
 /* 주소 끝에 ?api=render 를 붙이면 내 PC에서도 Render 백엔드 주가로 볼 수 있음 */
 const RENDER = 'https://backend-uz3o.onrender.com';
 const API = new URLSearchParams(location.search).get('api') === 'render' ? RENDER : (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:3000' : RENDER;
-/* 자료: 백엔드 /api/screen(수퍼베이스 최신 자료, 업종 묶음·새 회사·고친 실적 반영)을 먼저 읽고, 안 되면 data.json */
-const D = await fetch(API + '/api/screen').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => fetch('data.json').then(r => r.json()));
+/* 자료: 백엔드 /api/screen(수퍼베이스 최신 자료). 예전 고정본 data.json은 값이 낡아 대신 쓰지 않고, 못 받으면 안내만 함 */
+const D = await fetch(API + '/api/screen').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => {
+  document.body.insertAdjacentHTML('afterbegin', '<p role="alert" style="margin:24px;padding:16px;border-radius:12px;background:var(--paper,#fff);font-size:15px">자료를 불러오지 못했어요. 서버가 깨어나는 중일 수 있으니 잠시 후 새로고침해 주세요.</p>');
+  throw new Error('screen');
+});
 
 const DATES = (() => { const a = []; let d = new Date(TODAY); while (a.length < 1000) { const w = d.getDay(); if (w !== 0 && w !== 6) a.unshift(new Date(d)); d = addDays(d, -1); } return a; })();
 function nearest(date){ if (!date) return -1; if (date < DATES[0]) return -1; if (date > DATES[DATES.length - 1]) return Infinity; let lo = 0, hi = DATES.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (DATES[m] < date) lo = m + 1; else hi = m; } return lo; }
@@ -92,7 +95,9 @@ function buildStock(x){
     nextRevYoy: n[3] > 0 ? (n[0] / n[3] - 1) * 100 : null,   // 작년 같은 분기 대비 (계절 영향 제거)
     upcoming: next.prelim || next.actual,
     yoyQs: yoy,
-    opYoyQs: QS.map((_, j) => { const i = j - OFF; return i >= 4 && oa[i] != null && oa[i - 4] > 0 ? (oa[i] / oa[i - 4] - 1) * 100 : null; }),
+    // 영업이익 전년 대비 %는 두 분기 모두 흑자일 때만. 어느 쪽이 적자면 %가 뜻이 없어서 말(흑자 전환·적자 전환·적자 지속)로
+    opYoyQs: QS.map((_, j) => { const i = j - OFF; return i >= 4 && oa[i] > 0 && oa[i - 4] > 0 ? (oa[i] / oa[i - 4] - 1) * 100 : null; }),
+    opTurnQs: QS.map((_, j) => { const i = j - OFF; if (i < 4 || oa[i] == null || oa[i - 4] == null || (oa[i] > 0 && oa[i - 4] > 0)) return null; return oa[i - 4] > 0 ? '적자 전환' : oa[i] > 0 ? '흑자 전환' : '적자 지속'; }),
     revQs: QS.map((_, j) => { const i = j - OFF; return i >= 0 && i < ra.length ? ra[i] : null; }),
   };
   s.alts = sIdx.map((si, j) => {
@@ -623,14 +628,15 @@ let qAnimKey = null, vAnimKey = null;  // 같은 차트를 다시 그릴 때는 
 // 선 = 그 분기 노스트라 예측 오차율(오른쪽 축, %). 맨 오른쪽 다음 분기는 예측값을 점선 막대로
 function drawQuarter2(s){
   const box = document.getElementById('q2Chart'); if (!box) return;
-  const past = s.qs.filter(q => q.ok).slice(-4), next = s.qs.find(q => !q.reported);
+  const past = s.qs.filter(q => q.ok).slice(-4), next = s.qs[s.qs.length - 1];
   const cols = next ? [...past, next] : past, n = cols.length;
   const W = Math.max(300, box.clientWidth), narrow = W < 560, H = narrow ? 260 : 320, L = narrow ? 46 : 60, R = narrow ? 36 : 48, T = 16, B = 34;
   const cw = (W - L - R) / n, bw = Math.min(54, cw * (narrow ? 0.3 : 0.28)), gap = narrow ? 4 : 8;
   const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
   const err = (a, f) => Math.abs(a - f) / Math.abs(a) * 100;
+  const opErr = q => Math.abs(q.op - q.fOp) / Math.abs(q.rev) * 100;   // 영업이익은 매출 대비 차이(%p)
   const revOf = q => q.reported ? q.rev : q.fRev, opOf = q => q.reported ? q.op : q.fOp;
-  const mxL = nice(Math.max(...cols.map(revOf)) * 1.05), errs = past.map(q => (err(q.rev, q.fRev) + err(q.op, q.fOp)) / 2);
+  const mxL = nice(Math.max(...cols.map(revOf)) * 1.05), errs = past.map(q => (err(q.rev, q.fRev) + opErr(q)) / 2);
   const mxR = Math.max(5, nice(Math.max(...errs) * 1.25));
   const yL = v => T + (1 - v / mxL) * (H - T - B), yR = v => T + (1 - v / mxR) * (H - T - B), base = H - B;
   let g = '';
@@ -669,21 +675,25 @@ function drawQuarter(s){
   const anim = qAnimKey !== s.code; qAnimKey = s.code;
   // 분기마다 '노스트라 예측' 막대와 '실제' 막대를 나란히 → 두 막대 높이가 비슷할수록 잘 맞힌 것
   // 다음 분기는 실제 자리가 아직 비어 있음(잠정실적이 있으면 점선으로)
-  const past = s.qs.filter(q => q.ok).slice(-3), next = s.qs.find(q => !q.reported);
+  const past = s.qs.filter(q => q.ok).slice(-3), next = s.qs[s.qs.length - 1];
   const cols = next ? [...past, next] : past;
   const W = Math.max(300, box.clientWidth), n = cols.length, colW = W / n, narrow = colW < 130;
   const H = narrow ? 250 : 262, T = 46, B = 64, ch = H - T - B, base = T + ch;
   const gap = narrow ? 10 : 6, bw = Math.min(46, colW * (narrow ? 0.28 : 0.3));
   const err = (a, f) => Math.abs(a - f) / Math.abs(a) * 100;
+  // 영업이익 오차는 매출 대비 차이(%p): 실제 이익이 0에 가까우면 % 오차가 수백 %로 튀어서 (상단 요약과 같은 기준)
+  const errOf = (key, q, a, f) => key === 'op' ? Math.abs(a - f) / Math.abs(q.rev) * 100 : err(a, f);
   const v = x => narrow && Math.abs(x) < 10000 ? fmt(x) : eok(x);
   const nv = narrow ? ' style="font-size:10px"' : '';
   const row = (key, name) => {
     const K = key[0].toUpperCase() + key.slice(1);
     const A = q => q[key], F = q => q['f' + K], P = q => q['p' + K];
-    const mx = Math.max(1, ...cols.flatMap(q => [A(q) || 0, F(q) || 0, P(q) || 0])) * 1.08;
-    const y = val => base - ch * Math.max(0, val) / mx;
+    const vals = cols.flatMap(q => [A(q) || 0, F(q) || 0, P(q) || 0]);
+    const mx = Math.max(1, ...vals) * 1.08, mn = Math.min(0, ...vals) * 1.08;   // 적자면 0 선 아래로
+    const y0 = T + ch * mx / (mx - mn);
+    const y = val => y0 - ch * val / (mx - mn);
     // 막대: 위쪽 모서리만 둥글게, 바닥(기준선과 닿는 부분)은 직각
-    const shape = (x, top) => { const h = base - top, r = Math.min(5, h / 2, bw / 2); return `M${x.toFixed(1)} ${base.toFixed(1)}V${(top + r).toFixed(1)}Q${x.toFixed(1)} ${top.toFixed(1)} ${(x + r).toFixed(1)} ${top.toFixed(1)}H${(x + bw - r).toFixed(1)}Q${(x + bw).toFixed(1)} ${top.toFixed(1)} ${(x + bw).toFixed(1)} ${(top + r).toFixed(1)}V${base.toFixed(1)}Z`; };
+    const shape = (x, top) => { if (top > y0) return `M${x.toFixed(1)} ${y0.toFixed(1)}H${(x + bw).toFixed(1)}V${top.toFixed(1)}H${x.toFixed(1)}Z`; const h = y0 - top, r = Math.min(5, h / 2, bw / 2); return `M${x.toFixed(1)} ${y0.toFixed(1)}V${(top + r).toFixed(1)}Q${x.toFixed(1)} ${top.toFixed(1)} ${(x + r).toFixed(1)} ${top.toFixed(1)}H${(x + bw - r).toFixed(1)}Q${(x + bw).toFixed(1)} ${top.toFixed(1)} ${(x + bw).toFixed(1)} ${(top + r).toFixed(1)}V${y0.toFixed(1)}Z`; };
     const bar = (x, val, fill, extra, k, j) => `<path d="${shape(x, y(val))}" fill="${fill}"${extra}${anim ? ` class="grow" style="animation-delay:${k * 90 + j * 60}ms"` : ''}/>`;
     let o = '';
     if (next) {
@@ -708,15 +718,15 @@ function drawQuarter(s){
         <text x="${(xa + bw / 2).toFixed(1)}" y="${base + 15}" class="qbl" text-anchor="middle">${q.reported || a == null ? '실제' : '잠정'}</text>
         <text x="${cx}" y="${base + 34}" class="ql" text-anchor="middle">${q.label}</text>`;
       if (q.reported) {
-        const e = err(a, f), good = e <= 5;
-        // 둥근 칩 없이 글자만: 5% 이하는 진한 초록, 아니면 회색
-        o += `<text x="${cx}" y="${base + 54}" class="qchip" text-anchor="middle" fill="${good ? 'var(--marker-ink)' : 'var(--ink-3)'}">오차 ${e.toFixed(1)}%</text>`;
+        const e = errOf(key, q, a, f), good = e <= (key === 'op' ? 1 : 5);
+        // 둥근 칩 없이 글자만: 매출 5%·영업이익 1%p 이하는 진한 초록, 아니면 회색
+        o += `<text x="${cx}" y="${base + 54}" class="qchip" text-anchor="middle" fill="${good ? 'var(--marker-ink)' : 'var(--ink-3)'}">오차 ${e.toFixed(1)}${key === 'op' ? '%p' : '%'}</text>`;
       }
     });
     // 기준선은 막대 위에 그려서 막대 바닥을 가로지르는 선이 앞에 보이게
-    o += `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--ink-3)" stroke-width="1.5"/>`;
-    const avg = past.reduce((t, q) => t + err(A(q), F(q)), 0) / past.length;
-    return `<div class="qrow"><div class="qrow-h"><b>${name}</b><span>지난 3개 분기 평균 오차 <em>${avg.toFixed(1)}%</em></span></div>
+    o += `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="var(--ink-3)" stroke-width="1.5"/>`;
+    const avg = past.length ? past.reduce((t, q) => t + errOf(key, q, A(q), F(q)), 0) / past.length : null;
+    return `<div class="qrow"><div class="qrow-h"><b>${name}</b><span>${avg == null ? '과거 예측이 없어 오차는 아직 계산하지 않아요' : `지난 ${past.length}개 분기 평균 오차 <em>${avg.toFixed(1)}${key === 'op' ? '%p' : '%'}</em>`}${key === 'op' && avg != null ? ' <small title="영업이익은 0에 가까울 때 % 오차가 크게 튀어서, 예측과 실제의 차이를 실제 매출로 나눈 값(%p)으로 봐요">매출 대비</small>' : ''}</span></div>
       <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.name)} ${name}: 분기마다 노스트라 예측과 실제 실적을 나란히 비교, 다음 분기는 예측만">${o}</svg></div>`;
   };
   box.innerHTML = row('rev', '매출') + row('op', '영업이익');
@@ -774,12 +784,13 @@ function drawVerify(s){
   box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label}: ${md(DATES[a])} 노스트라 예측, ${md(DATES[b])} 실제 실적 발표">${g}</svg>`;
   const pchg = s.prices ? (s.prices[b] / s.prices[a] - 1) * 100 : null;
   const line = (name, pu, au) => { const hit = pu === au; return `<li class="${hit ? 'ok' : 'ng'}"><span class="mk3">${hit ? '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.3 L4.9 9 L9.8 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3 L9 9 M9 3 L3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'}<span class="sr">${hit ? '적중' : '빗나감'}</span></span><b class="vf-name">${name}</b><span class="vf-kv">예측 <b class="${pu ? 'up' : 'down'}">${word(pu)}</b></span><span class="vf-arrow">→</span><span class="vf-kv">실제 <b class="${au ? 'up' : 'down'}">${word(au)}</b></span></li>`; };
-  const row = (name, f, act) => `<tr><th scope="row">${name}</th><td>${eok(f)}</td><td>${eok(act)}</td><td>${(Math.abs(f / act - 1) * 100).toFixed(1)}%</td></tr>`;
+  // 영업이익 오차는 매출 대비 차이(%p) — 실제 이익이 0 근처면 % 오차가 크게 튀어서
+  const row = (name, f, act, rev) => `<tr><th scope="row">${name}</th><td>${eok(f)}</td><td>${eok(act)}</td><td>${rev ? (Math.abs(f - act) / Math.abs(rev) * 100).toFixed(1) + '%p' : (Math.abs(f / act - 1) * 100).toFixed(1) + '%'}</td></tr>`;
   document.getElementById('verifyResult').innerHTML = `
     <ul class="vf-lines">${line('매출', dr.pR, dr.aR)}${line('영업이익', dr.pO, dr.aO)}</ul>
     <details class="vf-more"><summary>숫자 자세히 보기 <span class="chev" aria-hidden="true">▾</span></summary>
       <div class="tbl-wrap"><table class="vf-tbl"><thead><tr><th></th><th scope="col">예측</th><th scope="col">실제</th><th scope="col">오차</th></tr></thead>
-      <tbody>${row('매출', q.fRev, q.rev)}${row('영업이익', q.fOp, q.op)}</tbody></table></div>
+      <tbody>${row('매출', q.fRev, q.rev)}${row('영업이익', q.fOp, q.op, q.rev)}</tbody></table></div>
       <p class="vf-foot">${pchg == null ? '' : `예측일부터 실적 발표일까지 주가 <b class="${pchg >= 0 ? 'up' : 'down'}">${pct(pchg)}</b>. `}증가·감소는 작년 같은 분기 대비예요.</p>
     </details>`;
 }
@@ -879,7 +890,9 @@ function drawAlt(s, a){
   let mn = Math.min(...vis), mx = Math.max(...vis); const pd = (mx - mn) * 0.1 || 5; mn -= pd; mx += pd;
   const x = i => L + (i - m0) / Math.max(1, n - 1) * (W - L - R), y = v => T + (1 - (clip(v) - mn) / (mx - mn)) * (H - T - B);
   let g = '';
-  for (let k = 0; k <= 4; k++) { const v = mn + (mx - mn) * k / 4, yy = y(v).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${W - R + 8}" y="${+yy + 4}" class="ax">${pct(v, 0)}</text>`; }
+  // 눈금은 10·20·50 같은 깔끔한 간격으로 (4~6줄)
+  const step = (r => { const p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; })((mx - mn) / 6);
+  for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) { const yy = y(v).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${W - R + 8}" y="${+yy + 4}" class="ax">${pct(v, 0)}</text>`; }
   g += `<line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--pencil)"/>`;
   const ticks = Math.min(n - 1, W < 600 ? 3 : 6);
   for (let k = 0; k <= ticks; k++) { const i = Math.round(m0 + (n - 1) * k / ticks); g += `<text x="${x(i).toFixed(1)}" y="${H - 8}" class="ax" text-anchor="${k === 0 ? 'start' : k === ticks ? 'end' : 'middle'}">${QS[i].label}</text>`; }
@@ -889,7 +902,9 @@ function drawAlt(s, a){
     if (!cp.length) return '';
     return key === 'rev'
       ? `<path d="${path(comps.rev)}" fill="none" stroke="var(--ink)" stroke-width="2"/>` + cp.map(p => `<rect x="${(p[0] - 3.5).toFixed(1)}" y="${(p[1] - 3.5).toFixed(1)}" width="7" height="7" fill="var(--ink)"/>`).join('')
-      : `<path d="${path(comps.op)}" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-dasharray="5 4"/>` + cp.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="var(--paper)" stroke="var(--ink-3)" stroke-width="2"/>`).join('');
+      : `<path d="${path(comps.op)}" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-dasharray="5 4"/>` + cp.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="var(--paper)" stroke="var(--ink-3)" stroke-width="2"/>`).join('')
+        // 적자가 낀 분기: % 대신 0 선 위에 표시
+        + (s.opTurnQs || []).map((t, i) => i < m0 || !t ? '' : `<g><title>${QS[i].label} 영업이익 ${t}</title><path d="M${(x(i) - 4.5).toFixed(1)} ${y(0).toFixed(1)}l4.5 -4.5 4.5 4.5 -4.5 4.5z" fill="${t === '흑자 전환' ? 'var(--up)' : 'var(--down)'}"/><text x="${x(i).toFixed(1)}" y="${(y(0) + (t === '흑자 전환' ? -10 : 18)).toFixed(1)}" class="ax" text-anchor="middle" style="font-size:11px">${t}</text></g>`).join('');
   }).join('');
   box.innerHTML = `<div class="tip"></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(a.name)}와 ${esc(s.name)} 실제 실적 비교">${g}${compSvg}<path d="${path(a.series)}" fill="none" stroke="var(--alt)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><line class="xh" y1="${T}" y2="${H - B}" stroke="var(--ink-3)" stroke-dasharray="3 3" visibility="hidden"/><circle class="xd" r="4.5" fill="var(--alt)" stroke="var(--paper)" stroke-width="2" visibility="hidden"/></svg>`;
   bindHover(box, W, px => clamp(Math.round(m0 + (px - L) / (W - L - R) * Math.max(1, n - 1)), m0, N - 1), i => {
