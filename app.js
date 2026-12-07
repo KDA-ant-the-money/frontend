@@ -698,6 +698,7 @@ function drawQuarter(s){
     const y = val => y0 - ch * val / (mx - mn);
     // 막대: 위쪽 모서리만 둥글게, 바닥(기준선과 닿는 부분)은 직각
     const shape = (x, top) => { if (top > y0) return `M${x.toFixed(1)} ${y0.toFixed(1)}H${(x + bw).toFixed(1)}V${top.toFixed(1)}H${x.toFixed(1)}Z`; const h = y0 - top, r = Math.min(5, h / 2, bw / 2); return `M${x.toFixed(1)} ${y0.toFixed(1)}V${(top + r).toFixed(1)}Q${x.toFixed(1)} ${top.toFixed(1)} ${(x + r).toFixed(1)} ${top.toFixed(1)}H${(x + bw - r).toFixed(1)}Q${(x + bw).toFixed(1)} ${top.toFixed(1)} ${(x + bw).toFixed(1)} ${(top + r).toFixed(1)}V${y0.toFixed(1)}Z`; };
+    const ly = val => (val < 0 ? y0 : y(val)) - 7;   // 값 글자: 적자 막대는 아래로 자라므로 기준선 바로 위에 (막대에 겹치지 않게, 12-07)
     const bar = (x, val, fill, extra, k, j) => `<path d="${shape(x, y(val))}" fill="${fill}"${extra}${anim ? ` class="grow" style="animation-delay:${k * 90 + j * 60}ms"` : ''}/>`;
     let o = '';
     if (next) {
@@ -711,12 +712,12 @@ function drawQuarter(s){
       const f = F(q), a = q.reported ? A(q) : P(q);
       // 예측 막대(연두)
       o += bar(xf, f, 'var(--marker)', '', k, 0);
-      o += `<text x="${(xf + bw / 2).toFixed(1)}" y="${(y(f) - 7).toFixed(1)}" class="qbv f" text-anchor="middle"${nv}>${v(f)}</text>`;
+      o += `<text x="${(xf + bw / 2).toFixed(1)}" y="${ly(f).toFixed(1)}" class="qbv f" text-anchor="middle"${nv}>${v(f)}</text>`;
       // 실제 막대(진회색) 또는 잠정(점선)
       if (q.reported) o += bar(xa, a, 'var(--ink-2)', '', k, 1);
       else if (a != null) o += `<path d="${shape(xa, y(a))}" fill="var(--paper)" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
       else o += `<path d="${shape(xa, base - ch * 0.5)}" fill="none" stroke="var(--pencil)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${(xa + bw / 2).toFixed(1)}" y="${(base - ch * 0.25 + 5).toFixed(1)}" class="qbv" text-anchor="middle" fill="var(--ink-3)">?</text>`;
-      if (a != null) o += `<text x="${(xa + bw / 2).toFixed(1)}" y="${(y(a) - 7).toFixed(1)}" class="qbv" text-anchor="middle"${nv}>${v(a)}</text>`;
+      if (a != null) o += `<text x="${(xa + bw / 2).toFixed(1)}" y="${ly(a).toFixed(1)}" class="qbv" text-anchor="middle"${nv}>${v(a)}</text>`;
       // 막대 이름, 분기, 오차 칩
       o += `<text x="${(xf + bw / 2).toFixed(1)}" y="${base + 15}" class="qbl" text-anchor="middle">예측</text>
         <text x="${(xa + bw / 2).toFixed(1)}" y="${base + 15}" class="qbl" text-anchor="middle">${q.reported || a == null ? '실제' : '잠정'}</text>
