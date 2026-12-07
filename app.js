@@ -504,7 +504,13 @@ function Detail(s){
       <!-- 적중률 다른 버전: 단계 표시를 차트 아래로, 예측·실제 수치를 바로 보이게 -->
       <section class="panel" id="sec-vf2" aria-labelledby="vf2-title">
         <div class="panel-head"><div><h2 id="vf2-title">노스트라 예측과 실제 실적</h2></div></div>
+        <div class="vf-bar">
         <div class="vf-tabs vf2-tabs" role="group" aria-label="분기 선택 2">${vfTabs(s)}</div>
+        <div class="vf-opts">
+          <label class="vf-idx"><input type="checkbox" data-idx-toggle ${state.showIdx ? 'checked' : ''}><i class="sw idx" aria-hidden="true"></i>${idxOf(s)[1]} 지수 함께 보기</label>
+          <span class="vf-lg"><i class="sw line" style="background:var(--ink)"></i>${esc(s.name)} 주가</span>
+        </div>
+        </div>
         <div class="chart" id="vf2Chart"></div>
         <div class="vf2-steps" id="vf2Steps"></div>
       </section>
@@ -1287,7 +1293,7 @@ function setVq(s, i, keep){
   document.querySelectorAll('.vf-tabs').forEach(t => { t.innerHTML = vfTabs(s); });
   placeGliders(); drawVerify(s, { keep });   // keep: 스크롤해서 바꾼 경우 → 차트 위치는 그대로
 }
-document.addEventListener('change', e => { if (e.target.matches('[data-idx-toggle]')) { state.showIdx = e.target.checked; const s = byCode(parse()[1]); if (s) drawVerify(s, { keep: true }); } });
+document.addEventListener('change', e => { if (e.target.matches('[data-idx-toggle]')) { state.showIdx = e.target.checked; document.querySelectorAll('[data-idx-toggle]').forEach(c => { c.checked = state.showIdx; }); const s = byCode(parse()[1]); if (s) drawVerify(s, { keep: true }); } });
 document.addEventListener('change', e => { if (e.target.matches('[data-vy-pick]')) { const m = location.hash.match(/^#stock-(\w+)/), s = m && byCode(m[1]); if (s) { const i = vfAll(s).findIndex(q => q.y === +e.target.value); if (i >= 0) setVq(s, i); } return; } });
 document.addEventListener('change', e => { if (e.target.matches('[data-vq-pick]')) { const m = location.hash.match(/^#stock-(\w+)/), s = m && byCode(m[1]); if (s) setVq(s, +e.target.value); return; } });
 document.addEventListener('change', e => { if (e.target.name === 'altShow') { state.altShow = { ...state.altShow, [e.target.value]: e.target.checked }; render(); } });
