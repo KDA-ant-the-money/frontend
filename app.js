@@ -187,7 +187,7 @@ const HATCH = id => `<defs><pattern id="${id}" width="8" height="8" patternUnits
 /* ============================================================
    상태 & 라우터 (#home, #stocks, #stock-코드, #stock-코드-alt-번호)
    ============================================================ */
-const state = { market: '전체', sector: '전체', sort: { k: 'rev', d: -1 }, range: '6M', metric: 'rev', altSort: { k: 'hit', d: -1 }, altRange: '3Y', vq: null, vqPick: false, priceOpen: false, q2Open: false, altShow: { rev: true, op: false }, max: 100, pop: false };
+const state = { market: '전체', sector: '전체', sort: { k: 'rev', d: -1 }, range: '6M', metric: 'rev', altSort: { k: 'hit', d: -1 }, altRange: '3Y', vq: null, priceOpen: false, q2Open: false, altShow: { rev: true, op: false }, max: 100, pop: false };
 let current = { draw: null };
 function parse(){ const h = location.hash.replace(/^#/, ''); if (!h || h === 'home') return []; if (h === 'stocks') return ['stocks']; const m = h.match(/^stock-(\d{6})(?:-alt-(\d+))?$/); if (m) return m[2] ? ['stock', m[1], 'alt', m[2]] : ['stock', m[1]]; return ['?']; }
 function render(){
@@ -756,18 +756,15 @@ function vfTabs(s){
   if (!cur) return '';
   const tab = (q, k) => { const d = vfDir(s, q), n = (d.pR === d.aR) + (d.pO === d.aO);
     return `<button class="vf-tab${k === i ? ' on' : ''}" data-act="vq" data-v="${q.label}" aria-pressed="${k === i}">${q.label}<span class="${n === 2 ? 'ok' : 'ng'}">${n}/2 적중</span></button>`; };
-  const custom = i >= VF_FIXED;              // 고정 탭에 없는 분기를 보고 있으면 '직접 선택'이 켜진 상태
-  const open = state.vqPick || custom;
+  /* 고정 탭 오른쪽에 연도·분기 드롭다운. 지금 보고 있는 분기를 늘 그대로 비춥니다 */
   const years = [...new Set(all.map(q => q.y))].sort((a, b) => b - a);
-  const pickY = custom ? cur.y : years[0];
   const qsOf = y => all.filter(q => q.y === y).map(q => q.q).sort((a, b) => a - b);
   const sel = (key, label, opts) => `<label class="vf-sel"><span>${label}</span><span class="vf-selwrap"><select data-sel="${key}" aria-label="${label} 선택">${opts}</select></span></label>`;
   return `${all.slice(0, VF_FIXED).map(tab).join('')}
-    <button class="vf-tab vf-pick${custom ? ' on' : ''}" data-act="vqpick" aria-expanded="${open}" aria-pressed="${custom}">${custom ? cur.label : '직접 선택'}<span class="chev" aria-hidden="true">▾</span></button>
-    <div class="vf-picker"${open ? '' : ' hidden'}>
-      ${sel('vqy', '연도', years.map(y => `<option value="${y}"${y === pickY ? ' selected' : ''}>${y}년</option>`).join(''))}
-      ${sel('vqq', '분기', qsOf(pickY).map(n => `<option value="${n}"${custom && n === cur.q ? ' selected' : ''}>${n}분기</option>`).join(''))}
-    </div>`;
+    <span class="vf-picker">
+      ${sel('vqy', '연도', years.map(y => `<option value="${y}"${y === cur.y ? ' selected' : ''}>${y}년</option>`).join(''))}
+      ${sel('vqq', '분기', qsOf(cur.y).map(n => `<option value="${n}"${n === cur.q ? ' selected' : ''}>${n}분기</option>`).join(''))}
+    </span>`;
 }
 function vfRefresh(s){ const bar = document.getElementById('vfTabs'); if (bar) bar.innerHTML = vfTabs(s); placeGliders(); drawVerify(s); }   /* 탭을 다시 그리면 선택 표시(glider)도 다시 올려 둡니다 */
 /* 한 칸 옮기기: d가 -1이면 더 최근 분기, +1이면 더 지난 분기 (목록이 최신순이라 방향이 반대) */
@@ -812,15 +809,31 @@ function drawVerify(s){
   g += `<text x="${L}" y="${H - 8}" class="ax">${ym(DATES[i0])}</text><text x="${W - R}" y="${H - 8}" class="ax" text-anchor="end">${ym(DATES[i1])}</text>`;
   box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label}: ${md(DATES[a])} 노스트라 예측, ${md(DATES[b])} 실제 실적 발표">${g}</svg>`;
   const pchg = s.prices ? (s.prices[b] / s.prices[a] - 1) * 100 : null;
-  const line = (name, pu, au) => { const hit = pu === au; return `<li class="${hit ? 'ok' : 'ng'}"><span class="mk3">${hit ? '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.3 L4.9 9 L9.8 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3 L9 9 M9 3 L3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'}<span class="sr">${hit ? '적중' : '빗나감'}</span></span><b class="vf-name">${name}</b><span class="vf-kv">예측 <b class="${pu ? 'up' : 'down'}">${word(pu)}</b></span><span class="vf-arrow">→</span><span class="vf-kv">실제 <b class="${au ? 'up' : 'down'}">${word(au)}</b></span></li>`; };
+  /* 맞혔는지부터 눈에 들어오게: 큰 점수 한 줄 + 항목별 카드(예측 = 실제 / 예측 ≠ 실제) */
+  const TICK = '<svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.3 L4.9 9 L9.8 3.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const CROSS = '<svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3 L9 9 M9 3 L3 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const arrow = up => up ? '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10 L6 2 M2.6 5.4 L6 2 L9.4 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2 L6 10 M2.6 6.6 L6 10 L9.4 6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const slot = (cap, up) => `<span class="vf-slot"><small>${cap}</small><b class="${up ? 'up' : 'down'}">${arrow(up)}${word(up)}</b></span>`;
+  const card = (name, pu, au) => { const hit = pu === au; return `<li class="vf-card ${hit ? 'ok' : 'ng'}">
+      <div class="vf-card-top"><b>${name}</b><span class="vf-badge">${hit ? TICK : CROSS}${hit ? '적중' : '빗나감'}</span></div>
+      <div class="vf-card-row">${slot('노스트라 예측', pu)}<span class="vf-eq" aria-hidden="true">${hit ? '=' : '≠'}</span>${slot('실제 실적', au)}</div>
+    </li>`; };
+  const nHit = (dr.pR === dr.aR) + (dr.pO === dr.aO);
+  const headline = nHit === 2 ? '매출과 영업이익, 방향을 둘 다 맞혔어요' : nHit === 1 ? '둘 중 하나만 맞혔어요' : '둘 다 빗나갔어요';
+  const lead = Math.max(0, Math.round((q.actual - q.ours) / 86400000));
   // 영업이익 오차는 매출 대비 차이(%p) — 실제 이익이 0 근처면 % 오차가 크게 튀어서
   const row = (name, f, act, rev) => `<tr><th scope="row">${name}</th><td>${eok(f)}</td><td>${eok(act)}</td><td>${rev ? (Math.abs(f - act) / Math.abs(rev) * 100).toFixed(1) + '%p' : (Math.abs(f / act - 1) * 100).toFixed(1) + '%'}</td></tr>`;
   document.getElementById('verifyResult').innerHTML = `
-    <ul class="vf-lines">${line('매출', dr.pR, dr.aR)}${line('영업이익', dr.pO, dr.aO)}</ul>
+    <div class="vf-verdict ${nHit === 2 ? 'ok' : nHit === 1 ? 'mix' : 'ng'}" role="status">
+      <span class="vf-score"><b>${nHit}</b><i>/2</i></span>
+      <div class="vf-say"><b>${headline}</b>
+        <p>${q.label} 매출과 영업이익이 <b>작년 같은 분기보다</b> 늘지 줄지를, 실제 발표보다 <b>${lead}일 먼저</b> 내놓은 예측입니다.</p></div>
+    </div>
+    <ul class="vf-cards">${card('매출', dr.pR, dr.aR)}${card('영업이익', dr.pO, dr.aO)}</ul>
     <details class="vf-more"><summary>숫자 자세히 보기 <span class="chev" aria-hidden="true">▾</span></summary>
       <div class="tbl-wrap"><table class="vf-tbl"><thead><tr><th></th><th scope="col">예측</th><th scope="col">실제</th><th scope="col">오차</th></tr></thead>
       <tbody>${row('매출', q.fRev, q.rev)}${row('영업이익', q.fOp, q.op, q.rev)}</tbody></table></div>
-      <p class="vf-foot">${pchg == null ? '' : `예측일부터 실적 발표일까지 주가 <b class="${pchg >= 0 ? 'up' : 'down'}">${pct(pchg)}</b>. `}증가·감소는 작년 같은 분기 대비예요.</p>
+      <p class="vf-foot">${pchg == null ? '' : `예측일부터 실적 발표일까지 주가 <b class="${pchg >= 0 ? 'up' : 'down'}">${pct(pchg)}</b>.`}</p>
     </details>`;
 }
 
@@ -964,8 +977,7 @@ document.addEventListener('click', e => {
     case 'altRange': state.altRange = v; render(); break;
     case 'fold2': { state.q2Open = !state.q2Open; document.getElementById('q2Body').hidden = !state.q2Open; t.setAttribute('aria-expanded', state.q2Open); t.querySelector('.fl').textContent = state.q2Open ? '접기' : '펼치기'; if (state.q2Open) drawQuarter2(s); break; }
     case 'fold': { state.priceOpen = !state.priceOpen; const body = document.getElementById('priceBody'); body.hidden = !state.priceOpen; t.setAttribute('aria-expanded', state.priceOpen); t.querySelector('.fl').textContent = state.priceOpen ? '접기' : '펼치기'; if (state.priceOpen) drawPrice(s); break; }
-    case 'vq': state.vq = v; state.vqPick = false; vfRefresh(s); break;
-    case 'vqpick': state.vqPick = !state.vqPick; vfRefresh(s); break;
+    case 'vq': state.vq = v; vfRefresh(s); break;
     case 'vqstep': vfStep(s, +v); break;
     case 'favRow': { const f = store.get('fav', []); const on = !f.includes(v); store.set('fav', on ? [...f, v] : f.filter(c => c !== v)); render(); const hb = document.querySelector(`.heart-btn[data-v="${v}"]`); if (hb && on) hb.classList.add('heart-pop'); toast(on ? '관심 종목에 추가했어요' : '관심 종목에서 뺐어요'); break; }
     case 'fav': { const f = store.get('fav', []); const on = !f.includes(s.code); store.set('fav', on ? [...f, s.code] : f.filter(c => c !== s.code)); render(); if (on) document.querySelectorAll('[data-act="fav"]').forEach(b => b.classList.add('heart-pop')); toast(on ? '관심 종목에 추가했어요' : '관심 종목에서 뺐어요'); break; }
@@ -996,7 +1008,7 @@ document.addEventListener('change', e => {
   /* 연도를 바꾸면 그 해에 실제로 있는 분기로 맞춥니다 */
   if (key === 'vqy' || !have.some(q => q.q === n)) n = have[0].q;   /* 목록이 최신순이라 맨 앞이 그 해의 마지막 분기 */
   const hit = all.find(q => q.y === y && q.q === n);
-  if (hit) { state.vq = hit.label; state.vqPick = true; vfRefresh(s); }
+  if (hit) { state.vq = hit.label; vfRefresh(s); }
 });
 
 /* 차트 위에서 옆으로 스크롤하거나 쓸어넘기면 분기가 바뀝니다. 세로 스크롤은 건드리지 않습니다 */

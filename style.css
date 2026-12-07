@@ -238,10 +238,8 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .vf-tab:hover{border-color:var(--ink)}
 .vf-tab.on{border-color:var(--ink);color:var(--ink);background:var(--paper-2)}
 .vf-tab .ok{color:var(--up)} .vf-tab .ng{color:var(--ink-3)}
-.vf-pick .chev{font-size:10px;color:var(--ink-3);line-height:1}
-.vf-pick.on .chev{color:var(--ink)}
-/* 직접 선택: 연도·분기 드롭다운. 탭 줄 아래 한 줄을 통째로 씁니다 */
-.vf-picker{flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:2px 0 -4px}
+/* 연도·분기 드롭다운: 고정 탭과 같은 줄, 그 오른쪽에 둡니다 */
+.vf-picker{display:inline-flex;flex-wrap:wrap;gap:10px;align-items:center;margin-left:4px;padding-left:12px;border-left:1px solid var(--pencil-soft)}
 .vf-sel{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--ink-3)}
 .vf-selwrap{position:relative;display:inline-flex}
 .vf-selwrap::after{content:"";position:absolute;right:13px;top:50%;width:6px;height:6px;margin-top:-4px;border-right:1.6px solid var(--ink-3);border-bottom:1.6px solid var(--ink-3);transform:rotate(45deg);pointer-events:none}
@@ -267,11 +265,34 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .vf-tbl td.vf-ok{font-weight:700;color:var(--marker-ink);background:var(--marker-soft)}
 .vf-tbl td.vf-ng{font-weight:700;color:var(--ink-3)}
 .vf-foot{margin:10px 0 0;font-size:13px;color:var(--ink-2)}
-.vf-lines{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.vf-lines li{display:flex;align-items:center;gap:12px;font-size:15px}
-.vf-name{min-width:64px}
-.vf-kv{color:var(--ink-2)}
-.vf-arrow{color:var(--ink-3)}
+/* 적중 결과: 맞혔는지부터 읽히도록 점수 한 줄을 먼저, 그 아래 항목별 카드 */
+.vf-verdict{display:flex;align-items:center;gap:16px;padding:16px 18px;border-radius:var(--r);border:1px solid var(--pencil-soft);background:var(--paper-2)}
+.vf-verdict.ok{background:var(--marker-soft);border-color:var(--marker)}
+.vf-score{flex:none;display:flex;align-items:baseline;gap:1px;font-weight:800;letter-spacing:-.02em}
+.vf-score b{font-size:34px;line-height:1}
+.vf-score i{font-size:16px;font-style:normal;color:var(--ink-3)}
+.vf-verdict.ok .vf-score b{color:var(--marker-ink)}
+.vf-verdict.mix .vf-score b{color:var(--ink)}
+.vf-verdict.ng .vf-score b{color:var(--ink-3)}
+.vf-say b{display:block;font-size:17px;line-height:1.35}
+.vf-say p{margin:4px 0 0;font-size:13px;color:var(--ink-2)}
+.vf-say p b{display:inline;font-size:inherit;font-weight:700;color:var(--ink)}
+.vf-cards{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vf-card{border:1px solid var(--pencil-soft);border-radius:var(--r);padding:13px 15px;background:var(--paper)}
+.vf-card.ok{border-left:3px solid var(--marker)}
+.vf-card.ng{border-left:3px solid var(--pencil)}
+.vf-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.vf-card-top b{font-size:15px}
+.vf-badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 9px 3px 7px;border-radius:999px}
+.vf-card.ok .vf-badge{background:var(--marker);color:var(--on-marker)}
+.vf-card.ng .vf-badge{background:var(--pencil-soft);color:var(--ink-2)}
+.vf-card-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:10px}
+.vf-slot{display:grid;gap:2px;min-width:0}
+.vf-slot small{font-size:11px;color:var(--ink-3);white-space:nowrap}
+.vf-slot b{display:inline-flex;align-items:center;gap:3px;font-size:15px;font-weight:700;white-space:nowrap}
+.vf-eq{font-size:17px;font-weight:700;color:var(--ink-3);text-align:center;margin-bottom:1px}
+.vf-card.ok .vf-eq{color:var(--marker-ink)}
+@media(max-width:640px){.vf-cards{grid-template-columns:1fr}.vf-verdict{gap:12px;padding:14px}.vf-score b{font-size:30px}.vf-say b{font-size:16px}}
 .vf-rate{font-size:18px;margin-left:6px;background:var(--marker);color:var(--on-marker);padding:1px 8px;border-radius:var(--r)}
 .vf-rate small{font-size:12px;font-weight:600}
 .vf-lines .mk3{box-sizing:border-box;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none}
