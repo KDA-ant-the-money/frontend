@@ -498,6 +498,9 @@ function Detail(s){
         <div class="vf-result" id="verifyResult"></div>
       </section>
 
+      <!-- 예측 방향 vs 실제 방향: 작년 같은 분기를 가운데 선으로 두고, 예측·실제 막대가 같은 쪽이면 적중 -->
+      <section class="panel" id="sec-compare" aria-labelledby="cmp-title"><div id="verifyCompare"></div></section>
+
       <section class="panel" id="sec-price">
         <div class="panel-head">
           <div><h2>노스트라 적중률</h2><p>노스트라 예측 발표일부터 실제 실적 발표일까지를 예측 방향 색으로 표시해요</p></div>
@@ -739,6 +742,34 @@ function loadMarket(){
   return mktP;
 }
 const idxOf = s => s.market === '코스닥' ? ['KOSDAQ', '코스닥'] : ['KOSPI', '코스피'];
+// 예측과 실제 비교 박스: 매출·영업이익 각각 '작년 같은 분기 대비' 예측 막대와 실제 막대를 나란히
+function renderCompare(s, q){
+  const box = document.getElementById('verifyCompare'); if (!box) return;
+  const d = vfDir(s, q), hits = (d.pR === d.aR) + (d.pO === d.aO);
+  const metric = (name, prev, f, act, pu, au) => {
+    const rel = v => prev > 0 ? (v / prev - 1) * 100 : null;              // 작년이 흑자면 % 로
+    const pv = rel(f), av = rel(act);
+    // 막대 길이: 두 값 중 큰 쪽이 반 칸의 90%가 되게 (작년이 적자면 금액 차이로)
+    const dp = pv ?? (f - prev), da = av ?? (act - prev), mx = Math.max(Math.abs(dp), Math.abs(da)) || 1;
+    const bar = (v, up, kind) => { const w = Math.max(2, Math.abs(v) / mx * 90); return `<div class="cmp-track"><i class="cmp-mid"></i><b class="cmp-bar ${kind} ${up ? 'up' : 'down'}" style="${up ? 'left' : 'right'}:50%;width:${(w / 2).toFixed(1)}%"></b></div>`; };
+    const val = (v, x, up) => `<span class="cmp-val ${up ? 'up' : 'down'}">${up ? '▲ 증가' : '▼ 감소'} <b>${v == null ? '' : pct(v)}</b><small>${eok(x)}</small></span>`;
+    const hit = pu === au;
+    return `<div class="cmp-m">
+      <div class="cmp-mh"><b>${name}</b><small>작년 같은 분기 ${eok(prev)} 기준</small><span class="cmp-chip ${hit ? 'ok' : 'ng'}">${hit ? '✓ 적중' : '✕ 빗나감'}</span></div>
+      <div class="cmp-row"><span class="cmp-k">노스트라 예측<small>${md(q.ours)}</small></span>${bar(dp, pu, 'pred')}${val(pv, f, pu)}</div>
+      <div class="cmp-row"><span class="cmp-k">실제 실적<small>${md(q.actual)}</small></span>${bar(da, au, 'act')}${val(av, act, au)}</div>
+    </div>`;
+  };
+  box.innerHTML = `
+    <div class="cmp-head">
+      <div><h2 id="cmp-title">예측과 실제 비교 <span class="cmp-q">${q.label}</span></h2>
+        <p>가운데 선이 작년 같은 분기예요. 막대가 <b class="up">오른쪽이면 증가</b>, <b class="down">왼쪽이면 감소</b>예요. 예측 막대와 실제 막대가 같은 쪽을 가리키면 적중이에요.</p></div>
+      <div class="cmp-score ${hits === 2 ? 'ok' : ''}"><b>${hits}<small>/2</small></b><span>적중</span></div>
+    </div>
+    <div class="cmp-axis"><span>▼ 감소</span><span>작년 같은 분기</span><span>증가 ▲</span></div>
+    ${metric('매출', q.prevRev, q.fRev, q.rev, d.pR, d.aR)}
+    ${metric('영업이익', q.prevOp, q.fOp, q.op, d.pO, d.aO)}`;
+}
 let vfLock = 0;   // 분기 버튼으로 이동하는 동안은 스크롤 위치로 분기를 바꾸지 않음
 function drawVerify(s, opt = {}){
   const box = document.getElementById('verifyChart'); if (!box) return;
@@ -746,6 +777,7 @@ function drawVerify(s, opt = {}){
   if (!q) { box.innerHTML = '<p class="note">검증할 수 있는 지난 분기가 아직 없어요.</p>'; document.getElementById('verifyResult').innerHTML = ''; return; }
   const PR = s.prices || FLAT;
   const dr = vfDir(s, q);
+  renderCompare(s, q);
   const a = nearest(q.ours), b = Math.min(nearest(q.actual), DATES.length - 1), c = q.prelim ? nearest(q.prelim) : null;
   const i0 = Math.max(0, a - 10), i1 = Math.min(DATES.length - 1, b + 10);   // 처음 보이는 범위 (고른 분기)
   // 좌우로 스크롤할 수 있는 전체 범위: 가장 오래된 검증 분기부터 오늘까지
