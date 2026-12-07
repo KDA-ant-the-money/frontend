@@ -976,7 +976,7 @@ function drawVerify(s, opt = {}){
   };
   const sc0 = box.querySelector('.vf-scroll'), prevLeft = sc0 ? sc0.scrollLeft : null, sameStock = box.dataset.code === s.code;
   box.dataset.code = s.code;
-  box.innerHTML = `<div class="vf-wrap">${hasP ? `<svg class="vf-axis" width="${L}" height="${H}" viewBox="0 0 ${L} ${H}" aria-hidden="true"></svg>` : ''}<div class="vf-scroll" tabindex="0" aria-label="좌우로 밀어서 다른 기간 보기"><svg class="vf-chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label}: ${md(DATES[a])} 노스트라 예측, ${md(DATES[b])} 실제 실적 발표"></svg></div></div>`;
+  box.innerHTML = `<div class="vf-wrap"><div class="tip vf-tip" role="tooltip"></div>${hasP ? `<svg class="vf-axis" width="${L}" height="${H}" viewBox="0 0 ${L} ${H}" aria-hidden="true"></svg>` : ''}<div class="vf-scroll" tabindex="0" aria-label="좌우로 밀어서 다른 기간 보기"><svg class="vf-chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label}: ${md(DATES[a])} 노스트라 예측, ${md(DATES[b])} 실제 실적 발표"></svg></div></div>`;
   const scr = box.querySelector('.vf-scroll'), target = Math.max(0, x((i0 + i1) / 2) - VW / 2);   // 고른 분기를 가운데로
   // 스크롤하면 보이는 구간에 맞춰 가격 눈금을 다시 잡음
   const visScale = () => { const j0 = s0 + Math.floor((scr.scrollLeft - P) / pp), j1 = s0 + Math.ceil((scr.scrollLeft + VW - P) / pp); return scaleOf(j0, j1); };
@@ -1002,11 +1002,25 @@ function drawVerify(s, opt = {}){
   sc_.addEventListener('pointermove', e => { if (dragX != null) sc_.scrollLeft = dragL - (e.clientX - dragX); });
   const end = () => { dragX = null; sc_.classList.remove('dragging'); };
   sc_.addEventListener('pointerup', end); sc_.addEventListener('pointercancel', end);
+  // 초록 구간에 마우스를 올리면 예측(방향+예측치)과 실제 실적을 한 번에 보여 줌
+  const tip = box.querySelector('.vf-tip'), wrap = box.querySelector('.vf-wrap');
+  const relp = (v, prev) => prev > 0 && v != null ? (v / prev - 1) * 100 : null;
+  const tr = (name, up, v, amt) => `<div class="vt-r"><span class="vt-k">${name}</span><b class="${up ? 'up' : 'down'}">${up ? '▲ 증가' : '▼ 감소'}</b><span>${v == null ? '' : pct(v)}</span><b>${eok(amt)}</b></div>`;
+  tip.innerHTML = `<div class="vt-h">노스트라 예측 <small>${md(DATES[a])}</small></div>${tr('매출', dr.pR, relp(q.fRev, q.prevRev), q.fRev)}${tr('영업이익', dr.pO, relp(q.fOp, q.prevOp), q.fOp)}
+    <div class="vt-h">실제 실적 <small>${md(DATES[b])}</small></div>${tr('매출', dr.aR, relp(q.rev, q.prevRev), q.rev)}${tr('영업이익', dr.aO, relp(q.op, q.prevOp), q.op)}`;
+  sc_.addEventListener('pointermove', e => {
+    if (dragX != null) { tip.style.display = 'none'; return; }
+    const sv = sc_.querySelector('svg').getBoundingClientRect(), px = e.clientX - sv.left, py = e.clientY - sv.top;
+    if (px < x(a) || px > x(b) || py < T || py > H - B) { tip.style.display = 'none'; return; }
+    tip.style.display = 'block';
+    const wr = wrap.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    let lx = e.clientX - wr.left + 14; if (lx + tw > wr.width) lx = e.clientX - wr.left - tw - 14;
+    tip.style.left = Math.max(0, lx) + 'px'; tip.style.top = Math.max(0, Math.min(e.clientY - wr.top - th / 2, wr.height - th)) + 'px';
+  });
+  sc_.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
   const pchg = s.prices ? (s.prices[b] / s.prices[a] - 1) * 100 : null;
-  const line = (name, pu, au) => { const hit = pu === au; return `<li class="${hit ? 'ok' : 'ng'}"><span class="mk3">${hit ? '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.3 L4.9 9 L9.8 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3 L9 9 M9 3 L3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'}<span class="sr">${hit ? '적중' : '빗나감'}</span></span><b class="vf-name">${name}</b><span class="vf-kv">예측 <b class="${pu ? 'up' : 'down'}">${word(pu)}</b></span><span class="vf-arrow">→</span><span class="vf-kv">실제 <b class="${au ? 'up' : 'down'}">${word(au)}</b></span></li>`; };
   const row = (name, f, act) => `<tr><th scope="row">${name}</th><td>${eok(f)}</td><td>${eok(act)}</td><td>${(Math.abs(f / act - 1) * 100).toFixed(1)}%</td></tr>`;
   document.getElementById('verifyResult').innerHTML = `
-    <ul class="vf-lines">${line('매출', dr.pR, dr.aR)}${line('영업이익', dr.pO, dr.aO)}</ul>
     <details class="vf-more"><summary>숫자 자세히 보기 <span class="chev" aria-hidden="true">▾</span></summary>
       <div class="tbl-wrap"><table class="vf-tbl"><thead><tr><th></th><th scope="col">예측</th><th scope="col">실제</th><th scope="col">오차</th></tr></thead>
       <tbody>${row('매출', q.fRev, q.rev)}${row('영업이익', q.fOp, q.op)}</tbody></table></div>
