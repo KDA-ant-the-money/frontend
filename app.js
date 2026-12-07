@@ -212,7 +212,6 @@ window.addEventListener('hashchange', () => { state.pop = false; render(); windo
 const DNAV = [
   ['sec-sum', '요약', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>'],
   ['sec-verify', '노스트라 적중률', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M5.3 8.2 L7.2 10 L10.8 6"/></svg>'],
-  ['sec-price', '주가와 예측 구간', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12 L6 7 L9 9.5 L14 3.5"/><path d="M2 14 H14"/></svg>'],
   ['sec-quarter', '분기별 실적 예측', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14 V8 M8 14 V3 M13 14 V6"/></svg>'],
   ['sec-alt', '대체데이터', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 L14 5 L8 8 L2 5 Z"/><path d="M2 8.5 L8 11.5 L14 8.5"/></svg>'],
   ['sec-sim', '비슷한 종목', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.8" cy="8" r="3.8"/><circle cx="10.2" cy="8" r="3.8"/></svg>'],
@@ -475,11 +474,11 @@ function Detail(s){
           <div class="sum2-f"><span>${s.next.label} 예상 매출 <b>${eok(s.next.fRev)}원</b></span><span>예상 영업이익 <b>${eok(s.next.fOp)}원</b></span></div>
         </div>
         <div class="sum2-c">
-          <div class="sum2-k"><b>적중률<span class="help" tabindex="0" aria-label="적중률 설명">?<span class="tipbox tip-r" role="tooltip"><b>적중률이란?</b>지난 <em>전체 분기</em> 동안 노스트라가 실적이 늘지 줄지 <em>방향을 맞힌 비율</em>이에요. 작년 같은 분기와 비교해요.<br>막대가 길수록 잘 맞혔어요.</span></span></b></div>
+          <div class="sum2-k"><b>적중률<span class="help" tabindex="0" aria-label="적중률 설명">?<span class="tipbox tip-r" role="tooltip">작년 같은 분기보다 실적이 늘지·줄지 <em>방향을 맞힌 비율</em>이에요. 전체 분기 기준, 매출·영업이익 각각 채점</span></span></b></div>
           ${[['매출', s.hitRev], ['영업이익', s.hitOp]].map(([k, v]) => `<div class="m2"><span>${k}</span><span class="ebar hit" aria-hidden="true"><i style="width:${v == null ? 0 : Math.min(100, v).toFixed(1)}%"></i></span><b>${v == null ? '-' : Math.round(v) + '%'}</b></div>`).join('')}
         </div>
         <div class="sum2-c">
-          <div class="sum2-k"><b>오차율<span class="help" tabindex="0" aria-label="오차율 설명">?<span class="tipbox tip-r" role="tooltip"><b>오차율이란?</b>노스트라 <em>예측 금액</em>과 <em>실제 실적</em>이 몇 % 차이 났는지예요.<br>막대가 짧을수록 정확하고, 5% 이하면 연두색으로 표시해요. 막대 끝은 50%예요.</span></span></b></div>
+          <div class="sum2-k"><b>오차율<span class="help" tabindex="0" aria-label="오차율 설명">?<span class="tipbox tip-r" role="tooltip"><em>예측 금액과 실제 실적</em>이 몇 % 차이 났는지예요. 매출·영업이익 평균, 막대가 짧을수록 정확 (끝 = 50%)</span></span></b></div>
           ${[['매출', s.errRev], ['영업이익', s.errOp]].map(([k, v]) => `<div class="m2"><span>${k}</span><span class="ebar" aria-hidden="true"><i class="${v != null && v <= 5 ? 'good' : ''}" style="width:${v == null ? 0 : Math.min(100, v / 50 * 100).toFixed(1)}%"></i></span><b>${v == null ? '-' : v.toFixed(1) + '%'}</b></div>`).join('')}
         </div>
       </div>
@@ -507,6 +506,8 @@ function Detail(s){
         <div class="vf2-steps" id="vf2Steps"></div>
       </section>
 
+      <!-- 삭제된 박스들: 렌더 코드가 id를 참조하므로 숨김 처리 -->
+      <div class="gone" style="display:none" aria-hidden="true">
       <section class="panel" id="sec-pv" aria-labelledby="pv-title">
         <div class="panel-head">
           <div><h2 id="pv-title">노스트라 예측 돌아보기</h2><p>예측을 먼저 보고, 그 뒤 주가 흐름과 실제 결과를 확인해요</p></div>
@@ -541,6 +542,7 @@ function Detail(s){
         <div class="chart" id="priceChart"><div class="tip"></div></div>
         </div>
       </section>
+      </div>
 
       <section class="panel" id="sec-quarter">
         <div class="panel-head">
@@ -554,6 +556,7 @@ function Detail(s){
         <div id="qChart"></div>
       </section>
 
+      <div class="gone" style="display:none" aria-hidden="true">
       <section class="panel" id="sec-quarter2">
         <div class="panel-head">
           <div><h2>분기별 실적 예측 <span class="alt-chip">차트로 보기</span></h2></div>
@@ -569,6 +572,7 @@ function Detail(s){
           <div class="chart" id="q2Chart"><div class="tip"></div></div>
         </div>
       </section>
+      </div>
 
       <div class="two">
         <section class="panel" id="sec-alt">
@@ -681,7 +685,7 @@ function drawQuarter(s){
   const allPast = s.qs.filter(q => q.ok), past = allPast.slice(-3), next = s.qs.find(q => !q.reported);
   const cols = next ? [...allPast, next] : allPast;
   const VW = Math.max(300, box.clientWidth), n = cols.length, colW = VW / Math.min(4, n), W = Math.round(colW * n), narrow = colW < 130;
-  const H = narrow ? 250 : 262, T = 46, B = 64, ch = H - T - B, base = T + ch;
+  const H = narrow ? 230 : 242, T = 46, B = 44, ch = H - T - B, base = T + ch;
   const gap = narrow ? 10 : 6, bw = Math.min(46, colW * (narrow ? 0.28 : 0.3));
   const err = (a, f) => Math.abs(a - f) / Math.abs(a) * 100;
   const v = x => narrow && Math.abs(x) < 10000 ? fmt(x) : eok(x);
@@ -717,17 +721,11 @@ function drawQuarter(s){
       o += `<text x="${(xf + bw / 2).toFixed(1)}" y="${base + 15}" class="qbl" text-anchor="middle">예측</text>
         <text x="${(xa + bw / 2).toFixed(1)}" y="${base + 15}" class="qbl" text-anchor="middle">${q.reported || a == null ? '실제' : '잠정'}</text>
         <text x="${cx}" y="${base + 34}" class="ql" text-anchor="middle">${q.label}</text>`;
-      if (q.reported) {
-        const e = err(a, f), good = e <= 5;
-        // 둥근 칩 없이 글자만: 5% 이하는 진한 초록, 아니면 회색
-        o += `<text x="${cx}" y="${base + 54}" class="qchip" text-anchor="middle" fill="${good ? 'var(--marker-ink)' : 'var(--ink-3)'}">오차 ${e.toFixed(1)}%</text>`;
-      }
     });
     // 기준선은 막대 위에 그려서 막대 바닥을 가로지르는 선이 앞에 보이게
     o += `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--ink-3)" stroke-width="1.5"/>`;
     if (only) return o;
-    const avg = past.reduce((t, q) => t + err(A(q), F(q)), 0) / past.length;
-    return `<div class="qrow"><div class="qrow-h"><b>${name}</b><span>지난 3개 분기 평균 오차 <em>${avg.toFixed(1)}%</em></span></div>
+    return `<div class="qrow"><div class="qrow-h"><b>${name}</b></div>
       <div class="vf-scroll q-scroll" tabindex="0" aria-label="좌우로 밀어서 지난 분기 보기"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.name)} ${name}: 분기마다 노스트라 예측과 실제 실적을 나란히 비교, 다음 분기는 예측만">${o}</svg></div></div>`;
   };
   const keep = box.dataset.code === s.code ? box.querySelector('.q-scroll')?.scrollLeft : null;

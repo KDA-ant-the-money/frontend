@@ -708,7 +708,7 @@ body.is-home{overflow:hidden}
 .vf-scroll:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
 
 /* 노스트라 적중률: 주가 범례 + 지수(코스피/코스닥) 배경 켜고 끄기 */
-.vf-opts{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin:-4px 0 8px}
+.vf-opts{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin:-4px 0 22px}
 .vf-lg{display:inline-flex;align-items:center;gap:6px}
 .vf-lg small{color:var(--ink-3);font-size:12px}
 .vf-idx{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;color:var(--ink)}
@@ -854,6 +854,6 @@ body.is-home{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.vf-ring{animation:none;opacity:.35;transform:scale(1.6)}}
 
 /* 도움말 말풍선: 아이콘 기준 오른쪽으로 펼침 (카드 왼쪽 끝에서 잘리지 않게) */
-.tipbox.tip-r{left:-12px;right:auto}
+.tipbox.tip-r{left:-12px;right:auto;width:240px;white-space:normal;padding:10px 12px;line-height:1.5}
 .tipbox.tip-r::before{left:14px;right:auto}
 .sum2-k .help{font-weight:800}
