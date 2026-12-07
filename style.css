@@ -830,7 +830,10 @@ body.is-home{overflow:hidden}
 .vf2-h{display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap}
 .vf2-h b{font-size:13px}
 .vf2-h small{font-size:12px;color:var(--ink-2)}
-.vf2-n{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:11px;font-weight:700;box-sizing:border-box}
+.vf2-n{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;box-sizing:border-box}
+.vf2-tabs{margin-bottom:18px}
+.vf2-sc{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.vf2-ax{position:absolute;left:0;top:0;pointer-events:none}
 .vf2-step.pred .vf2-n{background:var(--marker);color:var(--ink);border:1.5px solid var(--ink)}
 .vf2-step.pre .vf2-n{background:var(--paper);color:var(--ink);border:1.5px solid var(--ink)}
 .vf2-r{display:grid;grid-template-columns:50px 48px 1fr auto 12px;gap:6px;align-items:baseline;font-size:12px;line-height:1.7}

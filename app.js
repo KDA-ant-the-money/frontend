@@ -503,7 +503,8 @@ function Detail(s){
       <!-- 노스트라 적중률 (새 구성): 예측 → 주가 흐름 → 실제 결과 순서. 접고 펼칠 수 있음 -->
       <!-- 적중률 다른 버전: 단계 표시를 차트 아래로, 예측·실제 수치를 바로 보이게 -->
       <section class="panel" id="sec-vf2" aria-labelledby="vf2-title">
-        <div class="panel-head"><div><h2 id="vf2-title">노스트라 예측과 실제 실적</h2><p>위에서 고른 분기를 단계별 수치와 함께 보여줘요</p></div></div>
+        <div class="panel-head"><div><h2 id="vf2-title">노스트라 예측과 실제 실적</h2></div></div>
+        <div class="vf-tabs vf2-tabs" role="group" aria-label="분기 선택 2">${vfTabs(s)}</div>
         <div class="chart" id="vf2Chart"></div>
         <div class="vf2-steps" id="vf2Steps"></div>
       </section>
@@ -903,15 +904,25 @@ function renderVF2(s, q){
   const el = document.getElementById('vf2Chart'), st = document.getElementById('vf2Steps'); if (!el || !st || !q) return;
   const d = vfDir(s, q), PR = s.prices || FLAT, hasP = !!s.prices;
   const a = nearest(q.ours), b = Math.min(nearest(q.actual), DATES.length - 1), c = q.prelim ? nearest(q.prelim) : null;
-  const i0 = Math.max(0, a - 20), i1 = Math.min(DATES.length - 1, b + 20);
+  // 처음 보이는 구간: 예측 20일 전 ~ 실제 발표 20일 후. 전체 기간을 그려 두고 양옆으로 스크롤 (보이는 구간에 맞춰 세로 눈금 다시 잡음)
+  const N = DATES.length, w0 = Math.max(0, a - 20), w1 = Math.min(N - 1, b + 20);
+  const W = Math.max(300, el.clientWidth), R = 8, T = 30, B = 30, H = W < 600 ? 250 : 270;
+  const L = hasP ? Math.max(56, String(fmt(Math.max(...PR))).length * 7.2 + 14) : 8, VW = W - L;
+  const px = (VW - R) / Math.max(1, w1 - w0), FW = Math.ceil(px * (N - 1)) + R + 4;
+  const x = i => 4 + i * px;
+  el.style.position = 'relative';
+  el.innerHTML = `<div class="vf2-sc" style="margin-left:${L}px"><div class="vf2-in" style="width:${FW}px"></div></div><svg class="vf2-ax" width="${L}" height="${H}" aria-hidden="true"></svg>`;
+  const sc = el.querySelector('.vf2-sc'), inner = el.querySelector('.vf2-in'), ax = el.querySelector('.vf2-ax');
+  const IX = state.showIdx && MKTD ? MKTD[idxOf(s)[0]] : null;
+  const marks = [[a, '노스트라 예측', 'var(--marker)'], ...(c != null && c > a && c < b ? [[c, '잠정실적 발표', 'var(--paper)']] : []), [b, '실제 실적 발표', 'var(--ink)']];
+  const paint = () => {
+  const sl = sc.scrollLeft, i0 = Math.max(0, Math.floor((sl - 4) / px)), i1 = Math.min(N - 1, Math.ceil((sl + VW) / px));
   const vs = PR.slice(i0, i1 + 1); let lo = Math.min(...vs), hi = Math.max(...vs); const pd = (hi - lo) * 0.12 || 1; lo -= pd; hi += pd;
   let step = 0;
   if (hasP) { const raw = (hi - lo) / 3, p10 = 10 ** Math.floor(Math.log10(raw)), f = raw / p10; step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p10; lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; }
-  const L = hasP ? Math.max(56, String(fmt(hi)).length * 7.2 + 14) : 8, W = Math.max(300, el.clientWidth), R = 8, T = 30, B = 30, H = W < 600 ? 250 : 270;
-  const x = i => L + (i - i0) / (i1 - i0) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-  const IX = state.showIdx && MKTD ? MKTD[idxOf(s)[0]] : null;
-  let g = '';
-  if (hasP) for (let v = lo; v <= hi + step / 2; v += step) { const yy = y(v).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(v)}</text>`; }
+  const y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  let g = '', ga = '';
+  if (hasP) for (let v = lo; v <= hi + step / 2; v += step) { const yy = y(v).toFixed(1); g += `<line x1="0" x2="${FW}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/>`; ga += `<text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(v)}</text>`; }
   const xa = x(a), xb = x(b);
   g += `<rect x="${xa.toFixed(1)}" y="${T}" width="${(xb - xa).toFixed(1)}" height="${H - T - B}" fill="var(--marker-soft)"/>`;
   g += `<text x="${((xa + xb) / 2).toFixed(1)}" y="${T - 10}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">노스트라 예측 구간 · ${bandDir('매출', d.pR)} · ${bandDir('영업이익', d.pO)}</text>`;
@@ -919,25 +930,30 @@ function renderVF2(s, q){
     const iv = IX.slice(i0, i1 + 1).filter(v => v != null);
     if (iv.length) { let imn = Math.min(...iv), imx = Math.max(...iv); const ip = (imx - imn) * 0.12 || 1; imn -= ip; imx += ip;
       const yI = v => T + (1 - (v - imn) / (imx - imn)) * (H - T - B); let di = '', f0 = null, l0 = null;
-      for (let i = i0; i <= i1; i++) { if (IX[i] == null) continue; di += (f0 == null ? 'M' : 'L') + x(i).toFixed(1) + ' ' + yI(IX[i]).toFixed(1); if (f0 == null) f0 = i; l0 = i; }
+      for (let i = 0; i < N; i++) { if (IX[i] == null) continue; di += (f0 == null ? 'M' : 'L') + x(i).toFixed(1) + ' ' + yI(IX[i]).toFixed(1); if (f0 == null) f0 = i; l0 = i; }
       g += `<path d="${di}L${x(l0).toFixed(1)} ${H - B}L${x(f0).toFixed(1)} ${H - B}Z" fill="var(--idx)" opacity=".06"/><path d="${di}" fill="none" stroke="var(--idx)" stroke-width="1.2" opacity=".4"/>`; }
   }
-  let dd = ''; for (let i = i0; i <= i1; i++) dd += (i === i0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
+  let dd = ''; for (let i = 0; i < N; i++) dd += (i === 0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
   let dIn = ''; for (let i = a; i <= b; i++) dIn += (i === a ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
   g += `<path d="${dd}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/><path d="${dIn}" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>`;
-  const marks = [[a, '노스트라 예측', 'var(--marker)'], ...(c != null && c > a && c < b ? [[c, '잠정실적 발표', 'var(--paper)']] : []), [b, '실제 실적 발표', 'var(--ink)']];
   marks.forEach(([i, , fill], n) => { const xi = x(i), yi = y(PR[i]);
-    g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${(yi + 7).toFixed(1)}" y2="${H - B - 20}" stroke="var(--ink-3)" stroke-dasharray="3 3"/><circle cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="6" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 2}"/><circle cx="${xi.toFixed(1)}" cy="${H - B - 11}" r="9" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 1.5}"/><text x="${xi.toFixed(1)}" y="${H - B - 7}" text-anchor="middle" font-size="11" font-weight="700" fill="${fill === 'var(--ink)' ? 'var(--paper)' : 'var(--ink)'}">${n + 1}</text>`; });
+    g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${(yi + 7).toFixed(1)}" y2="${H - B - 20}" stroke="var(--ink-3)" stroke-dasharray="3 3"/><circle cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="6" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 2}"/><circle cx="${xi.toFixed(1)}" cy="${H - B - 11}" r="9" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 1.5}"/><text x="${xi.toFixed(1)}" y="${H - B - 11}" dy=".36em" text-anchor="middle" font-size="11" font-weight="700" fill="${fill === 'var(--ink)' ? 'var(--paper)' : 'var(--ink)'}">${n + 1}</text>`; });
   // 아래 날짜: 달이 바뀌는 곳마다
   let lastX = -1e9;
-  for (let i = i0 + 1; i <= i1; i++) { if (DATES[i].getMonth() === DATES[i - 1].getMonth()) continue; const xi = x(i); if (xi - lastX < 64 || xi > W - 24) continue; lastX = xi; g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${H - B}" y2="${H - B + 4}" stroke="var(--pencil)"/><text x="${xi.toFixed(1)}" y="${H - B + 18}" class="ax" text-anchor="middle">${ym(DATES[i])}</text>`; }
-  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label} 노스트라 예측과 실제 실적">${g}</svg>`;
+  for (let i = 1; i < N; i++) { if (DATES[i].getMonth() === DATES[i - 1].getMonth()) continue; const xi = x(i); if (xi - lastX < 64 || xi > FW - 24) continue; lastX = xi; g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${H - B}" y2="${H - B + 4}" stroke="var(--pencil)"/><text x="${xi.toFixed(1)}" y="${H - B + 18}" class="ax" text-anchor="middle">${ym(DATES[i])}</text>`; }
+  inner.innerHTML = `<svg width="${FW}" height="${H}" viewBox="0 0 ${FW} ${H}" role="img" aria-label="${q.label} 노스트라 예측과 실제 실적">${g}</svg>`;
+  ax.innerHTML = ga;
+  };
+  const sl0 = Math.max(0, x(w0) - 4);
+  inner.innerHTML = `<svg width="${FW}" height="${H}"></svg>`; sc.scrollLeft = sl0; paint();
+  requestAnimationFrame(() => { if (Math.abs(sc.scrollLeft - sl0) > 2) { sc.scrollLeft = sl0; paint(); } });
+  let raf = 0; sc.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }, { passive: true });
   // 아래 단계 카드: 표시 바로 아래에 두되 겹치면 옆으로 밀어서 맞춤
   const relp = (v, prev) => prev > 0 && v != null ? (v / prev - 1) * 100 : null;
   const row = (name, up, v, amt, hit) => `<div class="vf2-r"><span class="vf2-k">${name}</span><b class="${up ? 'up' : 'down'}">${up ? '▲ 증가' : '▼ 감소'}</b><span class="vf2-p">${v == null ? '' : pct(v)}</span><b class="vf2-a">${eok(amt)}</b>${hit == null ? '' : `<i class="vf2-hit ${hit ? 'ok' : 'ng'}">${hit ? '✓' : '✕'}</i>`}</div>`;
   const body = [
     row('매출', d.pR, relp(q.fRev, q.prevRev), q.fRev) + row('영업이익', d.pO, relp(q.fOp, q.prevOp), q.fOp),
-    ...(marks.length === 3 ? ['<p class="vf2-note">회사가 먼저 공개한 대략의 실적</p>'] : []),
+    ...(marks.length === 3 ? [''] : []),
     row('매출', d.aR, relp(q.rev, q.prevRev), q.rev, d.pR === d.aR) + row('영업이익', d.aO, relp(q.op, q.prevOp), q.op, d.pO === d.aO)
   ];
   // 같은 높이·같은 줄의 카드로 (차트 속 ①②③ 번호와 짝)
@@ -1268,7 +1284,7 @@ document.addEventListener('click', e => {
 // 검증 분기 바꾸기: 버튼과 '직접 선택' 둘 다 여기로
 function setVq(s, i, keep){
   state.vq = i;
-  const tabs = document.querySelector('.vf-tabs'); if (tabs) tabs.innerHTML = vfTabs(s);
+  document.querySelectorAll('.vf-tabs').forEach(t => { t.innerHTML = vfTabs(s); });
   placeGliders(); drawVerify(s, { keep });   // keep: 스크롤해서 바꾼 경우 → 차트 위치는 그대로
 }
 document.addEventListener('change', e => { if (e.target.matches('[data-idx-toggle]')) { state.showIdx = e.target.checked; const s = byCode(parse()[1]); if (s) drawVerify(s, { keep: true }); } });
