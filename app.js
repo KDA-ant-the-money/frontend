@@ -687,16 +687,9 @@ function drawQuarter(s){
   const H = narrow ? 250 : 262, T = 46, B = 64, ch = H - T - B, base = T + ch;
   const gap = narrow ? 10 : 6, bw = Math.min(46, colW * (narrow ? 0.28 : 0.3));
   const err = (a, f) => Math.abs(a - f) / Math.abs(a) * 100;
-  // 분기 오차 칩 (12-07 팀 결정): {v 값, u 단위, rev 매출 대비인지}
-  //  매출: 작년 같은 분기 대비 증가율 오차 |예측 − 실제| ÷ 작년 같은 분기 실제 × 100 (%p, 상단 박스와 같음). 작년 매출이 없거나 0 이하면 없음
-  //  영업이익: 실제 영업이익이 흑자이고 매출의 3% 이상이면 실제 영업이익 대비 %, 아니면(0 근처·적자라 %가 튐) 매출 대비 차이 %p
-  const errOf = (key, q, a, f) => {
-    if (a == null || f == null) return null;
-    if (key === 'rev') return q.prevRev > 0 ? { v: Math.abs(f - a) / q.prevRev * 100, u: '%p' } : null;
-    if (a > 0 && q.rev > 0 && a / q.rev >= 0.03) return { v: Math.abs(f - a) / a * 100, u: '%' };
-    return q.rev ? { v: Math.abs(f - a) / Math.abs(q.rev) * 100, u: '%p', rev: true } : null;
-  };
-  const okErr = e => e.u === '%' ? e.v <= 10 : e.v <= (e.rev ? 1 : 5);   // 진한 초록: 영업이익 10%·매출 대비 1%p, 매출 증가율 5%p 이하
+  // 분기 오차 칩 (12-07 팀 결정 변경): 매출·영업이익 모두 |예측 − 실제| ÷ |실제| × 100 (%). 실제가 0이면 없음
+  const errOf = (key, q, a, f) => (a == null || f == null || !a ? null : { v: Math.abs(f - a) / Math.abs(a) * 100, u: '%' });
+  const okErr = (key, e) => e.v <= (key === 'rev' ? 5 : 10);   // 진한 초록: 매출 5%·영업이익 10% 이하
   const v = x => narrow && Math.abs(x) < 10000 ? fmt(x) : eok(x);
   const nv = narrow ? ' style="font-size:10px"' : '';
   const row = (key, name) => {
@@ -733,18 +726,16 @@ function drawQuarter(s){
         <text x="${(xa + bw / 2).toFixed(1)}" y="${base + 15}" class="qbl" text-anchor="middle">${q.reported || a == null ? '실제' : '잠정'}</text>
         <text x="${cx}" y="${base + 34}" class="ql" text-anchor="middle">${q.label}</text>`;
       const e = q.reported ? errOf(key, q, a, f) : null;
-      if (e) o += `<text x="${cx}" y="${base + 54}" class="qchip" text-anchor="middle" fill="${okErr(e) ? 'var(--marker-ink)' : 'var(--ink-3)'}">오차 ${e.rev ? '매출 대비 ' : ''}${e.v.toFixed(1)}${e.u}</text>`;
+      if (e) o += `<text x="${cx}" y="${base + 54}" class="qchip" text-anchor="middle" fill="${okErr(key, e) ? 'var(--marker-ink)' : 'var(--ink-3)'}">오차 ${e.v.toFixed(1)}${e.u}</text>`;
     });
     // 기준선은 막대 위에 그려서 막대 바닥을 가로지르는 선이 앞에 보이게
     o += `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="var(--ink-3)" stroke-width="1.5"/>`;
-    // 머리글: 칩과 같은 기준의 중앙값. 영업이익은 칩 기준이 분기마다 섞이면 모두 매출 대비(%p)로 계산
-    const es = past.map(q => errOf(key, q, A(q), F(q))).filter(Boolean);
-    const one = es.length && es.every(e => e.u === es[0].u && !!e.rev === !!es[0].rev);
-    const hs = one ? es : past.filter(q => q.rev && A(q) != null && F(q) != null).map(q => ({ v: Math.abs(F(q) - A(q)) / Math.abs(q.rev) * 100, u: '%p', rev: true }));
-    const md = median(hs.map(e => e.v)), hu = hs[0] || {};
-    const what = key === 'rev' ? '증가율 오차 중앙값' : '오차 중앙값';
-    const tip = key === 'rev' ? '작년 같은 분기 대비 예측 증가율과 실제 증가율의 차이(%p)' : hu.rev ? '영업이익이 0에 가깝거나 적자인 분기가 있어, 예측과 실제의 차이를 실제 매출로 나눈 값(%p)으로 봐요' : '예측과 실제 영업이익의 차이를 실제 영업이익으로 나눈 값(%)';
-    return `<div class="qrow"><div class="qrow-h"><b>${name}</b><span>${md == null ? '과거 예측이 없어 오차는 아직 계산하지 않아요' : `지난 ${hs.length}개 분기 ${what} <em>${md.toFixed(1)}${hu.u}</em> <small title="${tip}">${hu.rev ? '매출 대비' : key === 'rev' ? '작년 같은 분기 대비' : '실제 영업이익 대비'}</small>`}</span></div>
+    // 머리글: 칩과 같은 기준(실제 대비 %)의 중앙값
+    const hs = past.map(q => errOf(key, q, A(q), F(q))).filter(Boolean);
+    const md = median(hs.map(e => e.v)), hu = { u: '%' };
+    const what = '오차율 중앙값';
+    const tip = key === 'rev' ? '|예측 매출 − 실제 매출| ÷ |실제 매출| × 100' : '|예측 영업이익 − 실제 영업이익| ÷ |실제 영업이익| × 100 (실제 영업이익이 0에 가까우면 값이 크게 나올 수 있어요)';
+    return `<div class="qrow"><div class="qrow-h"><b>${name}</b><span>${md == null ? '과거 예측이 없어 오차는 아직 계산하지 않아요' : `지난 ${hs.length}개 분기 ${what} <em>${md.toFixed(1)}${hu.u}</em> <small title="${tip}">${key === 'rev' ? '실제 매출 대비' : '실제 영업이익 대비'}</small>`}</span></div>
       <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.name)} ${name}: 분기마다 노스트라 예측과 실제 실적을 나란히 비교, 다음 분기는 예측만">${o}</svg></div>`;
   };
   box.innerHTML = row('rev', '매출') + row('op', '영업이익');
