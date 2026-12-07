@@ -399,11 +399,9 @@ function Stocks(){
   const favs = store.get('fav', []);
   const html = `
   <div class="wrap page">
-    <div class="list-head">
-      <h1>전체 종목</h1>
-    </div>
     <div class="list-grid">
       <aside class="lside">
+        <h1 class="list-title">전체 종목</h1>
         <div class="seg" role="group" aria-label="시장">${['전체', '코스피', '코스닥'].map(m => `<button class="${state.market === m ? 'on' : ''}" data-act="market" data-v="${m}" aria-pressed="${state.market === m}">${m}</button>`).join('')}</div>
         <nav class="sectors" aria-label="업종">
           ${['전체', ...SECTORS].map(sec => `<button class="${state.sector === sec ? 'on' : ''}" data-act="sector" data-v="${sec}" aria-pressed="${state.sector === sec}">${sec}<small>${count(sec)}</small></button>`).join('')}
