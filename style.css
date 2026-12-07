@@ -820,7 +820,7 @@ body.is-home{overflow:hidden}
 @media (max-width:760px){.pv-cards{grid-template-columns:minmax(0,1fr)}.pv-arrow{transform:rotate(90deg);justify-self:center}}
 
 /* 적중률 다른 버전: 차트 아래 단계 카드 */
-.vf2-steps{display:grid;margin-top:16px;padding-top:14px;border-top:1px solid var(--pencil-soft)}
+.vf2-steps{display:grid;margin-top:32px}
 .vf2-steps.n3{grid-template-columns:minmax(0,1fr) minmax(0,.7fr) minmax(0,1fr)}
 .vf2-steps.n2{grid-template-columns:1fr 1fr}
 .vf2-step{padding:0 18px;border-left:1px solid var(--pencil-soft)}
@@ -832,7 +832,8 @@ body.is-home{overflow:hidden}
 .vf2-h small{font-size:13px;color:var(--ink-2)}
 .vf2-n{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;box-sizing:border-box}
 .vf2-tabs{margin-bottom:18px}
-.vf2-sc{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.vf2-sc{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.vf2-sc::-webkit-scrollbar{display:none}
 .vf2-ax{position:absolute;left:0;top:0;pointer-events:none}
 .vf2-step.pred .vf2-n{background:var(--marker);color:var(--ink);border:1.5px solid var(--ink)}
 .vf2-step.pre .vf2-n{background:var(--paper);color:var(--ink);border:1.5px solid var(--ink)}
