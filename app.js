@@ -804,14 +804,26 @@ function drawPrice(s){
    ============================================================ */
 function AltDetail(s, id){
   const a = s.alts.find(x => x.id === id) || s.alts[0];
-  const lastV = a.value, share = a.weight;
   const html = `
   <div class="wrap page">
     <a class="back" href="#stock-${s.code}">${ICON.back}${esc(s.name)}</a>
     <div class="alt-title"><h1>${esc(s.name)} 대체데이터</h1></div>
-    <nav class="alttabs" aria-label="${esc(s.name)} 대체데이터 목록">${[...s.alts].sort((x, y) => (y.hit ?? -1) - (x.hit ?? -1)).map(x => `<button class="${x === a ? 'on' : ''}" data-act="go" data-v="#stock-${s.code}-alt-${x.id}" aria-current="${x === a ? 'page' : 'false'}">${esc(x.name)}<small>${x.hit == null ? '' : `적중 ${x.hit}%`}</small></button>`).join('')}</nav>
-    <div class="alt-grid">
+    <div class="list-grid alt-layout">
+      <!-- 왼쪽: 대체데이터 목록 (전체 종목 화면의 업종 목록처럼 고정) -->
+      <aside class="lside">
+        <nav class="sectors alt-list" aria-label="${esc(s.name)} 대체데이터 목록">${[...s.alts].sort((x, y) => (y.hit ?? -1) - (x.hit ?? -1)).map(x => `<button class="${x === a ? 'on' : ''}" data-act="go" data-v="#stock-${s.code}-alt-${x.id}" aria-current="${x === a ? 'page' : 'false'}">${esc(x.name)}<small>${x.hit == null ? '' : `${x.hit}%`}</small></button>`).join('')}</nav>
+      </aside>
       <section class="panel">
+        <!-- 차트 위: 지금 고른 대체데이터 설명 -->
+        <div class="alt-info">
+          <h2>${esc(a.name)}</h2>
+          <dl class="alt-facts">
+            <div><dt>출처</dt><dd>${esc(a.src)}</dd></div>
+            <div><dt>단위</dt><dd>분기별, 작년 같은 분기 대비</dd></div>
+            <div><dt>적중률</dt><dd>${a.hit == null ? '-' : a.hit + '%'}</dd></div>
+            <div><dt>오차</dt><dd>${a.err == null ? '-' : a.err.toFixed(1) + '%p'}</dd></div>
+          </dl>
+        </div>
         <div class="panel-head">
           <div class="radios" role="group" aria-label="함께 볼 실적 (여러 개 선택 가능)">
             ${[['rev', '매출'], ['op', '영업이익']].map(([k, l]) => `<label><input type="checkbox" name="altShow" value="${k}" ${state.altShow[k] ? 'checked' : ''}>${l}</label>`).join('')}
@@ -825,24 +837,6 @@ function AltDetail(s, id){
         </div>
         <div class="chart" id="altChart"><div class="tip"></div></div>
       </section>
-      <aside class="panel desc">
-        <h2 style="margin-bottom:16px">대체데이터 설명</h2>
-        <dl>
-          <dt>출처</dt><dd>${esc(a.src)}</dd>
-          <dt>단위</dt><dd>분기별, 작년 같은 분기 대비</dd>
-          <dt>적중률</dt><dd>${a.hit == null ? '-' : a.hit + '%'}</dd>
-          <dt>오차</dt><dd>${a.err == null ? '-' : a.err.toFixed(1) + '%p'}</dd>
-        </dl>
-        ${share == null ? '<!--' : ''}<div class="share">
-          <small>${s.next.label} 매출 예측에 반영되는 비중</small>
-          <div class="track" role="img" aria-label="${share}%"><i style="width:calc(${share}% + 3px)"></i></div>
-          <small style="margin:6px 0 0">${share}%</small>
-        </div>${share == null ? '-->' : ''}
-        <div class="ai">
-          <h3><svg class="ai-ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2.5 C10.6 7.6 12.4 9.4 17.5 10 C12.4 10.6 10.6 12.4 10 17.5 C9.4 12.4 7.6 10.6 2.5 10 C7.6 9.4 9.4 7.6 10 2.5 Z" fill="var(--marker)" stroke="var(--marker-ink)" stroke-width="1.4" stroke-linejoin="round"/><path d="M18.5 14 C18.8 16.2 19.8 17.2 22 17.5 C19.8 17.8 18.8 18.8 18.5 21 C18.2 18.8 17.2 17.8 15 17.5 C17.2 17.2 18.2 16.2 18.5 14 Z" fill="var(--marker)" stroke="var(--marker-ink)" stroke-width="1.2" stroke-linejoin="round"/></svg>AI 설명 <small>예시 문구</small></h3>
-          <p>${lastV == null ? `${esc(a.name)}은 아직 최근 값이 없어요.` : `가장 최근 분기 ${esc(a.name)}은 작년 같은 분기보다 ${Math.abs(lastV).toFixed(1)}% ${lastV >= 0 ? '늘었어요' : '줄었어요'}.`} ${a.hit == null ? '비교할 분기가 부족해서 적중률은 아직 계산하지 않았어요.' : `이 데이터만으로 과거 분기의 ${esc(s.name)} 매출이 늘지 줄지를 맞혀 보니 ${a.hit}% 맞혔어요.`}</p>
-        </div>
-      </aside>
     </div>
   </div>`;
   const draw = () => drawAlt(s, a);
