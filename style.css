@@ -203,7 +203,7 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .vd-v{font-size:13px;color:var(--ink-2)}
 .lvl{border:1.5px solid var(--ink);border-radius:var(--r);padding:3px 10px;font-size:14px;font-weight:700}
 /* 종목 요약 (개선안): 주가 | 적중률(8칸 점) | 오차율(막대) 세 칸 */
-.sum2{border:1px solid var(--pencil-soft);border-radius:14px;background:var(--paper);box-shadow:var(--shadow);margin-bottom:24px;overflow:hidden}
+.sum2{border:1px solid var(--pencil-soft);border-radius:14px;background:var(--paper);box-shadow:var(--shadow);margin-bottom:24px;position:relative;z-index:2}
 .sum2-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 24px}
 /* 종목 화면: 상단바~종목명 여백과 종목명~요약 상자 여백을 24px로 같게 */
 .page:has(.dlayout){padding-top:24px}
@@ -852,3 +852,8 @@ body.is-home{overflow:hidden}
 .vf-dot.on .vf-ring{animation:none;opacity:0}
 @keyframes vfPulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.vf-ring{animation:none;opacity:.35;transform:scale(1.6)}}
+
+/* 도움말 말풍선: 아이콘 기준 오른쪽으로 펼침 (카드 왼쪽 끝에서 잘리지 않게) */
+.tipbox.tip-r{left:-12px;right:auto}
+.tipbox.tip-r::before{left:14px;right:auto}
+.sum2-k .help{font-weight:800}

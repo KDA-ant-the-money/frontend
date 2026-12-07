@@ -475,11 +475,11 @@ function Detail(s){
           <div class="sum2-f"><span>${s.next.label} 예상 매출 <b>${eok(s.next.fRev)}원</b></span><span>예상 영업이익 <b>${eok(s.next.fOp)}원</b></span></div>
         </div>
         <div class="sum2-c">
-          <div class="sum2-k"><b>적중률</b><small>전체 분기, 방향을 맞힌 비율</small></div>
+          <div class="sum2-k"><b>적중률<span class="help" tabindex="0" aria-label="적중률 설명">?<span class="tipbox tip-r" role="tooltip"><b>적중률이란?</b>지난 <em>전체 분기</em> 동안 노스트라가 실적이 늘지 줄지 <em>방향을 맞힌 비율</em>이에요. 작년 같은 분기와 비교해요.<br>막대가 길수록 잘 맞혔어요.</span></span></b></div>
           ${[['매출', s.hitRev], ['영업이익', s.hitOp]].map(([k, v]) => `<div class="m2"><span>${k}</span><span class="ebar hit" aria-hidden="true"><i style="width:${v == null ? 0 : Math.min(100, v).toFixed(1)}%"></i></span><b>${v == null ? '-' : Math.round(v) + '%'}</b></div>`).join('')}
         </div>
         <div class="sum2-c">
-          <div class="sum2-k"><b>오차율</b><small>예측과 실제의 차이, 짧을수록 정확</small></div>
+          <div class="sum2-k"><b>오차율<span class="help" tabindex="0" aria-label="오차율 설명">?<span class="tipbox tip-r" role="tooltip"><b>오차율이란?</b>노스트라 <em>예측 금액</em>과 <em>실제 실적</em>이 몇 % 차이 났는지예요.<br>막대가 짧을수록 정확하고, 5% 이하면 연두색으로 표시해요. 막대 끝은 50%예요.</span></span></b></div>
           ${[['매출', s.errRev], ['영업이익', s.errOp]].map(([k, v]) => `<div class="m2"><span>${k}</span><span class="ebar" aria-hidden="true"><i class="${v != null && v <= 5 ? 'good' : ''}" style="width:${v == null ? 0 : Math.min(100, v / 50 * 100).toFixed(1)}%"></i></span><b>${v == null ? '-' : v.toFixed(1) + '%'}</b></div>`).join('')}
         </div>
       </div>
