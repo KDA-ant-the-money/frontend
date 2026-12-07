@@ -666,7 +666,7 @@ function drawQuarter2(s){
 
 function drawQuarter(s){
   const box = document.getElementById('qChart'); if (!box) return;
-  const anim = qAnimKey !== s.code; qAnimKey = s.code;
+  let anim = qAnimKey !== s.code, vis = [0, 0]; qAnimKey = s.code;
   // 분기마다 '노스트라 예측' 막대와 '실제' 막대를 나란히 → 두 막대 높이가 비슷할수록 잘 맞힌 것
   // 다음 분기는 실제 자리가 아직 비어 있음(잠정실적이 있으면 점선으로)
   // 한 화면에 4칸(지난 3개 + 다음 분기)씩 보이고, 왼쪽으로 밀면 더 지난 분기까지 볼 수 있음
@@ -678,14 +678,15 @@ function drawQuarter(s){
   const err = (a, f) => Math.abs(a - f) / Math.abs(a) * 100;
   const v = x => narrow && Math.abs(x) < 10000 ? fmt(x) : eok(x);
   const nv = narrow ? ' style="font-size:10px"' : '';
-  const row = (key, name) => {
+  const row = (key, name, only) => {
     const K = key[0].toUpperCase() + key.slice(1);
     const A = q => q[key], F = q => q['f' + K], P = q => q['p' + K];
-    const mx = Math.max(1, ...cols.flatMap(q => [A(q) || 0, F(q) || 0, P(q) || 0])) * 1.08;
+    // 막대 높이 기준: 지금 화면에 보이는 칸 중 가장 큰 값 (넘기면 다시 맞춤)
+    const mx = Math.max(1, ...cols.slice(vis[0], vis[1] + 1).flatMap(q => [A(q) || 0, F(q) || 0, P(q) || 0])) * 1.08;
     const y = val => base - ch * Math.max(0, val) / mx;
     // 막대: 위쪽 모서리만 둥글게, 바닥(기준선과 닿는 부분)은 직각
     const shape = (x, top) => { const h = base - top, r = Math.min(5, h / 2, bw / 2); return `M${x.toFixed(1)} ${base.toFixed(1)}V${(top + r).toFixed(1)}Q${x.toFixed(1)} ${top.toFixed(1)} ${(x + r).toFixed(1)} ${top.toFixed(1)}H${(x + bw - r).toFixed(1)}Q${(x + bw).toFixed(1)} ${top.toFixed(1)} ${(x + bw).toFixed(1)} ${(top + r).toFixed(1)}V${base.toFixed(1)}Z`; };
-    const bar = (x, val, fill, extra, k, j) => `<path d="${shape(x, y(val))}" fill="${fill}"${extra}${anim ? ` class="grow" style="animation-delay:${Math.max(0, k - n + 4) * 90 + j * 60}ms"` : ''}/>`;
+    const bar = (x, val, fill, extra, k, j) => `<path d="${shape(x, y(val))}" fill="${fill}"${extra}${anim && k >= vis[0] && k <= vis[1] ? ` class="grow" style="animation-delay:${Math.max(0, k - n + 4) * 90 + j * 60}ms"` : ''}/>`;
     let o = '';
     if (next) {
       const x0 = (n - 1) * colW + 4;
@@ -716,17 +717,23 @@ function drawQuarter(s){
     });
     // 기준선은 막대 위에 그려서 막대 바닥을 가로지르는 선이 앞에 보이게
     o += `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--ink-3)" stroke-width="1.5"/>`;
+    if (only) return o;
     const avg = past.reduce((t, q) => t + err(A(q), F(q)), 0) / past.length;
     return `<div class="qrow"><div class="qrow-h"><b>${name}</b><span>지난 3개 분기 평균 오차 <em>${avg.toFixed(1)}%</em></span></div>
       <div class="vf-scroll q-scroll" tabindex="0" aria-label="좌우로 밀어서 지난 분기 보기"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.name)} ${name}: 분기마다 노스트라 예측과 실제 실적을 나란히 비교, 다음 분기는 예측만">${o}</svg></div></div>`;
   };
   const keep = box.dataset.code === s.code ? box.querySelector('.q-scroll')?.scrollLeft : null;
   box.dataset.code = s.code;
+  const visOf = left => [Math.max(0, Math.floor(left / colW + 0.15)), Math.min(n - 1, Math.ceil((left + VW) / colW - 0.15) - 1)];
+  vis = visOf(keep ?? (W - VW));
   box.innerHTML = row('rev', '매출') + row('op', '영업이익');
   // 처음엔 맨 오른쪽(최근 분기)부터. 매출·영업이익 두 줄은 같이 움직임
   const scs = [...box.querySelectorAll('.q-scroll')];
-  let syncing = false;
+  let syncing = false, rT = 0;
+  // 넘기고 멈추면 보이는 칸 기준으로 막대 높이를 다시 그림
+  const rescale = left => { const nv = visOf(left); if (nv[0] === vis[0] && nv[1] === vis[1]) return; vis = nv; anim = false; const svgs = box.querySelectorAll('.q-scroll svg'); svgs[0].innerHTML = row('rev', '', true); svgs[1].innerHTML = row('op', '', true); };
   scs.forEach(sc => {
+    sc.addEventListener('scroll', () => { clearTimeout(rT); rT = setTimeout(() => rescale(sc.scrollLeft), 120); }, { passive: true });
     sc.scrollLeft = keep ?? sc.scrollWidth;
     sc.addEventListener('scroll', () => { if (syncing) return; syncing = true; scs.forEach(o => { if (o !== sc) o.scrollLeft = sc.scrollLeft; }); requestAnimationFrame(() => { syncing = false; }); }, { passive: true });
     let dx = null, dl = 0;
