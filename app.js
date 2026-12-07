@@ -192,7 +192,11 @@ function render(){
   else if (p[0] === 'stock' && byCode(p[1])) view = Detail(byCode(p[1]));
   else view = NotFound();
   const keepY = window.scrollY;
+  // 같은 화면을 다시 그릴 때(정렬 등)는 왼쪽 메뉴 선택을 지금 자리 그대로 두어 초록 표시가 왔다 갔다 하지 않게
+  const keepAt = glRoute === location.hash.replace(/-alt-\d+$/, '-alt') ? spyAt : null;
   document.getElementById('app').innerHTML = view.html;
+  window.scrollTo(0, keepY);
+  if (keepAt) document.querySelectorAll('.dnav > button').forEach(b => { const on = b.dataset.v === keepAt; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'true' : 'false'); });
   current = view;
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', (a.dataset.nav === 'home' && !p.length) || (a.dataset.nav === 'stocks' && (p[0] === 'stocks' || p[0] === 'stock'))));
   moveInd();
