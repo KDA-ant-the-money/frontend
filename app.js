@@ -501,6 +501,9 @@ function Detail(s){
       <!-- 예측 방향 vs 실제 방향: 작년 같은 분기를 가운데 선으로 두고, 예측·실제 막대가 같은 쪽이면 적중 -->
       <section class="panel" id="sec-compare" aria-labelledby="cmp-title"><div id="verifyCompare"></div></section>
 
+      <!-- 분기별 예측 성적표: 한 줄 결론 + 전체 분기를 한눈에 (칸을 누르면 그 분기를 고름) -->
+      <section class="panel" id="sec-score" aria-labelledby="sc-title"><div id="verifyScore"></div></section>
+
       <section class="panel" id="sec-price">
         <div class="panel-head">
           <div><h2>노스트라 적중률</h2><p>노스트라 예측 발표일부터 실제 실적 발표일까지를 예측 방향 색으로 표시해요</p></div>
@@ -770,6 +773,42 @@ function renderCompare(s, q){
     ${metric('매출', q.prevRev, q.fRev, q.rev, d.pR, d.aR)}
     ${metric('영업이익', q.prevOp, q.fOp, q.op, d.pO, d.aO)}`;
 }
+// 분기별 예측 성적표
+function renderScore(s, q){
+  const box = document.getElementById('verifyScore'); if (!box) return;
+  const list = vfAll(s), old = [...list].reverse();          // 왼쪽이 오래된 분기
+  const R = list.map(o => vfDir(s, o));
+  const nR = R.filter(d => d.pR === d.aR).length, nO = R.filter(d => d.pO === d.aO).length, N = list.length;
+  const both = R.filter(d => d.pR === d.aR && d.pO === d.aO).length;
+  const errOf = (f, a) => a ? Math.abs(f / a - 1) * 100 : null;
+  const years = [...new Set(old.map(o => o.y))];
+  const cell = o => {
+    const i = list.indexOf(o), d = vfDir(s, o), r = d.pR === d.aR, p = d.pO === d.aO, er = errOf(o.fRev, o.rev);
+    const mk = ok => `<i class="sc-mk ${ok ? 'ok' : 'ng'}">${ok ? '✓' : '✕'}</i>`;
+    return `<button class="sc-cell${o === q ? ' on' : ''}" data-act="vq" data-v="${i}" aria-pressed="${o === q}" title="${o.y}년 ${o.q}분기 · 매출 ${r ? '적중' : '빗나감'} · 영업이익 ${p ? '적중' : '빗나감'}${er == null ? '' : ` · 매출 오차 ${er.toFixed(1)}%`}"><span class="sc-q">${o.q}Q</span>${mk(r)}${mk(p)}</button>`;
+  };
+  const pctTxt = (n) => `${Math.round(n / N * 100)}%`;
+  box.innerHTML = `
+    <div class="sc-head">
+      <h2 id="sc-title">분기별 예측 성적표</h2>
+      <p>노스트라는 매 분기 실적 발표 전에 <b>매출과 영업이익이 작년 같은 분기보다 늘지, 줄지</b>를 예측해요. 실적이 나온 뒤 그 방향이 맞았으면 <b>적중</b>이에요.</p>
+    </div>
+    <div class="sc-sum">
+      <div class="sc-big"><small>최근 ${N}개 분기</small><b>${both}<span>/${N}</span></b><em>두 가지 모두 맞힌 분기</em></div>
+      <div class="sc-bars">
+        ${[['매출', nR], ['영업이익', nO]].map(([k, n]) => `<div class="sc-br"><span>${k}</span><div class="sc-track"><i style="width:${(n / N * 100).toFixed(1)}%"></i></div><b>${n}/${N}</b><small>${pctTxt(n)}</small></div>`).join('')}
+      </div>
+    </div>
+    <div class="sc-grid-wrap">
+      <div class="sc-grid">
+        <div class="sc-lab"><span></span><span>매출</span><span>영업이익</span></div>
+        ${years.map(y => `<div class="sc-year"><div class="sc-y">${y}</div><div class="sc-cells">${old.filter(o => o.y === y).map(cell).join('')}</div></div>`).join('')}
+      </div>
+    </div>
+    <p class="sc-foot"><i class="sc-mk ok">✓</i> 적중 <i class="sc-mk ng">✕</i> 빗나감 · 칸을 누르면 위 차트와 비교 박스가 그 분기로 바뀌어요.</p>`;
+  const on = box.querySelector('.sc-cell.on'), wrap = box.querySelector('.sc-grid-wrap');
+  if (on && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = on.offsetLeft - wrap.clientWidth / 2;
+}
 let vfLock = 0;   // 분기 버튼으로 이동하는 동안은 스크롤 위치로 분기를 바꾸지 않음
 function drawVerify(s, opt = {}){
   const box = document.getElementById('verifyChart'); if (!box) return;
@@ -778,6 +817,7 @@ function drawVerify(s, opt = {}){
   const PR = s.prices || FLAT;
   const dr = vfDir(s, q);
   renderCompare(s, q);
+  renderScore(s, q);
   const a = nearest(q.ours), b = Math.min(nearest(q.actual), DATES.length - 1), c = q.prelim ? nearest(q.prelim) : null;
   const i0 = Math.max(0, a - 10), i1 = Math.min(DATES.length - 1, b + 10);   // 처음 보이는 범위 (고른 분기)
   // 좌우로 스크롤할 수 있는 전체 범위: 가장 오래된 검증 분기부터 오늘까지
