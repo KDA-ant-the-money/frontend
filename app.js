@@ -180,7 +180,7 @@ const HATCH = id => `<defs><pattern id="${id}" width="8" height="8" patternUnits
 /* ============================================================
    상태 & 라우터 (#home, #stocks, #stock-코드, #stock-코드-alt-번호)
    ============================================================ */
-const state = { market: '전체', sector: '전체', sort: { k: 'rev', d: -1 }, range: '6M', metric: 'rev', altSort: { k: 'hit', d: -1 }, altRange: '3Y', vq: null, priceOpen: false, q2Open: false, altShow: { rev: true, op: false }, max: 100, pop: false };
+const state = { market: '전체', sector: '전체', sort: { k: 'rev', d: -1 }, range: '6M', metric: 'rev', altSort: { k: 'hit', d: -1 }, altRange: '3Y', vq: null, priceOpen: false, q2Open: false, altShow: { rev: true, op: false }, showIdx: true, max: 100, pop: false };
 let current = { draw: null };
 function parse(){ const h = location.hash.replace(/^#/, ''); if (!h || h === 'home') return []; if (h === 'stocks') return ['stocks']; const m = h.match(/^stock-(\d{6})(?:-alt-(\d+))?$/); if (m) return m[2] ? ['stock', m[1], 'alt', m[2]] : ['stock', m[1]]; return ['?']; }
 function render(){
@@ -490,6 +490,10 @@ function Detail(s){
           <div><h2 id="vf-title">노스트라 적중률</h2></div>
         </div>
         <div class="vf-tabs" role="group" aria-label="분기 선택">${vfTabs(s)}</div>
+        <div class="vf-opts">
+          <span class="vf-lg"><i class="sw line" style="background:var(--ink)"></i>${esc(s.name)} 주가 <small>(왼쪽 눈금)</small></span>
+          <label class="vf-idx"><input type="checkbox" data-idx-toggle ${state.showIdx ? 'checked' : ''}><i class="sw idx" aria-hidden="true"></i>${idxOf(s)[1]} 지수 함께 보기</label>
+        </div>
         <div class="chart" id="verifyChart"></div>
         <div class="vf-result" id="verifyResult"></div>
       </section>
@@ -724,6 +728,17 @@ function vfTabs(s){
   const picked = cur >= 3;
   return chips + `<label class="vf-pick${picked ? ' on' : ''}"><span class="sr">분기 직접 선택</span><select data-vq-pick aria-label="분기 직접 선택"><option value="" disabled${picked ? '' : ' selected'}>직접 선택</option>${opts}</select><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></label>`;
 }
+// 코스피·코스닥 지수 (market.json: 네이버 금융 일별 종가) → DATES 날짜에 맞춰 둠. 처음 필요할 때 한 번만 받음
+let MKTD = null, mktP = null;
+function loadMarket(){
+  if (!mktP) mktP = fetch('market.json').then(r => r.ok ? r.json() : null).then(j => {
+    if (!j) return null;
+    const map = sym => { const pts = (j[sym] || []).map(([d, v]) => [new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6)), v]); let k = 0, cur = null; return DATES.map(dt => { while (k < pts.length && pts[k][0] <= dt) { cur = pts[k][1]; k++; } return cur; }); };
+    return (MKTD = { KOSPI: map('KOSPI'), KOSDAQ: map('KOSDAQ') });
+  }).catch(() => null);
+  return mktP;
+}
+const idxOf = s => s.market === '코스닥' ? ['KOSDAQ', '코스닥'] : ['KOSPI', '코스피'];
 let vfLock = 0;   // 분기 버튼으로 이동하는 동안은 스크롤 위치로 분기를 바꾸지 않음
 function drawVerify(s, opt = {}){
   const box = document.getElementById('verifyChart'); if (!box) return;
@@ -736,13 +751,19 @@ function drawVerify(s, opt = {}){
   // 좌우로 스크롤할 수 있는 전체 범위: 가장 오래된 검증 분기부터 오늘까지
   const s0 = Math.max(0, nearest(list[list.length - 1].ours) - 10), s1 = DATES.length - 1;
   const hasP = !!s.prices;
+  // 배경 지수 (체크했을 때만). 아직 안 받았으면 받고 나서 다시 그림
+  if (state.showIdx && !MKTD) loadMarket().then(m => { if (m && document.getElementById('verifyChart')) drawVerify(s, { recenter: true }); });
+  const IX = state.showIdx && MKTD ? MKTD[idxOf(s)[0]] : null;
   // 가격 눈금: 지금 화면에 보이는 구간의 최저·최고로 잡고, 1·2·2.5·5×10ⁿ 단위의 딱 떨어지는 숫자를 같은 간격으로
   const scaleOf = (j0, j1) => {
     const vs = PR.slice(Math.max(s0, j0), Math.min(s1, j1) + 1); let lo = Math.min(...vs), hi = Math.max(...vs); const pd = (hi - lo) * 0.12 || Math.abs(hi) * 0.05 || 1; lo -= pd; hi += pd;
-    if (!hasP) return { mn: lo, mx: hi, step: 0 };
+    // 지수는 따로 축척: 보이는 구간의 최저~최고가 차트 높이에 맞게 (배경으로 흐름만 비교)
+    let imn = 0, imx = 1;
+    if (IX) { const iv = IX.slice(Math.max(s0, j0), Math.min(s1, j1) + 1).filter(v => v != null); if (iv.length) { imn = Math.min(...iv); imx = Math.max(...iv); const ip = (imx - imn) * 0.12 || imx * 0.02 || 1; imn -= ip; imx += ip; } }
+    if (!hasP) return { mn: lo, mx: hi, step: 0, imn, imx };
     const raw = (hi - lo) / 3, p10 = 10 ** Math.floor(Math.log10(raw)), f = raw / p10;
     const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p10;
-    return { mn: Math.floor(lo / step) * step, mx: Math.ceil(hi / step) * step, step };
+    return { mn: Math.floor(lo / step) * step, mx: Math.ceil(hi / step) * step, step, imn, imx };
   };
   let sc = scaleOf(i0, i1);
   const L = hasP ? Math.max(56, String(fmt(Math.max(...PR.slice(s0)) * 1.3)).length * 7.2 + 14) : 0;   // 왼쪽 가격 칸: 전체 기간 최고가 기준으로 고정 (분기를 바꿔도 폭이 같게)
@@ -764,13 +785,20 @@ function drawVerify(s, opt = {}){
   for (let n = 1; n < cx.length; n++) cx[n] = Math.max(cx[n], cx[n - 1] + lw[n - 1] / 2 + gapL + lw[n] / 2);
   for (let n = cx.length - 1; n >= 0; n--) { cx[n] = Math.min(cx[n], W - lw[n] / 2); if (n < cx.length - 1) cx[n] = Math.min(cx[n], cx[n + 1] - lw[n + 1] / 2 - gapL - lw[n] / 2); }
   // 가격 눈금이 바뀌면 다시 그리는 부분 (가로 위치는 그대로)
-  const paint = ({ mn, mx, step }) => {
+  const paint = ({ mn, mx, step, imn, imx }) => {
     const y = v => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
+    const yI = v => T + (1 - (v - imn) / (imx - imn)) * (H - T - B);
     let axis = '', g = '';
     if (hasP) for (let v = mn; v <= mx + step / 2; v += step) { const yy = y(v).toFixed(1); axis += `<text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(v)}</text>`; g += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/>`; }
     // 다른 분기 구간은 옅게 (고른 분기만 색칠)
     list.forEach(o => { if (o === q) return; const oa = nearest(o.ours), ob = Math.min(nearest(o.actual), DATES.length - 1); g += `<rect x="${x(oa).toFixed(1)}" y="${T}" width="${(x(ob) - x(oa)).toFixed(1)}" height="${H - T - B}" fill="var(--ink)" opacity="0.035"/><text x="${((x(oa) + x(ob)) / 2).toFixed(1)}" y="${T + 16}" class="ax" text-anchor="middle">${o.label}</text>`; });
     g += `<rect x="${x(a).toFixed(1)}" y="${T}" width="${(x(b) - x(a)).toFixed(1)}" height="${H - T - B}" fill="${col}" opacity="0.1"/>`;
+    // 배경 지수: 옅은 면 + 얇은 선 (주가보다 뒤에)
+    if (IX) {
+      let di = '', first = null, lastI = null;
+      for (let i = s0; i <= s1; i++) { const v = IX[i]; if (v == null) continue; const yy = clamp(yI(v), T - 20, H - B + 20); di += (first == null ? 'M' : 'L') + x(i).toFixed(1) + ' ' + yy.toFixed(1); if (first == null) first = i; lastI = i; }
+      if (first != null) g += `<path d="${di}L${x(lastI).toFixed(1)} ${H - B}L${x(first).toFixed(1)} ${H - B}Z" fill="var(--idx)" opacity=".13"/><path d="${di}" fill="none" stroke="var(--idx)" stroke-width="1.4" opacity=".75"/>`;
+    }
     let d = ''; for (let i = s0; i <= s1; i++) d += (i === s0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
     let dIn = ''; for (let i = a; i <= b; i++) dIn += (i === a ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
     g += `<path d="${d}" fill="none" stroke="var(--pencil)" stroke-width="1.5"/><path d="${dIn}" pathLength="1"${vAnim ? ' class="drawln"' : ''} fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round"/>`;
@@ -795,7 +823,7 @@ function drawVerify(s, opt = {}){
   const scr = box.querySelector('.vf-scroll'), target = Math.max(0, x((i0 + i1) / 2) - VW / 2);   // 고른 분기를 가운데로
   // 스크롤하면 보이는 구간에 맞춰 가격 눈금을 다시 잡음
   const visScale = () => { const j0 = s0 + Math.floor((scr.scrollLeft - P) / pp), j1 = s0 + Math.ceil((scr.scrollLeft + VW - P) / pp); return scaleOf(j0, j1); };
-  const same = (u, v) => u.mn === v.mn && u.mx === v.mx && u.step === v.step;
+  const same = (u, v) => u.mn === v.mn && u.mx === v.mx && u.step === v.step && Math.abs(u.imn - v.imn) < 1e-6 && Math.abs(u.imx - v.imx) < 1e-6;
   let rT = 0;
   scr.addEventListener('scroll', () => { clearTimeout(rT); rT = setTimeout(() => {
     const n = visScale(); if (!same(n, sc)) { sc = n; paint(sc); }
@@ -806,7 +834,8 @@ function drawVerify(s, opt = {}){
     if (k >= 0 && list[k] !== q) setVq(s, k, true);
   }, 120); }, { passive: true });
   // 고른 분기가 화면에 오도록 스크롤 (같은 종목에서 분기만 바꾸면 부드럽게 이동)
-  if (opt.keep && prevLeft != null) { scr.scrollLeft = prevLeft; sc = visScale(); paint(sc); }
+  if (opt.recenter) { scr.scrollLeft = target; sc = visScale(); paint(sc); vfLock = Date.now() + 400; }
+  else if (opt.keep && prevLeft != null) { scr.scrollLeft = prevLeft; sc = visScale(); paint(sc); }
   else if (sameStock && prevLeft != null) { scr.scrollLeft = prevLeft; sc = visScale(); paint(sc); vfLock = Date.now() + 1200; requestAnimationFrame(() => scr.scrollTo({ left: target, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); }
   else { scr.scrollLeft = target; paint(sc); }
   const sc_ = scr;
@@ -988,6 +1017,7 @@ function setVq(s, i, keep){
   const tabs = document.querySelector('.vf-tabs'); if (tabs) tabs.innerHTML = vfTabs(s);
   placeGliders(); drawVerify(s, { keep });   // keep: 스크롤해서 바꾼 경우 → 차트 위치는 그대로
 }
+document.addEventListener('change', e => { if (e.target.matches('[data-idx-toggle]')) { state.showIdx = e.target.checked; const s = byCode(parse()[1]); if (s) drawVerify(s, { keep: true }); } });
 document.addEventListener('change', e => { if (e.target.matches('[data-vq-pick]')) { const m = location.hash.match(/^#stock-(\w+)/), s = m && byCode(m[1]); if (s) setVq(s, +e.target.value); return; } });
 document.addEventListener('change', e => { if (e.target.name === 'altShow') { state.altShow = { ...state.altShow, [e.target.value]: e.target.checked }; render(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.pop) { state.pop = false; render(); } });
