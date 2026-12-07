@@ -866,4 +866,4 @@ body.is-home{overflow:hidden}
 .tipbox.tip-r{left:-12px;right:auto;width:240px;white-space:normal;padding:10px 12px;line-height:1.5}
 .tipbox.tip-r::before{left:14px;right:auto}
 .sum2-k .help{font-weight:800}
-.tipbox.tip-alt{width:250px;padding:10px 12px;line-height:1.5}
+.tipbox.tip-alt{width:auto;white-space:nowrap;padding:10px 14px;line-height:1.5;text-align:center}
