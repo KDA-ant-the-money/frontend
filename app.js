@@ -416,7 +416,6 @@ function Stocks(){
           <thead><tr>
             <th scope="col">종목</th>
             <th scope="col">${sortBtn(state.sort, 'price', '주가')}</th>
-            <th scope="col">추이</th>
             <th class="gapc" aria-hidden="true"></th>
             <th scope="col"><i class="sw fill th-mark" aria-hidden="true"></i>${sortBtn(state.sort, 'rev', '예상 매출')}</th>
             <th scope="col"><i class="sw fill th-mark" aria-hidden="true"></i>${sortBtn(state.sort, 'op', '예상 영업이익')}</th>
@@ -427,7 +426,6 @@ function Stocks(){
             <tr data-act="go" data-v="#stock-${s.code}">
               <td><a class="co" href="#stock-${s.code}">${logo(s)}<span><b>${esc(s.name)}</b></span></a></td>
               <td data-p="${s.code}">${priceCell(s)}</td>
-              <td data-sp="${s.code}">${sparkCell(s)}</td>
               <td class="gapc" aria-hidden="true"></td>
               <td><b class="fv">${eok(s.next.fRev)}</b><span class="sub ${dirCls(s.nextRevQoq)}">${pct(s.nextRevQoq)}</span></td>
               <td><b class="fv">${eok(s.next.fOp)}</b><span class="sub ${s.nextOpTxt ? (s.nextOpTxt === '흑자 전환' ? 'up' : 'down') : dirCls(s.nextOpQoq)}">${s.nextOpTxt || pct(s.nextOpQoq)}</span></td>
@@ -439,7 +437,7 @@ function Stocks(){
       </div>
     </div>
   </div>`;
-  return { html, title: '전체 종목', after: () => { refreshQuotes(); refreshSparks(); } };
+  return { html, title: '전체 종목', after: () => { refreshQuotes(); } };
 }
 
 /* ============================================================
