@@ -807,10 +807,10 @@ function AltDetail(s, id){
   const html = `
   <div class="wrap page">
     <a class="back" href="#stock-${s.code}">${ICON.back}${esc(s.name)}</a>
-    <div class="alt-title"><h1>${esc(s.name)} 대체데이터</h1></div>
     <div class="list-grid alt-layout">
-      <!-- 왼쪽: 대체데이터 목록 (전체 종목 화면의 업종 목록처럼 고정) -->
+      <!-- 왼쪽: 제목 + 대체데이터 목록 (전체 종목 화면처럼 고정), 오른쪽 차트 박스는 제목 높이에서 시작 -->
       <aside class="lside">
+        <h1 class="list-title">${esc(s.name)} 대체데이터</h1>
         <nav class="sectors alt-list" aria-label="${esc(s.name)} 대체데이터 목록">${[...s.alts].sort((x, y) => (y.hit ?? -1) - (x.hit ?? -1)).map(x => `<button class="${x === a ? 'on' : ''}" data-act="go" data-v="#stock-${s.code}-alt-${x.id}" aria-current="${x === a ? 'page' : 'false'}" title="${esc(x.name)}"><span class="altnm">${esc(x.name)}</span><small>${x.hit == null ? '' : `${x.hit}%`}</small></button>`).join('')}</nav>
       </aside>
       <section class="panel">
