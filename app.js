@@ -66,7 +66,7 @@ document.addEventListener("keydown",function(e){
 
 /* ===== 실제 데이터 ===== */
 /* 백엔드 주소. 배포하면 ''에 Render 주소를 넣음. 비어 있으면 주가 없이 나옴 */
-const API=location.hostname=='localhost'?'http://localhost:3000':'';
+const API=location.hostname=='localhost'?'http://localhost:3000':'https://backend-uz3o.onrender.com';
 /* 자료: 백엔드 /api/screen(수퍼베이스 최신 자료, 업종 묶음·새 회사·고친 실적 반영)을 먼저 읽고, 안 되면 data.json */
 const D=await (API?fetch(API+'/api/screen').then(r=>{if(!r.ok)throw 0;return r.json()}):Promise.reject()).catch(()=>fetch('data.json').then(r=>r.json()));
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),A='var(--blue)',B='var(--text)';
