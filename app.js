@@ -213,7 +213,7 @@ const DNAV = [
   ['sec-sum', '요약', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>'],
   ['sec-verify', '노스트라 적중률', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M5.3 8.2 L7.2 10 L10.8 6"/></svg>'],
   ['sec-price', '주가와 예측 구간', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12 L6 7 L9 9.5 L14 3.5"/><path d="M2 14 H14"/></svg>'],
-  ['sec-quarter', '분기별 예측 오차율', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14 V8 M8 14 V3 M13 14 V6"/></svg>'],
+  ['sec-quarter', '분기별 실적 예측', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14 V8 M8 14 V3 M13 14 V6"/></svg>'],
   ['sec-alt', '대체데이터', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 L14 5 L8 8 L2 5 Z"/><path d="M2 8.5 L8 11.5 L14 8.5"/></svg>'],
   ['sec-sim', '비슷한 종목', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.8" cy="8" r="3.8"/><circle cx="10.2" cy="8" r="3.8"/></svg>'],
 ];
@@ -543,7 +543,7 @@ function Detail(s){
 
       <section class="panel" id="sec-quarter">
         <div class="panel-head">
-          <div><h2>분기 실적별 예측 오차율</h2></div>
+          <div><h2>분기별 실적 예측</h2></div>
         </div>
         <div class="legend">
           <span><i class="sw" style="background:var(--marker)"></i>노스트라 예측</span>
@@ -555,7 +555,7 @@ function Detail(s){
 
       <section class="panel" id="sec-quarter2">
         <div class="panel-head">
-          <div><h2>분기 실적별 예측 오차율 <span class="alt-chip">차트로 보기</span></h2></div>
+          <div><h2>분기별 실적 예측 <span class="alt-chip">차트로 보기</span></h2></div>
           <button class="fold" data-act="fold2" aria-expanded="${state.q2Open}" aria-controls="q2Body"><span class="fl">${state.q2Open ? '접기' : '펼치기'}</span> <span class="chev" aria-hidden="true">▾</span></button>
         </div>
         <div id="q2Body" ${state.q2Open ? '' : 'hidden'}>
@@ -905,7 +905,7 @@ function renderVF2(s, q){
   const vs = PR.slice(i0, i1 + 1); let lo = Math.min(...vs), hi = Math.max(...vs); const pd = (hi - lo) * 0.12 || 1; lo -= pd; hi += pd;
   let step = 0;
   if (hasP) { const raw = (hi - lo) / 3, p10 = 10 ** Math.floor(Math.log10(raw)), f = raw / p10; step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p10; lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; }
-  const L = hasP ? Math.max(56, String(fmt(hi)).length * 7.2 + 14) : 8, W = Math.max(300, el.clientWidth), R = 8, T = 30, B = 26, H = W < 600 ? 240 : 260;
+  const L = hasP ? Math.max(56, String(fmt(hi)).length * 7.2 + 14) : 8, W = Math.max(300, el.clientWidth), R = 8, T = 30, B = 30, H = W < 600 ? 250 : 270;
   const x = i => L + (i - i0) / (i1 - i0) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   const IX = state.showIdx && MKTD ? MKTD[idxOf(s)[0]] : null;
   let g = '';
@@ -926,6 +926,9 @@ function renderVF2(s, q){
   const marks = [[a, '노스트라 예측', 'var(--marker)'], ...(c != null && c > a && c < b ? [[c, '잠정실적 발표', 'var(--paper)']] : []), [b, '실제 실적 발표', 'var(--ink)']];
   marks.forEach(([i, , fill], n) => { const xi = x(i), yi = y(PR[i]);
     g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${(yi + 7).toFixed(1)}" y2="${H}" stroke="var(--ink-3)" stroke-dasharray="3 3"/><circle cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="6" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 2}"/>`; });
+  // 아래 날짜: 달이 바뀌는 곳마다
+  let lastX = -1e9;
+  for (let i = i0 + 1; i <= i1; i++) { if (DATES[i].getMonth() === DATES[i - 1].getMonth()) continue; const xi = x(i); if (xi - lastX < 64 || xi > W - 24) continue; lastX = xi; g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${H - B}" y2="${H - B + 4}" stroke="var(--pencil)"/><text x="${xi.toFixed(1)}" y="${H - B + 18}" class="ax" text-anchor="middle">${ym(DATES[i])}</text>`; }
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label} 노스트라 예측과 실제 실적">${g}</svg>`;
   // 아래 단계 카드: 표시 바로 아래에 두되 겹치면 옆으로 밀어서 맞춤
   const relp = (v, prev) => prev > 0 && v != null ? (v / prev - 1) * 100 : null;
