@@ -756,14 +756,14 @@ function vfRate(s){
 }
 function vfTabs(s){
   const list = vfAll(s); const cur = Math.min(state.vq ?? 0, list.length - 1);
+  if (!list.length) return '';
   const hitN = q => { const d = vfDir(s, q); return (d.pR === d.aR) + (d.pO === d.aO); };
-  // 최근 3개 분기는 버튼으로, 나머지는 '직접 선택'에서 연도별로 고름
-  const chips = list.slice(0, 3).map((q, i) => { const n = hitN(q); return `<button class="vf-tab${i === cur ? ' on' : ''}" data-act="vq" data-v="${i}" aria-pressed="${i === cur}">${q.label}<span class="${n === 2 ? 'ok' : 'ng'}">${n}/2 적중</span></button>`; }).join('');
-  if (list.length <= 3) return chips;
-  const years = [...new Set(list.map(q => q.y))];
-  const opts = years.map(y => `<optgroup label="${y}년">${list.map((q, i) => q.y === y ? `<option value="${i}"${i === cur && cur >= 3 ? ' selected' : ''}>${y}년 ${q.q}분기 · ${hitN(q)}/2 적중</option>` : '').join('')}</optgroup>`).join('');
-  const picked = cur >= 3;
-  return chips + `<label class="vf-pick${picked ? ' on' : ''}"><span class="sr">분기 직접 선택</span><select data-vq-pick aria-label="분기 직접 선택"><option value="" disabled${picked ? '' : ' selected'}>직접 선택</option>${opts}</select><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></label>`;
+  // 맨 왼쪽 연도 선택 (기본: 지금 고른 분기의 연도 = 처음엔 올해) → 옆에 그 연도의 1~4분기 버튼
+  const y = list[cur].y, years = [...new Set(list.map(q => q.y))];
+  const pick = `<label class="vf-pick on"><span class="sr">연도 선택</span><select data-vy-pick aria-label="연도 선택">${years.map(v => `<option value="${v}"${v === y ? ' selected' : ''}>${v}년</option>`).join('')}</select><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></label>`;
+  const chips = list.map((q, i) => [q, i]).filter(([q]) => q.y === y).sort((m, n) => m[0].q - n[0].q)
+    .map(([q, i]) => { const n = hitN(q); return `<button class="vf-tab${i === cur ? ' on' : ''}" data-act="vq" data-v="${i}" aria-pressed="${i === cur}">${q.label}<span class="${n === 2 ? 'ok' : 'ng'}">${n}/2 적중</span></button>`; }).join('');
+  return pick + chips;
 }
 // 코스피·코스닥 지수 (market.json: 네이버 금융 일별 종가) → DATES 날짜에 맞춰 둠. 처음 필요할 때 한 번만 받음
 let MKTD = null, mktP = null;
@@ -1174,6 +1174,7 @@ function setVq(s, i, keep){
   placeGliders(); drawVerify(s, { keep });   // keep: 스크롤해서 바꾼 경우 → 차트 위치는 그대로
 }
 document.addEventListener('change', e => { if (e.target.matches('[data-idx-toggle]')) { state.showIdx = e.target.checked; const s = byCode(parse()[1]); if (s) drawVerify(s, { keep: true }); } });
+document.addEventListener('change', e => { if (e.target.matches('[data-vy-pick]')) { const m = location.hash.match(/^#stock-(\w+)/), s = m && byCode(m[1]); if (s) { const i = vfAll(s).findIndex(q => q.y === +e.target.value); if (i >= 0) setVq(s, i); } return; } });
 document.addEventListener('change', e => { if (e.target.matches('[data-vq-pick]')) { const m = location.hash.match(/^#stock-(\w+)/), s = m && byCode(m[1]); if (s) setVq(s, +e.target.value); return; } });
 document.addEventListener('change', e => { if (e.target.name === 'altShow') { state.altShow = { ...state.altShow, [e.target.value]: e.target.checked }; render(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.pop) { state.pop = false; render(); } });
