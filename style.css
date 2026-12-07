@@ -653,3 +653,6 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .more-rows small{color:var(--ink-3);font-weight:500;margin-left:4px}
 .note{color:var(--ink-3);font-size:14px;padding:12px 0}
 @media (max-width:960px){.lside .sectors{max-height:none}}
+
+/* 대체데이터 표: 이력이 짧은 지표의 성적은 흐리게 (마우스를 올리면 '이력 적음') */
+.tbl td.short{color:var(--ink-3);cursor:help}
