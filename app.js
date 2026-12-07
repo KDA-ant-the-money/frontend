@@ -21,7 +21,8 @@ const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
 /* 주소 끝에 ?api=render 를 붙이면 내 PC에서도 Render 백엔드 주가로 볼 수 있음 */
 const RENDER = 'https://backend-uz3o.onrender.com';
 const API = new URLSearchParams(location.search).get('api') === 'render' ? RENDER : (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:3000' : RENDER;
-const D = await (await fetch('data.json')).json();
+/* 자료: 백엔드 /api/screen(수퍼베이스 최신 자료, 업종 묶음·새 회사·고친 실적 반영)을 먼저 읽고, 안 되면 data.json */
+const D = await fetch(API + '/api/screen').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => fetch('data.json').then(r => r.json()));
 
 const DATES = (() => { const a = []; let d = new Date(TODAY); while (a.length < 1000) { const w = d.getDay(); if (w !== 0 && w !== 6) a.unshift(new Date(d)); d = addDays(d, -1); } return a; })();
 function nearest(date){ if (!date) return -1; if (date < DATES[0]) return -1; if (date > DATES[DATES.length - 1]) return Infinity; let lo = 0, hi = DATES.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (DATES[m] < date) lo = m + 1; else hi = m; } return lo; }
