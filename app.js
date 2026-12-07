@@ -797,7 +797,7 @@ function drawVerify(s, opt = {}){
     if (IX) {
       let di = '', first = null, lastI = null;
       for (let i = s0; i <= s1; i++) { const v = IX[i]; if (v == null) continue; const yy = clamp(yI(v), T - 20, H - B + 20); di += (first == null ? 'M' : 'L') + x(i).toFixed(1) + ' ' + yy.toFixed(1); if (first == null) first = i; lastI = i; }
-      if (first != null) g += `<path d="${di}L${x(lastI).toFixed(1)} ${H - B}L${x(first).toFixed(1)} ${H - B}Z" fill="var(--idx)" opacity=".13"/><path d="${di}" fill="none" stroke="var(--idx)" stroke-width="1.4" opacity=".75"/>`;
+      if (first != null) g += `<path d="${di}L${x(lastI).toFixed(1)} ${H - B}L${x(first).toFixed(1)} ${H - B}Z" fill="var(--idx)" opacity=".06"/><path d="${di}" fill="none" stroke="var(--idx)" stroke-width="1.2" opacity=".4"/>`;
     }
     let d = ''; for (let i = s0; i <= s1; i++) d += (i === s0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
     let dIn = ''; for (let i = a; i <= b; i++) dIn += (i === a ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);

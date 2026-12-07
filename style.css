@@ -702,4 +702,4 @@ body.is-home{overflow:hidden}
 .vf-lg small{color:var(--ink-3);font-size:12px}
 .vf-idx{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;color:var(--ink)}
 .vf-idx input{width:16px;height:16px;accent-color:var(--ink);margin:0}
-.sw.idx{display:inline-block;width:14px;height:10px;border-radius:2px;background:color-mix(in srgb, var(--idx) 22%, transparent);border-top:2px solid var(--idx)}
+.sw.idx{display:inline-block;width:14px;height:10px;border-radius:2px;background:color-mix(in srgb, var(--idx) 10%, transparent);border-top:2px solid color-mix(in srgb, var(--idx) 45%, transparent)}
