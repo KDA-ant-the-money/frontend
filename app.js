@@ -724,11 +724,15 @@ function drawVerify(s){
   const dr = vfDir(s, q);
   const a = nearest(q.ours), b = Math.min(nearest(q.actual), DATES.length - 1), c = q.prelim ? nearest(q.prelim) : null;
   const i0 = Math.max(0, a - 10), i1 = Math.min(DATES.length - 1, b + 10);
-  const W = Math.max(300, box.clientWidth), H = W < 600 ? 280 : 300, L = 8, R = 8, T = 78, B = 30;
   const vals = PR.slice(i0, i1 + 1); let mn = Math.min(...vals), mx = Math.max(...vals); const pd = (mx - mn) * 0.12 || 1; mn -= pd; mx += pd;
+  // 왼쪽에 가격, 아래에 날짜 (주가를 받았을 때만 가격 표시). 왼쪽 여백은 가장 긴 가격 글자 폭만큼
+  const hasP = !!s.prices, L = hasP ? Math.max(48, fmt(mx).length * 7.2 + 14) : 8;
+  const W = Math.max(300, box.clientWidth), H = W < 600 ? 280 : 300, R = 8, T = 78, B = 30;
   const x = i => L + (i - i0) / (i1 - i0) * (W - L - R), y = v => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
   const col = dr.pR ? 'var(--up)' : 'var(--down)';  // 구간 색은 매출 예측 방향 기준
-  let g = `<rect x="${x(a).toFixed(1)}" y="${T}" width="${(x(b) - x(a)).toFixed(1)}" height="${H - T - B}" fill="${col}" opacity="0.1"/>`;
+  let g = '';
+  if (hasP) for (let k = 0; k <= 3; k++) { const v = mn + (mx - mn) * k / 3, yy = y(v).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(v)}</text>`; }
+  g += `<rect x="${x(a).toFixed(1)}" y="${T}" width="${(x(b) - x(a)).toFixed(1)}" height="${H - T - B}" fill="${col}" opacity="0.1"/>`;
   let d = ''; for (let i = i0; i <= i1; i++) d += (i === i0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
   let dIn = ''; for (let i = a; i <= b; i++) dIn += (i === a ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
   const vKey = s.code + q.label, vAnim = vAnimKey !== vKey; vAnimKey = vKey;
@@ -751,7 +755,8 @@ function drawVerify(s){
       <text x="${tx.toFixed(1)}" y="55" text-anchor="${anchor}" font-size="12" fill="var(--ink-2)">${md(DATES[i])}</text>
       ${t2 ? `<text x="${xi.toFixed(1)}" y="72" text-anchor="${anchor}" font-size="12" fill="var(--ink-2)">${t2}</text>` : ''}`;
   });
-  g += `<text x="${L}" y="${H - 8}" class="ax">${ym(DATES[i0])}</text><text x="${W - R}" y="${H - 8}" class="ax" text-anchor="end">${ym(DATES[i1])}</text>`;
+  const ticks = W < 600 ? 3 : 5;
+  for (let k = 0; k <= ticks; k++) { const i = Math.round(i0 + (i1 - i0) * k / ticks), dt = DATES[i]; g += `<text x="${x(i).toFixed(1)}" y="${H - 8}" class="ax" text-anchor="${k === 0 ? 'start' : k === ticks ? 'end' : 'middle'}">${String(dt.getFullYear()).slice(2)}.${dt.getMonth() + 1}.${dt.getDate()}</text>`; }
   box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label}: ${md(DATES[a])} 노스트라 예측, ${md(DATES[b])} 실제 실적 발표">${g}</svg>`;
   const pchg = s.prices ? (s.prices[b] / s.prices[a] - 1) * 100 : null;
   const line = (name, pu, au) => { const hit = pu === au; return `<li class="${hit ? 'ok' : 'ng'}"><span class="mk3">${hit ? '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.3 L4.9 9 L9.8 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3 L9 9 M9 3 L3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'}<span class="sr">${hit ? '적중' : '빗나감'}</span></span><b class="vf-name">${name}</b><span class="vf-kv">예측 <b class="${pu ? 'up' : 'down'}">${word(pu)}</b></span><span class="vf-arrow">→</span><span class="vf-kv">실제 <b class="${au ? 'up' : 'down'}">${word(au)}</b></span></li>`; };
