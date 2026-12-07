@@ -449,7 +449,7 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 /* 넓은 화면: '< 전체 종목'을 메뉴 위로 올려서 오른쪽 요약 박스 윗선과 같은 높이에서 시작 */
 .dside .back{margin:4px 0 14px 14px}
 .back.m-only{display:none}
-.dnav button{position:relative;z-index:1;display:flex;align-items:center;gap:10px;border:0;background:transparent;border-radius:12px;padding:11px 14px;font:inherit;font-size:15px;font-weight:600;color:var(--ink-2);text-align:left;white-space:nowrap;transition:color .25s,transform .35s cubic-bezier(.25,.8,.25,1)}
+.dnav button{position:relative;z-index:1;display:flex;align-items:center;gap:10px;border:0;background:transparent;border-radius:12px;padding:11px 14px;font:inherit;font-size:15px;font-weight:600;color:var(--ink-2);text-align:left;white-space:normal;line-height:1.35;word-break:keep-all;transition:color .25s,transform .35s cubic-bezier(.25,.8,.25,1)}
 .dnav button svg{flex:none;opacity:.75}
 .dnav button:hover{color:var(--ink)}
 .dnav button:active{transform:scale(.97);transition-duration:.08s}
@@ -466,7 +466,7 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
   .dside{top:calc(env(safe-area-inset-top, 0px) + 78px);z-index:20;margin:0 -24px 16px;padding:8px 24px;background:color-mix(in srgb, var(--paper-2) 92%, transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--pencil-soft)}
   .dnav{display:flex;overflow-x:auto;scrollbar-width:none;gap:4px}
   .dnav::-webkit-scrollbar{display:none}
-  .dnav button{flex:none;padding:8px 14px;font-size:14px;border-radius:999px}
+  .dnav button{flex:none;padding:8px 14px;font-size:14px;border-radius:999px;white-space:nowrap}
   .dnav > .glider{border-radius:999px}
 }
 @media (max-width:600px){.dside{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}}
