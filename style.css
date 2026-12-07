@@ -837,7 +837,7 @@ body.is-home{overflow:hidden}
 .vf2-ax{position:absolute;left:0;top:0;pointer-events:none}
 .vf2-step.pred .vf2-n{background:var(--marker);color:var(--ink);border:1.5px solid var(--ink)}
 .vf2-step.pre .vf2-n{background:var(--paper);color:var(--ink);border:1.5px solid var(--ink)}
-.vf2-r{display:grid;grid-template-columns:62px 58px 72px auto 14px;justify-content:start;gap:8px;align-items:baseline;font-size:14px;line-height:1.75}
+.vf2-r{display:grid;grid-template-columns:62px 58px 72px auto;justify-content:start;gap:8px;align-items:baseline;font-size:14px;line-height:1.75}
 .vf2-k{color:var(--ink-2)}
 .vf2-p{color:var(--ink-2);text-align:right}
 .vf2-a{text-align:right}

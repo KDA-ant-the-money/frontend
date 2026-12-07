@@ -954,7 +954,7 @@ function renderVF2(s, q){
   const body = [
     row('매출', d.pR, relp(q.fRev, q.prevRev), q.fRev) + row('영업이익', d.pO, relp(q.fOp, q.prevOp), q.fOp),
     ...(marks.length === 3 ? [''] : []),
-    row('매출', d.aR, relp(q.rev, q.prevRev), q.rev, d.pR === d.aR) + row('영업이익', d.aO, relp(q.op, q.prevOp), q.op, d.pO === d.aO)
+    row('매출', d.aR, relp(q.rev, q.prevRev), q.rev) + row('영업이익', d.aO, relp(q.op, q.prevOp), q.op)
   ];
   // 같은 높이·같은 줄의 카드로 (차트 속 ①②③ 번호와 짝)
   st.className = 'vf2-steps n' + marks.length;
