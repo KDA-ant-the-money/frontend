@@ -725,13 +725,21 @@ function drawVerify(s){
   const a = nearest(q.ours), b = Math.min(nearest(q.actual), DATES.length - 1), c = q.prelim ? nearest(q.prelim) : null;
   const i0 = Math.max(0, a - 10), i1 = Math.min(DATES.length - 1, b + 10);
   const vals = PR.slice(i0, i1 + 1); let mn = Math.min(...vals), mx = Math.max(...vals); const pd = (mx - mn) * 0.12 || 1; mn -= pd; mx += pd;
+  // 가격 눈금: 1·2·2.5·5×10ⁿ 단위로 딱 떨어지는 숫자, 같은 간격 (차트 위아래 끝도 눈금에 맞춤)
+  const hasP0 = !!s.prices;
+  let step = 0;
+  if (hasP0) {
+    const raw = (mx - mn) / 3, p10 = 10 ** Math.floor(Math.log10(raw)), f = raw / p10;
+    step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p10;
+    mn = Math.floor(mn / step) * step; mx = Math.ceil(mx / step) * step;
+  }
   // 왼쪽에 가격, 아래에 날짜 (주가를 받았을 때만 가격 표시). 왼쪽 여백은 가장 긴 가격 글자 폭만큼
   const hasP = !!s.prices, L = hasP ? Math.max(48, fmt(mx).length * 7.2 + 14) : 8;
   const W = Math.max(300, box.clientWidth), H = W < 600 ? 280 : 300, R = 8, T = 78, B = 30;
   const x = i => L + (i - i0) / (i1 - i0) * (W - L - R), y = v => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
   const col = dr.pR ? 'var(--up)' : 'var(--down)';  // 구간 색은 매출 예측 방향 기준
   let g = '';
-  if (hasP) for (let k = 0; k <= 3; k++) { const v = mn + (mx - mn) * k / 3, yy = y(v).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(v)}</text>`; }
+  if (hasP) for (let v = mn; v <= mx + step / 2; v += step) { const yy = y(v).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(v)}</text>`; }
   g += `<rect x="${x(a).toFixed(1)}" y="${T}" width="${(x(b) - x(a)).toFixed(1)}" height="${H - T - B}" fill="${col}" opacity="0.1"/>`;
   let d = ''; for (let i = i0; i <= i1; i++) d += (i === i0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
   let dIn = ''; for (let i = a; i <= b; i++) dIn += (i === a ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
