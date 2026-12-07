@@ -252,7 +252,7 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .vf-arw{position:absolute;top:50%;margin-top:-18px;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--pencil-soft);background:var(--paper);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow);opacity:.5;transition:opacity .15s,border-color .15s,color .15s}
 .vf-stage:hover .vf-arw,.vf-arw:focus-visible{opacity:1}
 .vf-arw:hover{border-color:var(--ink);color:var(--ink)}
-.vf-arw.prev{left:2px} .vf-arw.next{right:2px}
+.vf-arw.prev{left:calc(var(--plotL,2px) + 4px)} .vf-arw.next{right:2px}
 .vf-arw[disabled]{opacity:.18;pointer-events:none}
 @media(hover:none){.vf-arw{opacity:.85}}
 @media(max-width:640px){.vf-arw{width:32px;height:32px;margin-top:-16px}}

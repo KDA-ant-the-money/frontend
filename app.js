@@ -746,6 +746,11 @@ const VF_FIXED = 3;                          // 탭에 고정으로 두는 최�
 const vfIdx = s => { const all = vfAll(s), i = all.findIndex(q => q.label === state.vq); return i < 0 ? 0 : i; };
 const vfDir = (s, q) => ({ pR: q.fRev >= q.prevRev, aR: q.rev >= q.prevRev, pO: q.fOp >= q.prevOp, aO: q.op >= q.prevOp });
 const word = up => up ? '증가' : '감소';
+/* 축 눈금: 값이 딱 떨어지는 간격(1·2·2.5·5 ×10^k)을 골라, 종목 주가대에 맞는 단위가 나오게 함 */
+function niceStep(span, want){
+  const raw = span / Math.max(1, want), k = Math.pow(10, Math.floor(Math.log10(raw))), u = raw / k;
+  return (u <= 1 ? 1 : u <= 2 ? 2 : u <= 2.5 ? 2.5 : u <= 5 ? 5 : 10) * k;
+}
 function vfRate(s){
   const list = vfList(s); let hit = 0;
   list.forEach(q => { const d = vfDir(s, q); hit += (d.pR === d.aR) + (d.pO === d.aO); });
@@ -774,16 +779,29 @@ function drawVerify(s){
   const all = vfAll(s), vi = vfIdx(s), q = all[vi];
   const arw = (sel, off) => { const b = document.querySelector(sel); if (b) b.disabled = vi + off < 0 || vi + off >= all.length; };
   arw('.vf-arw.prev', 1); arw('.vf-arw.next', -1);
+  const stage = box.closest('.vf-stage');   // 넘기기 단추가 금액 축 글자를 가리지 않게
   if (!q) { box.innerHTML = '<p class="note">검증할 수 있는 지난 분기가 아직 없어요.</p>'; document.getElementById('verifyResult').innerHTML = ''; return; }
   const PR = s.prices || FLAT;
   const dr = vfDir(s, q);
   const a = nearest(q.ours), b = Math.min(nearest(q.actual), DATES.length - 1), c = q.prelim ? nearest(q.prelim) : null;
   const i0 = Math.max(0, a - 10), i1 = Math.min(DATES.length - 1, b + 10);
-  const W = Math.max(300, box.clientWidth), H = W < 600 ? 280 : 300, L = 8, R = 8, T = 78, B = 30;
+  const hasP = !!s.prices;                   // 주가를 못 받았으면 금액 축을 그리지 않음
+  const W = Math.max(300, box.clientWidth), H = W < 600 ? 280 : 300, L = hasP ? (W < 600 ? 52 : 62) : 8, R = 8, T = 78, B = 30;
   const vals = PR.slice(i0, i1 + 1); let mn = Math.min(...vals), mx = Math.max(...vals); const pd = (mx - mn) * 0.12 || 1; mn -= pd; mx += pd;
+  /* 눈금 간격의 배수로 위아래를 넓혀, 가로선이 딱 떨어지는 금액에 걸리게 함 */
+  let step = 0;
+  if (hasP) { step = niceStep(mx - mn, W < 600 ? 3 : 4); mn = Math.floor(mn / step) * step; mx = Math.ceil(mx / step) * step; }
   const x = i => L + (i - i0) / (i1 - i0) * (W - L - R), y = v => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
   const col = dr.pR ? 'var(--up)' : 'var(--down)';  // 구간 색은 매출 예측 방향 기준
-  let g = `<rect x="${x(a).toFixed(1)}" y="${T}" width="${(x(b) - x(a)).toFixed(1)}" height="${H - T - B}" fill="${col}" opacity="0.1"/>`;
+  let g = '';
+  if (hasP) {
+    g += `<text x="${L - 8}" y="${T - 10}" class="ax" text-anchor="end">원</text>`;
+    for (let v = mn; v <= mx + step / 2; v += step) {
+      const yy = y(v).toFixed(1);
+      g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(v)}</text>`;
+    }
+  }
+  g += `<rect x="${x(a).toFixed(1)}" y="${T}" width="${(x(b) - x(a)).toFixed(1)}" height="${H - T - B}" fill="${col}" opacity="0.1"/>`;
   let d = ''; for (let i = i0; i <= i1; i++) d += (i === i0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
   let dIn = ''; for (let i = a; i <= b; i++) dIn += (i === a ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
   const vKey = s.code + q.label, vAnim = vAnimKey !== vKey; vAnimKey = vKey;
@@ -793,7 +811,7 @@ function drawVerify(s){
   steps.push([b, '실제 실적 발표', '', 'var(--ink)']);
   // 글자 위치: 각 표시 위 가운데에 두되, 서로 겹치거나 화면 밖으로 나가면 옆으로 밀어서 맞춤
   const lw = steps.map(([, t1]) => t1.length * 13 + 4), gapL = 10;
-  const cx = steps.map(([i], n) => Math.max(lw[n] / 2, Math.min(W - lw[n] / 2, x(i))));
+  const cx = steps.map(([i], n) => Math.max(L + lw[n] / 2, Math.min(W - lw[n] / 2, x(i))));
   for (let n = 1; n < cx.length; n++) cx[n] = Math.max(cx[n], cx[n - 1] + lw[n - 1] / 2 + gapL + lw[n] / 2);
   for (let n = cx.length - 1; n >= 0; n--) { cx[n] = Math.min(cx[n], W - lw[n] / 2); if (n < cx.length - 1) cx[n] = Math.min(cx[n], cx[n + 1] - lw[n + 1] / 2 - gapL - lw[n] / 2); }
   steps.forEach(([i, t1, t2, fill], n) => {
@@ -807,6 +825,7 @@ function drawVerify(s){
       ${t2 ? `<text x="${xi.toFixed(1)}" y="72" text-anchor="${anchor}" font-size="12" fill="var(--ink-2)">${t2}</text>` : ''}`;
   });
   g += `<text x="${L}" y="${H - 8}" class="ax">${ym(DATES[i0])}</text><text x="${W - R}" y="${H - 8}" class="ax" text-anchor="end">${ym(DATES[i1])}</text>`;
+  stage && stage.style.setProperty('--plotL', L + 'px');
   box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label}: ${md(DATES[a])} 노스트라 예측, ${md(DATES[b])} 실제 실적 발표">${g}</svg>`;
   const pchg = s.prices ? (s.prices[b] / s.prices[a] - 1) * 100 : null;
   /* 맞혔는지부터 눈에 들어오게: 큰 점수 한 줄 + 항목별 카드(예측 = 실제 / 예측 ≠ 실제) */
