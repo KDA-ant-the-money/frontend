@@ -877,3 +877,21 @@ body.is-home{overflow:hidden}
 /* 대체데이터 표: 이력이 짧은 지표의 성적은 흐리게 (마우스를 올리면 '이력 적음') */
 .tbl td.short{color:var(--ink-3);cursor:help}
 .vf2-steps.n1{grid-template-columns:minmax(0,1fr)}
+
+/* 로그인 · 내 알림 (12-07) */
+.me-dlg{border:0;border-radius:14px;padding:20px 22px;width:min(440px,calc(100vw - 32px));background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.me-dlg::backdrop{background:rgba(15,16,18,.45)}
+.me-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.me-h b{font-size:17px}
+.me-x{border:0;background:transparent;color:var(--ink-3);font-size:15px;cursor:pointer;padding:4px 6px}
+.me-p{margin:0 0 12px;color:var(--ink-2);font-size:14px;line-height:1.6}
+.me-col{display:grid;gap:8px}.me-col .btn{width:100%;padding:11px 16px}
+.me-row{display:flex;flex-wrap:wrap;gap:8px}
+.btn.kakao{background:#FEE500;border-color:#FEE500;color:#191919}
+.btn.ghost{border-color:var(--pencil);color:var(--ink-2)}
+.me-sec{padding:14px 0;border-top:1px solid var(--pencil-soft)}.me-sec h4{margin:0 0 8px;font-size:14px}
+.me-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:240px;overflow:auto}
+.me-list li{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:10px;font-size:14px}
+.me-list li a{color:var(--ink);font-weight:600;text-decoration:none}.me-list label{display:flex;align-items:center;gap:4px;color:var(--ink-2);font-size:13px}
+.me-list .me-empty{display:block;color:var(--ink-3)}
+.me-foot{color:var(--ink-3);font-size:12px;margin:4px 0 12px}
+@media (max-width:720px){.auth .btn.me{display:inline-flex;padding:6px 12px;font-size:13px}}

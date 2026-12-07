@@ -1362,3 +1362,132 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.pop)
   const dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   document.querySelector('.theme-btn')?.setAttribute('aria-checked', String(dark)); })();
 render();
+
+/* ── 로그인 · 관심 종목 · 카톡 알림 (12-07) ─────────────────────────
+   로그인: 백엔드 /api/auth/oauth(카카오·구글, 수퍼베이스 로그인)로 이동 → 돌아오면 주소 뒤 #access_token=… 을 읽어 이 브라우저에 보관
+   관심 종목(하트): 로그인했으면 백엔드 /api/watchlist 에도 저장 (예측·실적 알림 켬)
+   카톡 알림: /api/kakao/connect 로 카카오 동의(나에게 보내기) → 돌아오면 #kakao=connected. 시험 메시지·끊기는 '내 알림'에서 */
+const AUTH_KEY = 'nostra:auth';
+const auth = {
+  get(){ try { return JSON.parse(localStorage.getItem(AUTH_KEY)); } catch { return null; } },
+  set(v){ if (v) localStorage.setItem(AUTH_KEY, JSON.stringify(v)); else localStorage.removeItem(AUTH_KEY); paintAuth(); },
+};
+const AUTH_BACK = 'nostra:back';
+let authNote = null;
+(() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const back = sessionStorage.getItem(AUTH_BACK) || '#home';
+  // 주소 뒤 토큰을 지우고 원래 보던 화면으로 (첫 화면은 이미 그려졌으므로 다시 그림)
+  const clean = () => { history.replaceState(null, '', location.pathname + location.search + back); sessionStorage.removeItem(AUTH_BACK); render(); };
+  if (h.get('access_token')) {
+    localStorage.setItem(AUTH_KEY, JSON.stringify({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_at: Date.now() + (+h.get('expires_in') || 3600) * 1000 }));
+    clean(); authNote = { msg: '로그인했어요', sync: true };
+  } else if (h.get('kakao')) {
+    const ok = h.get('kakao') === 'connected';
+    clean(); authNote = { msg: ok ? '카톡 알림이 연결됐어요. 카톡 \'나와의 채팅\'에서 확인 메시지를 봐 주세요' : '카톡 연결 실패: ' + (h.get('why') || '다시 시도해 주세요'), open: true };
+  } else if (h.get('error_description') || h.get('error')) {
+    clean(); authNote = { msg: '로그인 실패: ' + (h.get('error_description') || h.get('error')).replace(/\+/g, ' ') };
+  }
+})();
+async function api(path, init = {}){
+  let a = auth.get();
+  if (!a) throw new Error('로그인이 필요해요');
+  if (a.expires_at - Date.now() < 60_000) {
+    const r = await fetch(API + '/api/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: a.refresh_token }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.access_token) { auth.set(null); throw new Error('로그인이 만료됐어요. 다시 로그인해 주세요'); }
+    a = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + j.expires_in * 1000 };
+    localStorage.setItem(AUTH_KEY, JSON.stringify(a));
+  }
+  const r = await fetch(API + path, { ...init, headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers, Authorization: 'Bearer ' + a.access_token } });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) auth.set(null);
+  if (!r.ok) throw new Error(j.error || '요청에 실패했어요');
+  return j;
+}
+function paintAuth(){
+  const box = document.querySelector('header .auth'); if (!box) return;
+  box.querySelectorAll('[data-act="todo"],[data-act="login"],[data-act="me"]').forEach(b => b.remove());
+  box.insertAdjacentHTML('beforeend', auth.get()
+    ? `<button class="btn me" data-act="me">내 알림</button>`
+    : `<button class="btn me" data-act="login">로그인</button><button class="btn dark" data-act="login">회원가입</button>`);
+}
+async function loginWith(provider){
+  sessionStorage.setItem(AUTH_BACK, location.hash || '#home');
+  try {
+    const r = await fetch(`${API}/api/auth/oauth?provider=${provider}&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`);
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    location.href = j.url;
+  } catch (e) { toast(e.message || '로그인 주소를 받지 못했어요'); }
+}
+const watchBody = () => ({ alert_alt: true, alert_pred: true, alert_real: true });
+/** 로그인 직후: 이 브라우저에 하트한 종목을 내 관심 종목(백엔드)에 올림 */
+async function syncFav(){
+  const f = store.get('fav', []);
+  await Promise.all(f.map(c => api(`/api/watchlist/${c}`, { method: 'PUT', body: JSON.stringify(watchBody()) }).catch(() => null)));
+}
+function dlg(id, html){
+  let d = document.getElementById(id);
+  if (!d) { d = document.createElement('dialog'); d.id = id; d.className = 'me-dlg'; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
+  d.innerHTML = html; if (!d.open) d.showModal(); return d;
+}
+function openLogin(){
+  dlg('loginDlg', `<div class="me-h"><b>노스트라 로그인</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div>
+    <p class="me-p">관심 종목을 저장하고, 새 실적 예측·잠정실적·실제 실적이 나오면 카톡으로 받아 볼 수 있어요.</p>
+    <div class="me-col"><button class="btn kakao" data-act="loginWith" data-v="kakao">카카오로 시작하기</button><button class="btn" data-act="loginWith" data-v="google">구글로 시작하기</button></div>`);
+}
+async function openMe(){
+  const d = dlg('meDlg', `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div><p class="me-p">불러오는 중…</p>`);
+  let k = null, w = [];
+  try { [k, w] = await Promise.all([api('/api/kakao/status'), api('/api/watchlist').then(j => j.watchlist || [])]); }
+  catch (e) { d.innerHTML = `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div><p class="me-p">${esc(e.message)}</p>`; return; }
+  const when = t => t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const kakao = !k.ready ? `<p class="me-p">카톡 알림은 백엔드 설정(카카오 키) 뒤에 켤 수 있어요.</p>`
+    : !k.connected ? `<p class="me-p">카톡 '나와의 채팅'으로 관심 종목 소식을 보내 드려요. 카카오에서 <b>카카오톡 메시지 전송</b>에 동의해 주세요.</p><button class="btn kakao" data-act="kconnect">카톡 알림 연결</button>`
+    : `<p class="me-p">${k.can_send ? '✅ 연결됨' : '⚠️ ' + esc(k.last_error || '다시 연결이 필요해요')} · ${when(k.connected_at)} 연결${k.last_sent_at ? ` · 마지막 보냄 ${when(k.last_sent_at)}` : ''}</p>
+       <div class="me-row"><button class="btn" data-act="ktest">시험 메시지 보내기</button>${k.can_send ? '' : '<button class="btn kakao" data-act="kconnect">다시 연결</button>'}<button class="btn ghost" data-act="kdisc">연결 끊기</button></div>`;
+  const rows = w.length ? w.map(x => `<li><a href="#stock-${x.stock_code}" data-act="dlgClose">${esc(x.companies?.name || x.stock_code)}</a>
+      <label><input type="checkbox" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_pred" ${x.alert_pred ? 'checked' : ''}>예측</label>
+      <label><input type="checkbox" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_real" ${x.alert_real ? 'checked' : ''}>실적</label>
+      <button class="me-x" data-act="wdel" data-v="${x.stock_code}" aria-label="${esc(x.companies?.name || x.stock_code)} 빼기">✕</button></li>`).join('')
+    : '<li class="me-empty">종목 화면에서 ♡를 누르면 여기에 담겨요</li>';
+  d.innerHTML = `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div>
+    <section class="me-sec"><h4>카카오톡 알림</h4>${kakao}</section>
+    <section class="me-sec"><h4>관심 종목 ${w.length}개</h4><ul class="me-list">${rows}</ul></section>
+    <p class="me-foot">알림은 평일 9:10 · 13:10 · 20:40에 새 소식을 모아 보내요. 데이터 신호 안내이며 투자 권유가 아니에요.</p>
+    <button class="btn ghost" data-act="logout">로그아웃</button>`;
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const v = t.dataset.v;
+  try {
+    switch (t.dataset.act) {
+      case 'login': openLogin(); break;
+      case 'loginWith': loginWith(v); break;
+      case 'me': openMe(); break;
+      case 'dlgClose': t.closest('dialog')?.close(); break;
+      case 'logout': await api('/api/auth/logout', { method: 'POST' }).catch(() => null); auth.set(null); document.getElementById('meDlg')?.close(); toast('로그아웃했어요'); break;
+      case 'kconnect': { sessionStorage.setItem(AUTH_BACK, location.hash || '#home'); const j = await api('/api/kakao/connect?back=' + encodeURIComponent(location.origin + location.pathname)); location.href = j.url; break; }
+      case 'ktest': t.disabled = true; await api('/api/kakao/test', { method: 'POST' }); toast('보냈어요. 카톡 \'나와의 채팅\'을 확인해 주세요'); openMe(); break;
+      case 'kdisc': if (!confirm('카톡 알림 연결을 끊을까요? (카카오 메시지 동의도 철회돼요)')) break; await api('/api/kakao/connect', { method: 'DELETE' }); toast('카톡 알림 연결을 끊었어요'); openMe(); break;
+      case 'wdel': await api(`/api/watchlist/${v}`, { method: 'DELETE' }); store.set('fav', store.get('fav', []).filter(c => c !== v)); openMe(); render(); break;
+      case 'fav': case 'favRow': {
+        // 기존 하트 처리(로컬 저장)가 끝난 뒤, 로그인했으면 백엔드에도 같은 상태로
+        if (!auth.get()) break;
+        const code = t.dataset.act === 'favRow' ? v : (location.hash.match(/^#stock-(\w+)/) || [])[1]; if (!code) break;
+        setTimeout(() => { const on = store.get('fav', []).includes(code);
+          api(`/api/watchlist/${code}`, on ? { method: 'PUT', body: JSON.stringify(watchBody()) } : { method: 'DELETE' })
+            .then(() => on && toast('관심 종목 알림을 켰어요 · 카톡을 연결하면 카톡으로도 알려 드려요')).catch(err => toast(err.message)); }, 0);
+        break;
+      }
+    }
+  } catch (err) { toast(err.message || '요청에 실패했어요'); t.disabled = false; }
+});
+document.addEventListener('change', async e => {
+  const t = e.target; if (t.dataset?.act !== 'wtoggle') return;
+  try { await api(`/api/watchlist/${t.dataset.v}`, { method: 'PUT', body: JSON.stringify({ [t.dataset.k]: t.checked }) }); toast('알림 설정을 저장했어요'); }
+  catch (err) { t.checked = !t.checked; toast(err.message); }
+});
+paintAuth();
+if (authNote) setTimeout(async () => { toast(authNote.msg); if (authNote.sync) await syncFav(); if (authNote.open && auth.get()) openMe(); }, 600);
