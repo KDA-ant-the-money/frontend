@@ -915,22 +915,26 @@ let vfLock = 0;   // 분기 버튼으로 이동하는 동안은 스크롤 위치
 function renderVF2(s, q){
   const el = document.getElementById('vf2Chart'), st = document.getElementById('vf2Steps'); if (!el || !st || !q) return;
   const d = vfDir(s, q), PR = s.prices || FLAT, hasP = !!s.prices;
-  // 발표 전 분기(pend): 예측일부터 오늘까지만 띠로, 실제 실적 칸은 '발표 예정'
-  const pend = !q.reported, a = Math.min(nearest(q.ours), DATES.length - 1), b = pend ? DATES.length - 1 : Math.min(nearest(q.actual), DATES.length - 1), c = !pend && q.prelim ? nearest(q.prelim) : null;
+  // 발표 전 분기(pend): 오늘 뒤로 평일 날짜를 이어 붙여 발표 예정일까지 그림 (주가는 회색 점선, 지수는 오늘에서 끊김)
+  const N = DATES.length, pend = !q.reported, ext = [];
+  if (pend) { const end = new Date(Math.max(+(q.actual || 0), +(q.prelim || 0), +DATES[N - 1]) + 30 * DAY); for (let t = new Date(+DATES[N - 1] + DAY); t <= end; t = new Date(+t + DAY)) if (t.getDay() % 6) ext.push(t); }
+  const NN = N + ext.length, DT = i => i < N ? DATES[i] : ext[i - N], PY = i => PR[Math.min(i, N - 1)];
+  const at = date => { const k = nearest(date); if (k !== Infinity) return Math.max(0, k); const j = ext.findIndex(t => t >= date); return j < 0 ? NN - 1 : N + j; };
+  const a = at(q.ours), b = at(q.actual), c = q.prelim ? at(q.prelim) : null;
   // 처음 보이는 구간: 예측 20일 전 ~ 실제 발표 20일 후. 전체 기간을 그려 두고 양옆으로 스크롤 (보이는 구간에 맞춰 세로 눈금 다시 잡음)
-  const N = DATES.length, w0 = Math.max(0, a - 20), w1 = Math.min(N - 1, b + 20);
+  const w0 = Math.max(0, a - 20), w1 = Math.min(NN - 1, b + 20);
   const W = Math.max(300, el.clientWidth), R = 8, T = 30, B = 30, H = W < 600 ? 250 : 270;
   const L = hasP ? Math.max(56, String(fmt(Math.max(...PR))).length * 7.2 + 14) : 8, VW = W - L;
-  const px = (VW - R) / Math.max(1, w1 - w0), FW = Math.ceil(px * (N - 1)) + R + 4;
+  const px = (VW - R) / Math.max(1, w1 - w0), FW = Math.ceil(px * (NN - 1)) + R + 4;
   const x = i => 4 + i * px;
   el.style.position = 'relative';
   el.innerHTML = `<div class="vf2-sc" style="margin-left:${L}px"><div class="vf2-in" style="width:${FW}px"></div></div><svg class="vf2-ax" width="${L}" height="${H}" aria-hidden="true"></svg>`;
   const sc = el.querySelector('.vf2-sc'), inner = el.querySelector('.vf2-in'), ax = el.querySelector('.vf2-ax');
   const IX = state.showIdx && MKTD ? MKTD[idxOf(s)[0]] : null;
-  const marks = pend ? [[a, '노스트라 예측', 'var(--marker)']] : [[a, '노스트라 예측', 'var(--marker)'], ...(c != null && c > a && c < b ? [[c, '잠정실적 발표', 'var(--paper)']] : []), [b, '실제 실적 발표', 'var(--ink)']];
+  const marks = [[a, '노스트라 예측', 'var(--marker)'], ...(c != null && c > a && c < b ? [[c, '잠정실적 발표', 'var(--paper)']] : []), [b, '실제 실적 발표', 'var(--ink)']];
   const paint = () => {
-  const sl = sc.scrollLeft, i0 = Math.max(0, Math.floor((sl - 4) / px)), i1 = Math.min(N - 1, Math.ceil((sl + VW) / px));
-  const vs = PR.slice(i0, i1 + 1); let lo = Math.min(...vs), hi = Math.max(...vs); const pd = (hi - lo) * 0.12 || 1; lo -= pd; hi += pd;
+  const sl = sc.scrollLeft, i0 = Math.max(0, Math.floor((sl - 4) / px)), i1 = Math.min(NN - 1, Math.ceil((sl + VW) / px));
+  let vs = PR.slice(Math.min(i0, N - 1), Math.min(i1, N - 1) + 1); if (!vs.length) vs = [PR[N - 1]]; let lo = Math.min(...vs), hi = Math.max(...vs); const pd = (hi - lo) * 0.12 || 1; lo -= pd; hi += pd;
   let step = 0;
   if (hasP) { const raw = (hi - lo) / 3, p10 = 10 ** Math.floor(Math.log10(raw)), f = raw / p10; step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p10; lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; }
   const y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
@@ -947,13 +951,15 @@ function renderVF2(s, q){
       g += `<path d="${di}L${x(l0).toFixed(1)} ${H - B}L${x(f0).toFixed(1)} ${H - B}Z" fill="var(--idx)" opacity=".06"/><path d="${di}" fill="none" stroke="var(--idx)" stroke-width="1.2" opacity=".4"/>`; }
   }
   let dd = ''; for (let i = 0; i < N; i++) dd += (i === 0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
-  let dIn = ''; for (let i = a; i <= b; i++) dIn += (i === a ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
+  let dIn = ''; for (let i = a; i <= Math.min(b, N - 1); i++) dIn += (i === a ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(PR[i]).toFixed(1);
   g += `<path d="${dd}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/><path d="${dIn}" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>`;
-  marks.forEach(([i, , fill], n) => { const xi = x(i), yi = y(PR[i]);
+  // 아직 안 온 날: 마지막 주가에서 회색 점선 직선
+  if (NN > N) { const yl = y(PR[N - 1]).toFixed(1); g += `<line x1="${x(N - 1).toFixed(1)}" x2="${x(NN - 1).toFixed(1)}" y1="${yl}" y2="${yl}" stroke="var(--ink-3)" stroke-width="1.8" stroke-dasharray="5 5"/>`; }
+  marks.forEach(([i, , fill], n) => { const xi = x(i), yi = y(PY(i));
     g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${(yi + 7).toFixed(1)}" y2="${H - B - 20}" stroke="var(--ink-3)" stroke-dasharray="3 3"/><circle cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="6" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 2}"/><circle cx="${xi.toFixed(1)}" cy="${H - B - 11}" r="9" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 1.5}"/><text x="${xi.toFixed(1)}" y="${H - B - 11}" dy=".36em" text-anchor="middle" font-size="11" font-weight="700" fill="${fill === 'var(--ink)' ? 'var(--paper)' : 'var(--ink)'}">${n + 1}</text>`; });
   // 아래 날짜: 달이 바뀌는 곳마다
   let lastX = -1e9;
-  for (let i = 1; i < N; i++) { if (DATES[i].getMonth() === DATES[i - 1].getMonth()) continue; const xi = x(i); if (xi - lastX < 64 || xi > FW - 24) continue; lastX = xi; g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${H - B}" y2="${H - B + 4}" stroke="var(--pencil)"/><text x="${xi.toFixed(1)}" y="${H - B + 18}" class="ax" text-anchor="middle">${ym(DATES[i])}</text>`; }
+  for (let i = 1; i < NN; i++) { if (DT(i).getMonth() === DT(i - 1).getMonth()) continue; const xi = x(i); if (xi - lastX < 64 || xi > FW - 24) continue; lastX = xi; g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${H - B}" y2="${H - B + 4}" stroke="var(--pencil)"/><text x="${xi.toFixed(1)}" y="${H - B + 18}" class="ax" text-anchor="middle">${ym(DT(i))}</text>`; }
   inner.innerHTML = `<svg width="${FW}" height="${H}" viewBox="0 0 ${FW} ${H}" role="img" aria-label="${q.label} 노스트라 예측과 실제 실적">${g}</svg>`;
   ax.innerHTML = ga;
   };
@@ -967,18 +973,13 @@ function renderVF2(s, q){
   const body = [
     row('매출', d.pR, relp(q.fRev, q.prevRev), q.fRev) + row('영업이익', d.pO, relp(q.fOp, q.prevOp), q.fOp),
     ...(marks.length === 3 ? [''] : []),
-    row('매출', d.aR, relp(q.rev, q.prevRev), q.rev) + row('영업이익', d.aO, relp(q.op, q.prevOp), q.op)
+    pend ? `<p class="vf2-note">아직 발표 전이에요${dday(DT(b)) > 0 ? ` · D-${dday(DT(b))}` : ''}</p>`
+      : row('매출', d.aR, relp(q.rev, q.prevRev), q.rev) + row('영업이익', d.aO, relp(q.op, q.prevOp), q.op)
   ];
-  // 같은 높이·같은 줄의 카드로 (차트 속 ①②③ 번호와 짝)
+  // 같은 높이·같은 줄의 카드로 (차트 속 ①②③ 번호와 짝). 오늘 뒤 날짜는 '예정'
   st.className = 'vf2-steps n' + marks.length;
   const kind = ['pred', ...(marks.length === 3 ? ['pre'] : []), 'act'];
-  st.innerHTML = marks.map(([i, t], n) => `<div class="vf2-step ${kind[n]}"><div class="vf2-h"><span class="vf2-n">${n + 1}</span><b>${t}</b><small>${md(DATES[i])}</small></div>${body[n]}</div>`).join('');
-  if (pend) {
-    const due = q.prelim || q.actual, dd = dday(due);
-    st.className = 'vf2-steps n2';
-    st.innerHTML = `<div class="vf2-step pred"><div class="vf2-h"><span class="vf2-n">1</span><b>노스트라 예측</b><small>${md(DATES[a])}</small></div>${body[0]}</div>`
-      + `<div class="vf2-step act pend"><div class="vf2-h"><span class="vf2-n">2</span><b>실제 실적 발표</b><small>${due ? md(due) + ' 예정' : '예정'}</small></div><p class="vf2-note">아직 발표 전이에요${dd != null && dd > 0 ? ` · D-${dd}` : ''}</p></div>`;
-  }
+  st.innerHTML = marks.map(([i, t], n) => `<div class="vf2-step ${kind[n]}"><div class="vf2-h"><span class="vf2-n">${n + 1}</span><b>${t}</b><small>${md(DT(i))}${i >= N ? ' 예정' : ''}</small></div>${body[n]}</div>`).join('');
 }
 // 예측 구간 띠 글자: 증가는 빨강, 감소는 파랑
 // 띠 글자 폭 (글자 뒤 흰 바탕을 글자만큼만 깔려고)
