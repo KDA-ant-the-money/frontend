@@ -1078,11 +1078,11 @@ function drawVerify(s, opt = {}){
     act: `<div class="vt-h">실제 실적 <small>${md(DATES[b])} 발표</small></div>${tr('매출', dr.aR, relp(q.rev, q.prevRev), q.rev)}${tr('영업이익', dr.aO, relp(q.op, q.prevOp), q.op)}`
   };
   let pinned = null, shown = null;
-  const place = (cx_, cy_) => { const th = tip.offsetHeight, tw = tip.offsetWidth; tip.style.left = (cx_ + 16 + tw > innerWidth - 8 ? cx_ - 16 - tw : cx_ + 16) + 'px'; /* 오른쪽에 두되, 화면 밖으로 잘릴 때만 왼쪽 */ tip.style.top = Math.max(8, Math.min(cy_ - th / 2, innerHeight - th - 8)) + 'px'; };
-  const show = (k, ex, ey) => { if (shown !== k) { tip.innerHTML = TIP[k]; shown = k; } tip.style.display = 'block'; place(ex, ey); sc_.querySelectorAll('.vf-hot').forEach(h => h.classList.toggle('on', h.dataset.k === k)); };
+  const place = (cx_, cy_, k) => { const th = tip.offsetHeight, tw = tip.offsetWidth, L_ = cx_ - 16 - tw, R_ = cx_ + 16; /* 예측(초록 점)은 차트를 가리지 않게 왼쪽, 실제는 오른쪽. 화면 밖으로 잘리면 반대쪽 */ tip.style.left = (k === 'pred' ? (L_ >= 8 ? L_ : R_) : (R_ + tw <= innerWidth - 8 ? R_ : L_)) + 'px'; tip.style.top = Math.max(8, Math.min(cy_ - th / 2, innerHeight - th - 8)) + 'px'; };
+  const show = (k, ex, ey) => { if (shown !== k) { tip.innerHTML = TIP[k]; shown = k; } tip.style.display = 'block'; place(ex, ey, k); sc_.querySelectorAll('.vf-hot').forEach(h => h.classList.toggle('on', h.dataset.k === k)); };
   const hide = () => { tip.style.display = 'none'; tip.classList.remove('pinned'); shown = null; sc_.querySelectorAll('.vf-hot.on').forEach(h => h.classList.remove('on')); };
   // 누르면 그 자리에 고정 (다시 누르거나 바깥을 누르면 닫힘)
-  const pinTip = (k, e) => { if (pinned === k) { pinned = null; hide(); return; } pinned = k; const dot = sc_.querySelector(`.vf-dot[data-k="${k}"] .vf-core`)?.getBoundingClientRect(); show(k, dot ? dot.right : e.clientX, dot ? dot.top + dot.height / 2 : e.clientY); tip.classList.add('pinned'); };
+  const pinTip = (k, e) => { if (pinned === k) { pinned = null; hide(); return; } pinned = k; const dot = sc_.querySelector(`.vf-dot[data-k="${k}"] .vf-core`)?.getBoundingClientRect(); show(k, dot ? (k === 'pred' ? dot.left : dot.right) : e.clientX, dot ? dot.top + dot.height / 2 : e.clientY); tip.classList.add('pinned'); };
   sc_.addEventListener('pointermove', e => {
     if (pinned) return;
     if (dragX != null) { hide(); return; }
