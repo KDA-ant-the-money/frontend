@@ -1,5 +1,5 @@
 /* ============================================================
-   실제 데이터 (data.json) → 화면이 쓰는 모양으로 바꿈
+   실제 데이터 (백엔드 /api/screen, 예전 data.json과 같은 모양) → 화면이 쓰는 모양으로 바꿈
    data.json 구조
      qs   : 2018Q1~2026Q4 분기 이름 (대체데이터·매출 증가율이 이 순서)
      rq   : 실적이 나온 분기 (2021Q2~), asofs[i] = 그 분기 노스트라 예측일
@@ -8,7 +8,8 @@
      c    : 종목 [코드, 이름, 업종, 매출 전년대비%(qs), 대체데이터 번호들,
                   실제 매출(rq), 예측 매출(rq), 실제 영업이익(rq), 예측 영업이익(rq),
                   확신(rq), 다음 분기 [예측 매출, 하단, 상단, 작년 같은 분기 매출, 예측 영업이익],
-                  매출 오차율, 시장, 매출이 늘어날 확률, 잠정실적까지 날수(rq), 정기보고서까지 날수(rq)]
+                  매출 오차율, 시장, 매출이 늘어날 확률, 잠정실적까지 날수(rq), 정기보고서까지 날수(rq),
+                  매출 증가율 오차 중앙값(%p)·평가 분기 수 (12-07)]
    주가는 백엔드(API)에서 받음. 못 받으면 주가 칸만 비워 둠
    ============================================================ */
 const DAY = 864e5;
@@ -21,8 +22,11 @@ const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
 /* 주소 끝에 ?api=render 를 붙이면 내 PC에서도 Render 백엔드 주가로 볼 수 있음 */
 const RENDER = 'https://backend-uz3o.onrender.com';
 const API = new URLSearchParams(location.search).get('api') === 'render' ? RENDER : (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:3000' : RENDER;
-/* 자료: 백엔드 /api/screen(수퍼베이스 최신 자료, 업종 묶음·새 회사·고친 실적 반영)을 먼저 읽고, 안 되면 data.json */
-const D = await fetch(API + '/api/screen').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => fetch('data.json').then(r => r.json()));
+/* 자료: 백엔드 /api/screen(수퍼베이스 최신 자료). 예전 고정본 data.json은 값이 낡아 대신 쓰지 않고, 못 받으면 안내만 함 */
+const D = await fetch(API + '/api/screen').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => {
+  document.body.insertAdjacentHTML('afterbegin', '<p role="alert" style="margin:24px;padding:16px;border-radius:12px;background:var(--paper,#fff);font-size:15px">자료를 불러오지 못했어요. 서버가 깨어나는 중일 수 있으니 잠시 후 새로고침해 주세요.</p>');
+  throw new Error('screen');
+});
 
 const DATES = (() => { const a = []; let d = new Date(TODAY); while (a.length < 1000) { const w = d.getDay(); if (w !== 0 && w !== 6) a.unshift(new Date(d)); d = addDays(d, -1); } return a; })();
 function nearest(date){ if (!date) return -1; if (date < DATES[0]) return -1; if (date > DATES[DATES.length - 1]) return Infinity; let lo = 0, hi = DATES.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (DATES[m] < date) lo = m + 1; else hi = m; } return lo; }
@@ -36,6 +40,9 @@ const fromEnd = (Q, days) => days == null ? null : addDays(Q.end, days);
 
 const SRC = [[/ 값$/, '한국은행 생산자물가'], [/수출 단가$/, '관세청 수출입 (무게당 수출 금액)'], [/수출액$/, '관세청 수출입'], [/ (생산|출하)$/, '통계청 산업활동동향'], [/ 매출$/, '통계청 서비스업 동향'], [/./, '공공 통계']];
 
+/* 중앙값: 홀수면 가운데 값, 짝수면 가운데 두 값의 평균 (백엔드 lib/screen.ts median과 같음, 12-07) */
+const median = xs => { if (!xs.length) return null; const a = [...xs].sort((x, y) => x - y), k = a.length; return k % 2 ? a[(k - 1) / 2] : (a[k / 2 - 1] + a[k / 2]) / 2; };
+
 /* 대체데이터 하나로 매출 증가율을 맞혀 본 성적: 앞선 분기들로만 식을 세우고 다음 분기를 맞힘 (기존 화면과 같은 방법) */
 function fit(yoy, v){
   const P = yoy.map((y, i) => [v[i], y]).filter(([a, b]) => a != null && b != null), E = [];
@@ -44,11 +51,11 @@ function fit(yoy, v){
     const sx = T.reduce((s, t) => s + (t[0] - mx) ** 2, 0), b = sx ? T.reduce((s, t) => s + (t[0] - mx) * (t[1] - my), 0) / sx : 0, h = my + b * (P[i][0] - mx);
     E.push([(h > 0) === (P[i][1] > 0), Math.abs(h - P[i][1])]);
   }
-  return E.length < 8 ? { hit: null, err: null } : { hit: Math.round(E.filter(e => e[0]).length / E.length * 100), err: E.map(e => e[1]).sort((a, b) => a - b)[E.length >> 1] };
+  return E.length < 8 ? { hit: null, err: null } : { hit: Math.round(E.filter(e => e[0]).length / E.length * 100), err: median(E.map(e => e[1])) };
 }
 
 function buildStock(x){
-  const [code, name, sector, yoy, sIdx, ra, rp, oa, op, conf, n, err, market, prob, first, rep] = x;
+  const [code, name, sector, yoy, sIdx, ra, rp, oa, op, conf, n, err, market, prob, first, rep, gErr = null, gN = 0] = x;   // gErr·gN: 매출 증가율 오차 중앙값(%p)·평가 분기 수 (12-07)
   const last = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return a[i]; return null; };
   const qs = D.rq.map((rq, i) => {
     const Q = QUARTERS[i], y = yoy[OFF + i];
@@ -72,7 +79,7 @@ function buildStock(x){
   next.dirUp = n[3] > 0 ? n[0] >= n[3] : true;
   qs.push(next);
 
-  // 적중률: 예측이 작년 같은 분기보다 늘지 줄지를 맞힌 비율 / 오차율: 매출은 data.json 값, 영업이익은 매출 대비 오차
+  // 적중률: 예측이 작년 같은 분기보다 늘지 줄지를 맞힌 비율 / 오차율: 매출은 작년 같은 분기 대비 증가율 오차의 중앙값(%p, 백엔드 계산), 영업이익은 매출 대비 오차
   const rh = [], oh = [], oe = [];
   qs.forEach(q => {
     if (!q.reported) return;
@@ -84,7 +91,7 @@ function buildStock(x){
   const s = {
     name, code, market, sector, price: null, chg: null, prices: null, qs, next,
     last: [...qs].reverse().find(q => q.reported) || next,
-    errRev: err, errOp: avg(oe), hitRev: rate(rh), hitOp: rate(oh), prob,
+    errRev: gErr, errRevN: gN, errOp: avg(oe), hitRev: rate(rh), hitOp: rate(oh), prob,
     nextRevQoq: lastRev > 0 ? (n[0] / lastRev - 1) * 100 : null,
     nextOpQoq: lastOp > 0 && n[4] > 0 ? (n[4] / lastOp - 1) * 100 : null,
     // 직전 분기나 다음 분기가 적자면 비율 대신 말로 (기존 화면과 같은 규칙)
@@ -92,7 +99,9 @@ function buildStock(x){
     nextRevYoy: n[3] > 0 ? (n[0] / n[3] - 1) * 100 : null,   // 작년 같은 분기 대비 (계절 영향 제거)
     upcoming: next.prelim || next.actual,
     yoyQs: yoy,
-    opYoyQs: QS.map((_, j) => { const i = j - OFF; return i >= 4 && oa[i] != null && oa[i - 4] > 0 ? (oa[i] / oa[i - 4] - 1) * 100 : null; }),
+    // 영업이익 전년 대비 %는 두 분기 모두 흑자일 때만. 어느 쪽이 적자면 %가 뜻이 없어서 말(흑자 전환·적자 전환·적자 지속)로
+    opYoyQs: QS.map((_, j) => { const i = j - OFF; return i >= 4 && oa[i] > 0 && oa[i - 4] > 0 ? (oa[i] / oa[i - 4] - 1) * 100 : null; }),
+    opTurnQs: QS.map((_, j) => { const i = j - OFF; if (i < 4 || oa[i] == null || oa[i - 4] == null || (oa[i] > 0 && oa[i - 4] > 0)) return null; return oa[i - 4] > 0 ? '적자 전환' : oa[i] > 0 ? '흑자 전환' : '적자 지속'; }),
     revQs: QS.map((_, j) => { const i = j - OFF; return i >= 0 && i < ra.length ? ra[i] : null; }),
   };
   s.alts = sIdx.map((si, j) => {
@@ -258,6 +267,25 @@ function swapStocks(){
 }
 
 // 지금 화면에 보이는 종목만 주가를 받아서 칸을 채움
+/* 장중 10초마다: 지금 화면에 보이는 종목만 다시 받아, 값이 바뀐 칸만 고쳐 그리고 잠깐 색으로 표시 (백엔드가 5초씩 모아 두므로 키움 호출은 접속자 수와 상관없음) */
+async function liveQuotes(){
+  if (!API || document.hidden) return;
+  const cells = [...document.querySelectorAll('[data-p], [data-pp], [data-sum]')].filter(c => c.offsetParent);
+  const codes = [...new Set(cells.map(c => c.dataset.p || c.dataset.pp || c.dataset.sum))].filter(c => BY[c]);
+  if (!codes.length) return;
+  const old = Object.fromEntries(codes.map(c => [c, BY[c].price]));
+  if (!(await loadQuotes(codes))) return;
+  for (const c of cells) {
+    const code = c.dataset.p || c.dataset.pp || c.dataset.sum, s = BY[code];
+    if (!s || s.price == null || s.price === old[code]) continue;
+    if (c.dataset.p) c.innerHTML = priceCell(s);
+    else if (c.dataset.pp) c.textContent = fmt(s.price) + '원';
+    else c.innerHTML = `<span class="p">${fmt(s.price)}원</span>${chgTag(s.chg, true)}`;
+    if (old[code] != null) { c.classList.remove('tick-up', 'tick-down'); void c.offsetWidth; c.classList.add(s.price > old[code] ? 'tick-up' : 'tick-down'); }
+  }
+}
+setInterval(liveQuotes, 10000);
+
 async function refreshQuotes(){
   const cells = [...document.querySelectorAll('[data-p], [data-pp]')];
   const need = [...new Set(cells.map(c => c.dataset.p || c.dataset.pp))].filter(c => BY[c] && BY[c].price == null);
@@ -363,8 +391,8 @@ function Home(){
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const cho = t => [...t].map(ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch; }).join('');
 // 앞에서부터 한 글자씩 비교: 입력이 초성(ㄱ~ㅎ)이면 이름 글자의 초성과, 아니면 글자 그대로 비교
-const prefix = (name, v) => [...v].every((ch, i) => { const n = name[i]; if (!n) return false; return /[ㄱ-ㅎ]/.test(ch) ? cho(n) === ch : n === ch; });
-const findStocks = v => { v = v.trim(); if (!v) return []; return STOCKS.filter(s => prefix(s.name, v) || s.code.startsWith(v)).sort((a, b) => a.name.localeCompare(b.name, 'ko')).slice(0, 8); };
+const prefix = (name, v) => [...v].every((ch, i) => { const n = name[i]; if (!n) return false; return /[ㄱ-ㅎ]/.test(ch) ? cho(n) === ch : n.toLowerCase() === ch.toLowerCase(); });   // 영문은 대소문자 구분 없이 (lg전자 → LG전자, 12-07)
+const findStocks = v => { v = v.trim(); if (!v) return []; return STOCKS.filter(s => prefix(s.name, v) || s.code.startsWith(v.toUpperCase())).sort((a, b) => a.name.localeCompare(b.name, 'ko')).slice(0, 8); };
 function bindSearch(q, ul, done){
   let sel = -1, list = [];
   const go = s => { location.hash = `#stock-${s.code}`; ul.hidden = true; done && done(); };
@@ -470,7 +498,7 @@ function Detail(s){
       <div class="sum2-g">
         <div class="sum2-c">
           <div class="sum2-k"><b>주가</b></div>
-          <div class="sum2-p">${s.price == null ? `<span class="p" style="color:var(--ink-3)">-</span><small style="color:var(--ink-3)">${s._noSeries ? '주가 정보를 받지 못했어요' : '주가를 불러오는 중'}</small>` : `<span class="p">${fmt(s.price)}원</span>${chgTag(s.chg, true)}`}</div>
+          <div class="sum2-p" data-sum="${s.code}">${s.price == null ? `<span class="p" style="color:var(--ink-3)">-</span><small style="color:var(--ink-3)">${s._noSeries ? '주가 정보를 받지 못했어요' : '주가를 불러오는 중'}</small>` : `<span class="p">${fmt(s.price)}원</span>${chgTag(s.chg, true)}`}</div>
           <div class="sum2-f"><span>${s.next.label} 예상 매출 <b>${eok(s.next.fRev)}원</b></span><span>예상 영업이익 <b>${eok(s.next.fOp)}원</b></span></div>
         </div>
         <div class="sum2-c">
@@ -478,8 +506,8 @@ function Detail(s){
           ${[['매출', s.hitRev], ['영업이익', s.hitOp]].map(([k, v]) => `<div class="m2"><span>${k}</span><span class="ebar hit" aria-hidden="true"><i style="width:${v == null ? 0 : Math.min(100, v).toFixed(1)}%"></i></span><b>${v == null ? '-' : Math.round(v) + '%'}</b></div>`).join('')}
         </div>
         <div class="sum2-c">
-          <div class="sum2-k"><b>오차율<span class="help" tabindex="0" aria-label="오차율 설명">?<span class="tipbox tip-r" role="tooltip"><em>예측 금액과 실제 실적</em>이 몇 % 차이 났는지예요. 매출·영업이익 평균, 막대가 짧을수록 정확 (끝 = 50%)</span></span></b></div>
-          ${[['매출', s.errRev], ['영업이익', s.errOp]].map(([k, v]) => `<div class="m2"><span>${k}</span><span class="ebar" aria-hidden="true"><i class="${v != null && v <= 5 ? 'good' : ''}" style="width:${v == null ? 0 : Math.min(100, v / 50 * 100).toFixed(1)}%"></i></span><b>${v == null ? '-' : v.toFixed(1) + '%'}</b></div>`).join('')}
+          <div class="sum2-k"><b>오차율<span class="help" tabindex="0" aria-label="오차율 설명">?<span class="tipbox tip-r" role="tooltip">매출은 <em>증가율 예측 차이의 중앙값</em>(%p${s.errRevN ? `, 지난 ${s.errRevN}개 분기` : ''}), 영업이익은 <em>매출 대비 차이</em>(%p)예요. 막대가 짧을수록 정확 (끝 = 50%p)</span></span></b></div>
+          ${[['매출', s.errRev], ['영업이익', s.errOp]].map(([k, v]) => `<div class="m2"><span>${k}</span><span class="ebar" aria-hidden="true"><i class="${v != null && v <= 5 ? 'good' : ''}" style="width:${v == null ? 0 : Math.min(100, v / 50 * 100).toFixed(1)}%"></i></span><b>${v == null ? '-' : v.toFixed(1) + '%p'}</b></div>`).join('')}
         </div>
       </div>
     </section>
@@ -609,7 +637,7 @@ function Detail(s){
               <tr data-act="go" data-v="#stock-${x.code}">
                 <td><a class="co" href="#stock-${x.code}">${logo(x)}<span><b>${esc(x.name)}</b></span></a></td>
                 <td data-pp="${x.code}">${x.price == null ? '-' : fmt(x.price) + '원'}</td>
-                <td>${x.errRev == null ? '-' : x.errRev.toFixed(1) + '%'}</td>
+                <td>${x.errRev == null ? '-' : x.errRev.toFixed(1) + '%p'}</td>
                 <td>${x.next.ours.getMonth() + 1}/${x.next.ours.getDate()}</td>
                 <td class="dday">D-${dday(x.upcoming)}</td>
               </tr>`).join('')}
@@ -644,14 +672,15 @@ let qAnimKey = null, vAnimKey = null;  // 같은 차트를 다시 그릴 때는 
 // 선 = 그 분기 노스트라 예측 오차율(오른쪽 축, %). 맨 오른쪽 다음 분기는 예측값을 점선 막대로
 function drawQuarter2(s){
   const box = document.getElementById('q2Chart'); if (!box) return;
-  const past = s.qs.filter(q => q.ok).slice(-4), next = s.qs.find(q => !q.reported);
+  const past = s.qs.filter(q => q.ok).slice(-4), next = s.qs[s.qs.length - 1];
   const cols = next ? [...past, next] : past, n = cols.length;
   const W = Math.max(300, box.clientWidth), narrow = W < 560, H = narrow ? 260 : 320, L = narrow ? 46 : 60, R = narrow ? 36 : 48, T = 16, B = 34;
   const cw = (W - L - R) / n, bw = Math.min(54, cw * (narrow ? 0.3 : 0.28)), gap = narrow ? 4 : 8;
   const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
   const err = (a, f) => Math.abs(a - f) / Math.abs(a) * 100;
+  const opErr = q => Math.abs(q.op - q.fOp) / Math.abs(q.rev) * 100;   // 영업이익은 매출 대비 차이(%p)
   const revOf = q => q.reported ? q.rev : q.fRev, opOf = q => q.reported ? q.op : q.fOp;
-  const mxL = nice(Math.max(...cols.map(revOf)) * 1.05), errs = past.map(q => (err(q.rev, q.fRev) + err(q.op, q.fOp)) / 2);
+  const mxL = nice(Math.max(...cols.map(revOf)) * 1.05), errs = past.map(q => (err(q.rev, q.fRev) + opErr(q)) / 2);
   const mxR = Math.max(5, nice(Math.max(...errs) * 1.25));
   const yL = v => T + (1 - v / mxL) * (H - T - B), yR = v => T + (1 - v / mxR) * (H - T - B), base = H - B;
   let g = '';
@@ -697,16 +726,22 @@ function drawQuarter(s){
   const H = narrow ? 230 : 242, T = 46, B = 44, ch = H - T - B, base = T + ch;
   const gap = narrow ? 10 : 6, bw = Math.min(46, colW * (narrow ? 0.28 : 0.3));
   const err = (a, f) => Math.abs(a - f) / Math.abs(a) * 100;
+  // 분기 오차 칩 (12-07 팀 결정 변경): 매출·영업이익 모두 |예측 − 실제| ÷ |실제| × 100 (%). 실제가 0이면 없음
+  const errOf = (key, q, a, f) => (a == null || f == null || !a ? null : { v: Math.abs(f - a) / Math.abs(a) * 100, u: '%' });
+  const okErr = (key, e) => e.v <= (key === 'rev' ? 5 : 10);   // 진한 초록: 매출 5%·영업이익 10% 이하
   const v = x => narrow && Math.abs(x) < 10000 ? fmt(x) : eok(x);
   const nv = narrow ? ' style="font-size:10px"' : '';
   const row = (key, name, only) => {
     const K = key[0].toUpperCase() + key.slice(1);
     const A = q => q[key], F = q => q['f' + K], P = q => q['p' + K];
-    // 막대 높이 기준: 지금 화면에 보이는 칸 중 가장 큰 값 (넘기면 다시 맞춤)
-    const mx = Math.max(1, ...cols.slice(vis[0], vis[1] + 1).flatMap(q => [A(q) || 0, F(q) || 0, P(q) || 0])) * 1.08;
-    const y = val => base - ch * Math.max(0, val) / mx;
+    // 막대 높이 기준: 지금 화면에 보이는 칸의 값 (넘기면 다시 맞춤). 적자면 0 선 아래로
+    const vals = cols.slice(vis[0], vis[1] + 1).flatMap(q => [A(q) || 0, F(q) || 0, P(q) || 0]);
+    const mx = Math.max(1, ...vals) * 1.08, mn = Math.min(0, ...vals) * 1.08;
+    const y0 = T + ch * mx / (mx - mn);
+    const y = val => y0 - ch * val / (mx - mn);
     // 막대: 위쪽 모서리만 둥글게, 바닥(기준선과 닿는 부분)은 직각
-    const shape = (x, top) => { const h = base - top, r = Math.min(5, h / 2, bw / 2); return `M${x.toFixed(1)} ${base.toFixed(1)}V${(top + r).toFixed(1)}Q${x.toFixed(1)} ${top.toFixed(1)} ${(x + r).toFixed(1)} ${top.toFixed(1)}H${(x + bw - r).toFixed(1)}Q${(x + bw).toFixed(1)} ${top.toFixed(1)} ${(x + bw).toFixed(1)} ${(top + r).toFixed(1)}V${base.toFixed(1)}Z`; };
+    const shape = (x, top) => { if (top > y0) return `M${x.toFixed(1)} ${y0.toFixed(1)}H${(x + bw).toFixed(1)}V${top.toFixed(1)}H${x.toFixed(1)}Z`; const h = y0 - top, r = Math.min(5, h / 2, bw / 2); return `M${x.toFixed(1)} ${y0.toFixed(1)}V${(top + r).toFixed(1)}Q${x.toFixed(1)} ${top.toFixed(1)} ${(x + r).toFixed(1)} ${top.toFixed(1)}H${(x + bw - r).toFixed(1)}Q${(x + bw).toFixed(1)} ${top.toFixed(1)} ${(x + bw).toFixed(1)} ${(top + r).toFixed(1)}V${y0.toFixed(1)}Z`; };
+    const ly = val => (val < 0 ? y0 : y(val)) - 7;   // 값 글자: 적자 막대는 아래로 자라므로 기준선 바로 위에 (막대에 겹치지 않게, 12-07)
     const bar = (x, val, fill, extra, k, j) => `<path d="${shape(x, y(val))}" fill="${fill}"${extra}${anim && k >= vis[0] && k <= vis[1] ? ` class="grow" style="animation-delay:${Math.max(0, k - n + 4) * 90 + j * 60}ms"` : ''}/>`;
     let o = '';
     if (next) {
@@ -720,19 +755,19 @@ function drawQuarter(s){
       const f = F(q), a = q.reported ? A(q) : P(q);
       // 예측 막대(연두)
       o += bar(xf, f, 'var(--marker)', '', k, 0);
-      o += `<text x="${(xf + bw / 2).toFixed(1)}" y="${(y(f) - 7).toFixed(1)}" class="qbv f" text-anchor="middle"${nv}>${v(f)}</text>`;
+      o += `<text x="${(xf + bw / 2).toFixed(1)}" y="${ly(f).toFixed(1)}" class="qbv f" text-anchor="middle"${nv}>${v(f)}</text>`;
       // 실제 막대(진회색) 또는 잠정(점선)
       if (q.reported) o += bar(xa, a, 'var(--ink-2)', '', k, 1);
       else if (a != null) o += `<path d="${shape(xa, y(a))}" fill="var(--paper)" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
       else o += `<path d="${shape(xa, base - ch * 0.5)}" fill="none" stroke="var(--pencil)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${(xa + bw / 2).toFixed(1)}" y="${(base - ch * 0.25 + 5).toFixed(1)}" class="qbv" text-anchor="middle" fill="var(--ink-3)">?</text>`;
-      if (a != null) o += `<text x="${(xa + bw / 2).toFixed(1)}" y="${(y(a) - 7).toFixed(1)}" class="qbv" text-anchor="middle"${nv}>${v(a)}</text>`;
+      if (a != null) o += `<text x="${(xa + bw / 2).toFixed(1)}" y="${ly(a).toFixed(1)}" class="qbv" text-anchor="middle"${nv}>${v(a)}</text>`;
       // 막대 이름, 분기, 오차 칩
       o += `<text x="${(xf + bw / 2).toFixed(1)}" y="${base + 15}" class="qbl" text-anchor="middle">예측</text>
         <text x="${(xa + bw / 2).toFixed(1)}" y="${base + 15}" class="qbl" text-anchor="middle">${q.reported || a == null ? '실제' : '잠정'}</text>
         <text x="${cx}" y="${base + 34}" class="ql" text-anchor="middle">${q.label}</text>`;
     });
-    // 기준선은 막대 위에 그려서 막대 바닥을 가로지르는 선이 앞에 보이게
-    o += `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--ink-3)" stroke-width="1.5"/>`;
+    // 기준선(0)은 막대 위에 그려서 막대 바닥을 가로지르는 선이 앞에 보이게
+    o += `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="var(--ink-3)" stroke-width="1.5"/>`;
     if (only) return o;
     return `<div class="qrow"><div class="qrow-h"><b>${name}</b></div>
       <div class="vf-scroll q-scroll" tabindex="0" aria-label="좌우로 밀어서 지난 분기 보기"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.name)} ${name}: 분기마다 노스트라 예측과 실제 실적을 나란히 비교, 다음 분기는 예측만">${o}</svg></div></div>`;
@@ -1241,7 +1276,9 @@ function drawAlt(s, a){
     const fx = fi > m0 ? x(fi - 1) : L;   // 마지막 실적 분기부터 예측 분기까지
     g += `<rect x="${fx.toFixed(1)}" y="${T}" width="${(W - R - fx).toFixed(1)}" height="${H - T - B}" fill="var(--marker-soft)" opacity=".55"/><line x1="${fx.toFixed(1)}" x2="${fx.toFixed(1)}" y1="${T}" y2="${H - B}" stroke="var(--pencil)" stroke-dasharray="3 3"/><text x="${((fx + W - R) / 2).toFixed(1)}" y="${T + 14}" class="ax" text-anchor="middle" style="font-weight:700;fill:var(--ink-2)">예측</text>`;
   }
-  for (let k = 0; k <= 4; k++) { const v = mn + (mx - mn) * k / 4, yy = y(v).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${W - R + 8}" y="${+yy + 4}" class="ax">${pct(v, 0)}</text>`; }
+  // 눈금은 10·20·50 같은 깔끔한 간격으로 (4~6줄)
+  const step = (r => { const p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; })((mx - mn) / 6);
+  for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) { const yy = y(v).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${W - R + 8}" y="${+yy + 4}" class="ax">${pct(v, 0)}</text>`; }
   g += `<line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--pencil)"/>`;
   const ticks = Math.min(n - 1, W < 600 ? 3 : 6);
   for (let k = 0; k <= ticks; k++) { const i = Math.round(m0 + (n - 1) * k / ticks); g += `<text x="${x(i).toFixed(1)}" y="${H - 8}" class="ax" text-anchor="${k === 0 ? 'start' : k === ticks ? 'end' : 'middle'}">${QS[i].label}</text>`; }
@@ -1251,7 +1288,9 @@ function drawAlt(s, a){
     if (!cp.length) return '';
     return key === 'rev'
       ? `<path d="${path(comps.rev)}" fill="none" stroke="var(--ink)" stroke-width="2"/>` + cp.map(p => `<rect x="${(p[0] - 3.5).toFixed(1)}" y="${(p[1] - 3.5).toFixed(1)}" width="7" height="7" fill="var(--ink)"/>`).join('')
-      : `<path d="${path(comps.op)}" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-dasharray="5 4"/>` + cp.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="var(--paper)" stroke="var(--ink-3)" stroke-width="2"/>`).join('');
+      : `<path d="${path(comps.op)}" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-dasharray="5 4"/>` + cp.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="var(--paper)" stroke="var(--ink-3)" stroke-width="2"/>`).join('')
+        // 적자가 낀 분기: % 대신 0 선 위에 표시
+        + (s.opTurnQs || []).map((t, i) => i < m0 || !t ? '' : `<g><title>${QS[i].label} 영업이익 ${t}</title><path d="M${(x(i) - 4.5).toFixed(1)} ${y(0).toFixed(1)}l4.5 -4.5 4.5 4.5 -4.5 4.5z" fill="${t === '흑자 전환' ? 'var(--up)' : 'var(--down)'}"/><text x="${x(i).toFixed(1)}" y="${(y(0) + (t === '흑자 전환' ? -10 : 18)).toFixed(1)}" class="ax" text-anchor="middle" style="font-size:11px">${t}</text></g>`).join('');
   }).join('');
   box.innerHTML = `<div class="tip"></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(a.name)}와 ${esc(s.name)} 실제 실적 비교">${g}${compSvg}<path d="${path(a.series)}" fill="none" stroke="var(--alt)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><line class="xh" y1="${T}" y2="${H - B}" stroke="var(--ink-3)" stroke-dasharray="3 3" visibility="hidden"/><circle class="xd" r="4.5" fill="var(--alt)" stroke="var(--paper)" stroke-width="2" visibility="hidden"/></svg>`;
   bindHover(box, W, px => clamp(Math.round(m0 + (px - L) / (W - L - R) * Math.max(1, n - 1)), m0, N - 1), i => {
