@@ -690,7 +690,7 @@ body.is-home{overflow:hidden}
 .vf-pick svg{position:absolute;right:12px;pointer-events:none}
 /* 차트: 왼쪽 가격 칸은 고정, 차트만 좌우 스크롤 */
 .vf-wrap{display:flex;align-items:stretch;position:relative}
-.vf-tip{font-size:12.5px;padding:10px 12px;min-width:220px}
+.vf-tip{position:fixed;font-size:12.5px;padding:10px 12px;min-width:220px}
 .vf-tip .vt-h{font-weight:700;color:#C5F23C;margin-bottom:2px}
 .vf-tip .vt-h small{font-weight:500;color:#A7A9A3;margin-left:4px}
 .vf-tip .vt-h + .vt-r{margin-top:0}

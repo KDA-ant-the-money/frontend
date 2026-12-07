@@ -479,7 +479,7 @@ function Detail(s){
         </div>
         <div class="sum2-c">
           <div class="sum2-k"><b>오차율</b><small>예측과 실제의 차이, 짧을수록 정확</small></div>
-          ${[['매출', s.errRev], ['영업이익', s.errOp]].map(([k, v]) => `<div class="m2"><span>${k}</span><span class="ebar" aria-hidden="true"><i class="${v != null && v <= 5 ? 'good' : ''}" style="width:${v == null ? 0 : Math.min(100, v / 20 * 100).toFixed(1)}%"></i></span><b>${v == null ? '-' : v.toFixed(1) + '%'}</b></div>`).join('')}
+          ${[['매출', s.errRev], ['영업이익', s.errOp]].map(([k, v]) => `<div class="m2"><span>${k}</span><span class="ebar" aria-hidden="true"><i class="${v != null && v <= 5 ? 'good' : ''}" style="width:${v == null ? 0 : Math.min(100, v / 50 * 100).toFixed(1)}%"></i></span><b>${v == null ? '-' : v.toFixed(1) + '%'}</b></div>`).join('')}
         </div>
       </div>
     </section>
@@ -1003,7 +1003,7 @@ function drawVerify(s, opt = {}){
   const end = () => { dragX = null; sc_.classList.remove('dragging'); };
   sc_.addEventListener('pointerup', end); sc_.addEventListener('pointercancel', end);
   // 초록 구간에 마우스를 올리면 예측(방향+예측치)과 실제 실적을 한 번에 보여 줌
-  const tip = box.querySelector('.vf-tip'), wrap = box.querySelector('.vf-wrap');
+  const tip = box.querySelector('.vf-tip');
   const relp = (v, prev) => prev > 0 && v != null ? (v / prev - 1) * 100 : null;
   const tr = (name, up, v, amt) => `<div class="vt-r"><span class="vt-k">${name}</span><b class="${up ? 'up' : 'down'}">${up ? '▲ 증가' : '▼ 감소'}</b><span>${v == null ? '' : pct(v)}</span><b>${eok(amt)}</b></div>`;
   tip.innerHTML = `<div class="vt-h">노스트라 예측 <small>${md(DATES[a])}</small></div>${tr('매출', dr.pR, relp(q.fRev, q.prevRev), q.fRev)}${tr('영업이익', dr.pO, relp(q.fOp, q.prevOp), q.fOp)}
@@ -1013,9 +1013,9 @@ function drawVerify(s, opt = {}){
     const sv = sc_.querySelector('svg').getBoundingClientRect(), px = e.clientX - sv.left, py = e.clientY - sv.top;
     if (px < x(a) || px > x(b) || py < T || py > H - B) { tip.style.display = 'none'; return; }
     tip.style.display = 'block';
-    const wr = wrap.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
-    let lx = e.clientX - wr.left + 14; if (lx + tw > wr.width) lx = e.clientX - wr.left - tw - 14;
-    tip.style.left = Math.max(0, lx) + 'px'; tip.style.top = Math.max(0, Math.min(e.clientY - wr.top - th / 2, wr.height - th)) + 'px';
+    // 화면 기준(fixed)으로 커서 오른쪽에 둠 → 페이지에 가로 스크롤이 생기지 않음
+    const th = tip.offsetHeight;
+    tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = Math.max(8, Math.min(e.clientY - th / 2, innerHeight - th - 8)) + 'px';
   });
   sc_.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
   const pchg = s.prices ? (s.prices[b] / s.prices[a] - 1) * 100 : null;
