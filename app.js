@@ -1078,7 +1078,16 @@ function drawVerify(s, opt = {}){
     act: `<div class="vt-h">실제 실적 <small>${md(DATES[b])} 발표</small></div>${tr('매출', dr.aR, relp(q.rev, q.prevRev), q.rev)}${tr('영업이익', dr.aO, relp(q.op, q.prevOp), q.op)}`
   };
   let pinned = null, shown = null;
-  const place = (cx_, cy_, k) => { const th = tip.offsetHeight, tw = tip.offsetWidth, L_ = cx_ - 16 - tw, R_ = cx_ + 16; /* 예측(초록 점)은 차트를 가리지 않게 왼쪽, 실제는 오른쪽. 화면 밖으로 잘리면 반대쪽 */ tip.style.left = (k === 'pred' ? (L_ >= 8 ? L_ : R_) : (R_ + tw <= innerWidth - 8 ? R_ : L_)) + 'px'; tip.style.top = Math.max(8, Math.min(cy_ - th / 2, innerHeight - th - 8)) + 'px'; };
+  const place = (cx_, cy_, k) => {
+    const th = tip.offsetHeight, tw = tip.offsetWidth, L_ = cx_ - 16 - tw, R_ = cx_ + 16;
+    const top_ = Math.max(8, Math.min(cy_ - th / 2, innerHeight - th - 8));
+    // 예측(초록 점)은 왼쪽 → 차트를 가리지 않음
+    if (k === 'pred') { tip.style.left = (L_ >= 8 ? L_ : R_) + 'px'; tip.style.top = top_ + 'px'; return; }
+    // 실제(검정 점)는 오른쪽, 자리가 없으면 차트 아래로 (가격선을 덮지 않게)
+    if (R_ + tw <= innerWidth - 8) { tip.style.left = R_ + 'px'; tip.style.top = top_ + 'px'; return; }
+    const cb = sc_.getBoundingClientRect().bottom;
+    tip.style.left = Math.max(8, Math.min(cx_ - tw + 24, innerWidth - tw - 8)) + 'px'; tip.style.top = (cb + 4) + 'px';
+  };
   const show = (k, ex, ey) => { if (shown !== k) { tip.innerHTML = TIP[k]; shown = k; } tip.style.display = 'block'; place(ex, ey, k); sc_.querySelectorAll('.vf-hot').forEach(h => h.classList.toggle('on', h.dataset.k === k)); };
   const hide = () => { tip.style.display = 'none'; tip.classList.remove('pinned'); shown = null; sc_.querySelectorAll('.vf-hot.on').forEach(h => h.classList.remove('on')); };
   // 누르면 그 자리에 고정 (다시 누르거나 바깥을 누르면 닫힘)
