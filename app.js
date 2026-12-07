@@ -946,7 +946,7 @@ function drawVerify(s, opt = {}){
     if (hasP) for (let v = mn; v <= mx + step / 2; v += step) { const yy = y(v).toFixed(1); axis += `<text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(v)}</text>`; g += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/>`; }
     // 다른 분기 구간은 옅게 (고른 분기만 색칠)
     list.forEach(o => { if (o === q) return; const oa = nearest(o.ours), ob = Math.min(nearest(o.actual), DATES.length - 1); g += `<rect x="${x(oa).toFixed(1)}" y="${T}" width="${(x(ob) - x(oa)).toFixed(1)}" height="${H - T - B}" fill="var(--ink)" opacity="0.035"/><text x="${((x(oa) + x(ob)) / 2).toFixed(1)}" y="${T + 16}" class="ax" text-anchor="middle">${o.label}</text>`; });
-    g += `<rect x="${x(a).toFixed(1)}" y="${T}" width="${(x(b) - x(a)).toFixed(1)}" height="${H - T - B}" fill="${col}" opacity="0.1"/>`;
+    g += `<rect x="${x(a).toFixed(1)}" y="${T}" width="${(x(b) - x(a)).toFixed(1)}" height="${H - T - B}" fill="var(--marker-soft)"/>`;   // 고른 분기 구간: 노스트라 초록
     // 배경 지수: 옅은 면 + 얇은 선 (주가보다 뒤에)
     if (IX) {
       let di = '', first = null, lastI = null;
@@ -967,7 +967,7 @@ function drawVerify(s, opt = {}){
     });
     // 고른 분기 구간 위 띠: 노스트라가 무엇을 예측했는지 글로 (점선 위에 덮도록 바탕을 깔고 그림)
     { const xa = x(a), xb = x(b), bw = (xb - xa).toFixed(1);
-      g += `<rect x="${xa.toFixed(1)}" y="${T - 26}" width="${bw}" height="22" rx="6" fill="var(--paper)"/><rect x="${xa.toFixed(1)}" y="${T - 26}" width="${bw}" height="22" rx="6" fill="${col}" opacity="0.14"/><text x="${((xa + xb) / 2).toFixed(1)}" y="${T - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="${col}">노스트라 예측 구간 · ${bandDir('매출', dr.pR)} · ${bandDir('영업이익', dr.pO)}</text>`; }
+      g += `<rect x="${xa.toFixed(1)}" y="${T - 26}" width="${bw}" height="22" fill="var(--paper)"/><text x="${((xa + xb) / 2).toFixed(1)}" y="${T - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">노스트라 예측 구간 · ${bandDir('매출', dr.pR)} · ${bandDir('영업이익', dr.pO)}</text>`; }
     // 아래 날짜: 달이 바뀌는 곳마다 (너무 붙으면 건너뜀)
     let lastX = -1e9;
     for (let i = s0 + 1; i <= s1; i++) { if (DATES[i].getMonth() === DATES[i - 1].getMonth()) continue; const xi = x(i); if (xi - lastX < 64 || xi > W - 24) continue; lastX = xi; g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${H - B}" y2="${H - B + 4}" stroke="var(--pencil)"/><text x="${xi.toFixed(1)}" y="${H - 8}" class="ax" text-anchor="middle">${ym(DATES[i])}</text>`; }
