@@ -211,7 +211,7 @@ window.addEventListener('hashchange', () => { state.pop = false; render(); windo
 // 종목 화면 왼쪽 메뉴: [구역 id, 이름, 아이콘]
 const DNAV = [
   ['sec-sum', '요약', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>'],
-  ['sec-vf2', '노스트라 예측 결과 히스토리', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M5.3 8.2 L7.2 10 L10.8 6"/></svg>'],
+  ['sec-vf2', '예측 아카이브', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M5.3 8.2 L7.2 10 L10.8 6"/></svg>'],
   ['sec-quarter', '분기별 실적 예측', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14 V8 M8 14 V3 M13 14 V6"/></svg>'],
   ['sec-alt', '대체데이터', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 L14 5 L8 8 L2 5 Z"/><path d="M2 8.5 L8 11.5 L14 8.5"/></svg>'],
   ['sec-sim', '비슷한 종목', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.8" cy="8" r="3.8"/><circle cx="10.2" cy="8" r="3.8"/></svg>'],
@@ -503,7 +503,7 @@ function Detail(s){
       <!-- 노스트라 적중률 (새 구성): 예측 → 주가 흐름 → 실제 결과 순서. 접고 펼칠 수 있음 -->
       <!-- 적중률 다른 버전: 단계 표시를 차트 아래로, 예측·실제 수치를 바로 보이게 -->
       <section class="panel" id="sec-vf2" aria-labelledby="vf2-title">
-        <div class="panel-head"><div><h2 id="vf2-title">노스트라 예측 결과 히스토리</h2></div></div>
+        <div class="panel-head"><div><h2 id="vf2-title">예측 아카이브</h2></div></div>
         <div class="vf-bar">
         <div class="vf-tabs vf2-tabs" role="group" aria-label="분기 선택 2">${vfTabs(s)}</div>
         <div class="vf-opts">
