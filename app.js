@@ -520,6 +520,7 @@ function Detail(s){
         </div>
         <div class="chart" id="vf2Chart"></div>
         <div class="vf2-steps" id="vf2Steps"></div>
+        <div class="ai-box" id="vfAI" aria-live="polite"></div>
       </section>
 
       <!-- 삭제된 박스들: 렌더 코드가 id를 참조하므로 숨김 처리 -->
@@ -995,7 +996,121 @@ function renderVF2(s, q){
   st.className = 'vf2-steps n' + marks.length;
   const kind = ['pred', ...(hasPre ? ['pre'] : []), ...(hasAct ? ['act'] : [])];
   st.innerHTML = marks.map(([i, t], n) => `<div class="vf2-step ${kind[n]}"><div class="vf2-h"><span class="vf2-n">${n + 1}</span><b>${t}</b><small>${md(DT(i))}${i >= N ? ' 예정' : ''}</small></div>${body[n]}</div>`).join('');
+  renderAI(s, q);
 }
+// ── AI 구간 분석 (12-07) ──────────────────────────────────────
+// 형광색 구간(① 예측일 ~ ③ 실적 발표일, 발표 전이면 오늘)을 백엔드가 모은 근거(주가·지수·예측·대체데이터·뉴스·거시)로 AI가 요약.
+// 그 구간 끝까지 공개된 자료만 씀. 숫자 칸은 AI가 아니라 백엔드 코드가 계산한 값, 글의 [번호]는 아래 근거 목록과 짝
+const aiCache = new Map();
+const AI_KIND = { price: '주가·지수', fundamental: '예측·실적', evidence: '대체데이터', news: '뉴스', macro: '거시경제' };
+function renderAI(s, q){
+  const box = document.getElementById('vfAI'); if (!box || !q) return;
+  const fq = `${q.y}Q${q.q}`, key = s.code + ':' + fq;
+  box.dataset.key = key;
+  const show = j => { if (box.dataset.key === key) box.innerHTML = aiHTML(q, j); };
+  const got = aiCache.get(key);
+  if (got && !got.then) return show(got);
+  box.innerHTML = `<div class="ai-head"><b class="ai-tag">AI 구간 분석</b><span class="ai-sub">${esc(q.label)} 형광색 구간의 주가·지수·실적·뉴스·거시 자료를 읽고 있어요 (처음 한 번은 1분 정도 걸려요)</span></div><div class="ai-load"><i></i><i></i><i></i></div>`;
+  const p = got || fetch(`${API}/api/companies/${s.code}/analysis?fq=${fq}`)
+    .then(r => r.json().catch(() => ({ error: '응답을 읽지 못했어요' }))).catch(() => ({ error: '서버에 연결하지 못했어요' }))
+    .then(j => { aiCache.set(key, j); return j; });
+  aiCache.set(key, p); p.then(show);
+}
+const aiPct = (v, d = 1) => v == null ? '–' : `${v > 0 ? '+' : ''}${(+v).toFixed(d)}%`;
+const aiDay = d => d ? `${+d.slice(5, 7)}.${+d.slice(8, 10)}` : '';
+function aiCurve(f){
+  // 구간 누적 등락: 종목(진한 선)과 지수(파란 선)가 시작일 0%에서 어떻게 벌어졌는지. 두 선 사이 색 = 지수보다 앞섬(빨강)/뒤처짐(파랑)
+  const C = f.curve || []; if (C.length < 2) return '';
+  const W = 360, H = 168, L = 6, R = 92, T = 12, B = 22;
+  const vals = C.flatMap(([, a, b]) => b == null ? [a] : [a, b]);
+  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals); const pad = (hi - lo) * .1 || 1; lo -= pad; hi += pad;
+  const x = k => L + k / (C.length - 1) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const line = i => C.map((r, k) => r[i] == null ? '' : `${k ? 'L' : 'M'}${x(k).toFixed(1)} ${y(r[i]).toFixed(1)}`).join('');
+  let band = '';
+  for (let k = 1; k < C.length; k++) { const [, a0, b0] = C[k - 1], [, a1, b1] = C[k]; if (b0 == null || b1 == null) continue;
+    band += `<path d="M${x(k - 1).toFixed(1)} ${y(a0).toFixed(1)}L${x(k).toFixed(1)} ${y(a1).toFixed(1)}L${x(k).toFixed(1)} ${y(b1).toFixed(1)}L${x(k - 1).toFixed(1)} ${y(b0).toFixed(1)}Z" fill="var(--${a0 + a1 >= b0 + b1 ? 'up' : 'down'})" opacity=".12"/>`; }
+  const last = C[C.length - 1], n = C.length - 1;
+  let ya = y(last[1]), yb = last[2] == null ? null : y(last[2]);
+  if (yb != null && Math.abs(ya - yb) < 16) { const m = (ya + yb) / 2, s0 = ya <= yb ? -1 : 1; ya = m + s0 * 8; yb = m - s0 * 8; }
+  const lab = (yy, txt, cls) => `<text x="${W - R + 8}" y="${(yy + 4).toFixed(1)}" class="ai-cl ${cls}">${txt}</text>`;
+  return `<div class="ai-curve" data-curve='${esc(JSON.stringify(C))}'>
+    <div class="ai-cap"><b>구간 누적 등락</b><span><i class="ai-sw stk"></i>종목 <i class="ai-sw idx"></i>${esc(f.idx_name || '지수')}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="구간 동안 종목 ${aiPct(f.ret)}, ${esc(f.idx_name || '지수')} ${aiPct(f.idx_ret)}">
+      <line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--pencil)" stroke-dasharray="3 3"/>
+      <text x="${L}" y="${(y(0) - 4).toFixed(1)}" class="ai-ax">0%</text>
+      ${band}<path d="${line(2)}" fill="none" stroke="var(--idx)" stroke-width="1.6"/><path d="${line(1)}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>
+      ${lab(ya, `종목 ${aiPct(last[1])}`, last[1] >= 0 ? 'up' : 'down')}${yb == null ? '' : lab(yb, `${esc(f.idx_name || '지수')} ${aiPct(last[2])}`, 'idx')}
+      <text x="${L}" y="${H - 6}" class="ai-ax">${aiDay(C[0][0])}</text><text x="${x(n).toFixed(1)}" y="${H - 6}" class="ai-ax" text-anchor="end">${aiDay(last[0])}</text>
+      <g class="ai-hv" style="display:none"><line y1="${T}" y2="${H - B}" stroke="var(--ink-3)"/><circle r="3.5" fill="var(--ink)"/><circle r="3" fill="var(--idx)"/></g>
+      <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" class="ai-hit"/>
+    </svg><div class="ai-tip" hidden></div></div>`;
+}
+function aiTiles(f){
+  const rsiTxt = f.rsi_end == null ? '' : f.rsi_end >= 70 ? '과열 쪽' : f.rsi_end <= 30 ? '과매도 쪽' : '중립';
+  const ma = f.ma20_above == null ? '' : `20일선 ${f.ma20_above ? '위' : '아래'} · 60일선 ${f.ma60_above == null ? '–' : f.ma60_above ? '위' : '아래'}`;
+  const t = (k, v, sub, cls = '', tip = '') => `<div class="ai-t"${tip ? ` title="${tip}"` : ''}><small>${k}</small><b class="${cls}">${v}</b><span>${sub}</span></div>`;
+  return `<div class="ai-tiles">
+    ${t(`${esc(f.idx_name || '지수')} 대비`, f.excess == null ? '–' : `${f.excess > 0 ? '+' : ''}${(+f.excess).toFixed(1)}%p`, `종목 ${aiPct(f.ret)} · 지수 ${aiPct(f.idx_ret)}`, f.excess == null ? '' : f.excess >= 0 ? 'up' : 'down', '구간 동안 종목 등락률 − 지수 등락률')}
+    ${t('베타', f.beta == null ? '–' : (+f.beta).toFixed(2), f.corr == null ? '' : `지수와 상관 ${(+f.corr).toFixed(2)}`, '', '지수가 1% 움직일 때 종목이 평균 몇 % 움직였는지 (구간 일간 등락으로 계산)')}
+    ${t('RSI(14일)', f.rsi_end ?? '–', [rsiTxt, ma].filter(Boolean).join(' · '), '', '최근 14거래일 상승폭 비중. 70 이상 과열 쪽, 30 이하 과매도 쪽 신호')}
+    ${t('최대 하락', f.mdd == null ? '–' : aiPct(f.mdd), f.vol == null ? '' : `연 변동성 ${(+f.vol).toFixed(0)}%`, f.mdd == null ? '' : 'down', '구간 안 고점 대비 가장 크게 내린 폭')}
+  </div>`;
+}
+// 누적 등락 차트에 마우스를 올리면 그날 종목·지수 값
+document.addEventListener('pointermove', e => {
+  const hit = e.target.closest?.('.ai-hit'); const box = hit?.closest('.ai-curve');
+  document.querySelectorAll('.ai-curve').forEach(b => { if (b !== box) { b.querySelector('.ai-hv').style.display = 'none'; b.querySelector('.ai-tip').hidden = true; } });
+  if (!box) return;
+  const C = JSON.parse(box.dataset.curve), svg = box.querySelector('svg'), r = hit.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  const k = Math.max(0, Math.min(C.length - 1, Math.round((e.clientX - r.left) / r.width * (C.length - 1))));
+  const hx = +hit.getAttribute('x') + k / (C.length - 1) * +hit.getAttribute('width');
+  const ys = [...svg.querySelectorAll('path[d^="M"]')].slice(-2);   // 지수, 종목 선
+  const yOf = (path, kk) => { const seg = path.getAttribute('d').split(/[ML]/).filter(Boolean)[kk]; return seg ? +seg.split(' ')[1] : null; };
+  const hv = box.querySelector('.ai-hv'); hv.style.display = '';
+  hv.querySelector('line').setAttribute('x1', hx); hv.querySelector('line').setAttribute('x2', hx);
+  const [cs, ci] = hv.querySelectorAll('circle'); const yS = yOf(ys[1], k), yI = C[k][2] == null ? null : yOf(ys[0], k);
+  cs.setAttribute('cx', hx); cs.setAttribute('cy', yS ?? -99); ci.setAttribute('cx', hx); ci.setAttribute('cy', yI ?? -99);
+  const tip = box.querySelector('.ai-tip'); tip.hidden = false;
+  tip.innerHTML = `<b>${aiDay(C[k][0])}</b> 종목 <span class="${C[k][1] >= 0 ? 'up' : 'down'}">${aiPct(C[k][1])}</span>${C[k][2] == null ? '' : ` · 지수 ${aiPct(C[k][2])}`}`;
+  tip.style.left = `${Math.min(r.width - 150, Math.max(0, hx / vb.width * svg.getBoundingClientRect().width - 70))}px`;
+});
+function aiBody(j){
+  // 조각 글을 이어 붙이고, 인용은 [번호] 칩으로. '## 제목' 줄로 단락을 나눔
+  let txt = '';
+  const chips = [];
+  for (const sec of j.sections || []) {
+    txt += sec.text;
+    const ns = [...new Set((sec.cites || []).map(c => c.source))];
+    if (ns.length) { chips.push((sec.cites || [])); txt += `\u0001${chips.length - 1}\u0002`; }
+  }
+  const chip = k => { const seen = new Set(); return chips[k].filter(c => !seen.has(c.source) && seen.add(c.source))
+    .map(c => `<button type="button" class="ai-c" data-src="${c.source}" title="${esc((c.quote || '').trim().slice(0, 200))}">${c.source + 1}</button>`).join(''); };
+  const parts = esc(txt).split(/^##\s*(.+)$/m);
+  let html = '';
+  if (parts[0].trim()) html += `<div class="ai-sec"><p>${parts[0].trim().replace(/\n+/g, '<br>')}</p></div>`;
+  for (let i = 1; i < parts.length; i += 2) {
+    const h = parts[i].trim(), body = (parts[i + 1] || '').trim().replace(/\n+/g, '<br>');
+    html += `<div class="ai-sec${h.includes('한눈에') ? ' lead' : ''}"><h4>${h}</h4><p>${body}</p></div>`;
+  }
+  return html.replace(/\u0001(\d+)\u0002/g, (_, k) => chip(+k));
+}
+function aiHTML(q, j){
+  const f = j.facts || {}, src = j.sources || [];
+  if (!j.band_from) return `<div class="ai-head"><b class="ai-tag">AI 구간 분석</b></div><p class="note">${esc(j.error || 'AI 분석을 불러오지 못했어요')}</p>`;
+  const head = `<div class="ai-head"><b class="ai-tag">AI 구간 분석</b><span class="ai-sub">${esc(q.label)} · ${aiDay(j.band_from)} ~ ${aiDay(j.band_to)} 사이에 공개된 자료 ${src.length}개만 근거로 썼어요 (그 뒤 일은 반영 안 함)</span></div>`;
+  const body = j.sections?.length ? `<div class="ai-text">${aiBody(j)}</div>` : `<p class="note">${esc(j.error || 'AI 글이 아직 없어요')}${j.pending ? ' · 아래 숫자와 근거 목록은 백엔드가 계산한 값이에요' : ''}</p>`;
+  const list = src.length ? `<details class="ai-srcs"${j.sections?.length ? '' : ' open'}><summary>근거 자료 ${src.length}개 · 뉴스 ${f.news ?? 0}건</summary><ol>${src.map((x, i) =>
+    `<li id="aiSrc${i}"><span class="ai-k ${x.kind}">${AI_KIND[x.kind] || x.kind}</span>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>` : esc(x.title)}<small>${x.published_at ? aiDay(x.published_at) : ''}</small></li>`).join('')}</ol></details>` : '';
+  const foot = `<p class="ai-foot">AI가 근거 자료를 요약한 글이에요. 투자 권유가 아니라 데이터 신호 설명이에요.${j.model ? ` · ${esc(j.model)} · ${esc(j.made_on || '')} 작성` : ''}</p>`;
+  return head + `<div class="ai-top">${aiCurve(f)}${aiTiles(f)}</div>` + body + list + foot;
+}
+// [번호] 칩을 누르면 근거 목록을 펼치고 그 줄로 이동
+document.addEventListener('click', e => {
+  const c = e.target.closest?.('.ai-c'); if (!c) return;
+  const li = document.getElementById('aiSrc' + c.dataset.src); if (!li) return;
+  li.closest('details').open = true; li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash');
+});
 // 예측 구간 띠 글자: 증가는 빨강, 감소는 파랑
 // 띠 글자 폭 (글자 뒤 흰 바탕을 글자만큼만 깔려고)
 let _mctx = null;
@@ -1362,3 +1477,132 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.pop)
   const dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   document.querySelector('.theme-btn')?.setAttribute('aria-checked', String(dark)); })();
 render();
+
+/* ── 로그인 · 관심 종목 · 카톡 알림 (12-07) ─────────────────────────
+   로그인: 백엔드 /api/auth/oauth(카카오·구글, 수퍼베이스 로그인)로 이동 → 돌아오면 주소 뒤 #access_token=… 을 읽어 이 브라우저에 보관
+   관심 종목(하트): 로그인했으면 백엔드 /api/watchlist 에도 저장 (예측·실적 알림 켬)
+   카톡 알림: /api/kakao/connect 로 카카오 동의(나에게 보내기) → 돌아오면 #kakao=connected. 시험 메시지·끊기는 '내 알림'에서 */
+const AUTH_KEY = 'nostra:auth';
+const auth = {
+  get(){ try { return JSON.parse(localStorage.getItem(AUTH_KEY)); } catch { return null; } },
+  set(v){ if (v) localStorage.setItem(AUTH_KEY, JSON.stringify(v)); else localStorage.removeItem(AUTH_KEY); paintAuth(); },
+};
+const AUTH_BACK = 'nostra:back';
+let authNote = null;
+(() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const back = sessionStorage.getItem(AUTH_BACK) || '#home';
+  // 주소 뒤 토큰을 지우고 원래 보던 화면으로 (첫 화면은 이미 그려졌으므로 다시 그림)
+  const clean = () => { history.replaceState(null, '', location.pathname + location.search + back); sessionStorage.removeItem(AUTH_BACK); render(); };
+  if (h.get('access_token')) {
+    localStorage.setItem(AUTH_KEY, JSON.stringify({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_at: Date.now() + (+h.get('expires_in') || 3600) * 1000 }));
+    clean(); authNote = { msg: '로그인했어요', sync: true };
+  } else if (h.get('kakao')) {
+    const ok = h.get('kakao') === 'connected';
+    clean(); authNote = { msg: ok ? '카톡 알림이 연결됐어요. 카톡 \'나와의 채팅\'에서 확인 메시지를 봐 주세요' : '카톡 연결 실패: ' + (h.get('why') || '다시 시도해 주세요'), open: true };
+  } else if (h.get('error_description') || h.get('error')) {
+    clean(); authNote = { msg: '로그인 실패: ' + (h.get('error_description') || h.get('error')).replace(/\+/g, ' ') };
+  }
+})();
+async function api(path, init = {}){
+  let a = auth.get();
+  if (!a) throw new Error('로그인이 필요해요');
+  if (a.expires_at - Date.now() < 60_000) {
+    const r = await fetch(API + '/api/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: a.refresh_token }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.access_token) { auth.set(null); throw new Error('로그인이 만료됐어요. 다시 로그인해 주세요'); }
+    a = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + j.expires_in * 1000 };
+    localStorage.setItem(AUTH_KEY, JSON.stringify(a));
+  }
+  const r = await fetch(API + path, { ...init, headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers, Authorization: 'Bearer ' + a.access_token } });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) auth.set(null);
+  if (!r.ok) throw new Error(j.error || '요청에 실패했어요');
+  return j;
+}
+function paintAuth(){
+  const box = document.querySelector('header .auth'); if (!box) return;
+  box.querySelectorAll('[data-act="todo"],[data-act="login"],[data-act="me"]').forEach(b => b.remove());
+  box.insertAdjacentHTML('beforeend', auth.get()
+    ? `<button class="btn me" data-act="me">내 알림</button>`
+    : `<button class="btn me" data-act="login">로그인</button><button class="btn dark" data-act="login">회원가입</button>`);
+}
+async function loginWith(provider){
+  sessionStorage.setItem(AUTH_BACK, location.hash || '#home');
+  try {
+    const r = await fetch(`${API}/api/auth/oauth?provider=${provider}&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`);
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    location.href = j.url;
+  } catch (e) { toast(e.message || '로그인 주소를 받지 못했어요'); }
+}
+const watchBody = () => ({ alert_alt: true, alert_pred: true, alert_real: true });
+/** 로그인 직후: 이 브라우저에 하트한 종목을 내 관심 종목(백엔드)에 올림 */
+async function syncFav(){
+  const f = store.get('fav', []);
+  await Promise.all(f.map(c => api(`/api/watchlist/${c}`, { method: 'PUT', body: JSON.stringify(watchBody()) }).catch(() => null)));
+}
+function dlg(id, html){
+  let d = document.getElementById(id);
+  if (!d) { d = document.createElement('dialog'); d.id = id; d.className = 'me-dlg'; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
+  d.innerHTML = html; if (!d.open) d.showModal(); return d;
+}
+function openLogin(){
+  dlg('loginDlg', `<div class="me-h"><b>노스트라 로그인</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div>
+    <p class="me-p">관심 종목을 저장하고, 새 실적 예측·잠정실적·실제 실적이 나오면 카톡으로 받아 볼 수 있어요.</p>
+    <div class="me-col"><button class="btn kakao" data-act="loginWith" data-v="kakao">카카오로 시작하기</button><button class="btn" data-act="loginWith" data-v="google">구글로 시작하기</button></div>`);
+}
+async function openMe(){
+  const d = dlg('meDlg', `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div><p class="me-p">불러오는 중…</p>`);
+  let k = null, w = [];
+  try { [k, w] = await Promise.all([api('/api/kakao/status'), api('/api/watchlist').then(j => j.watchlist || [])]); }
+  catch (e) { d.innerHTML = `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div><p class="me-p">${esc(e.message)}</p>`; return; }
+  const when = t => t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const kakao = !k.ready ? `<p class="me-p">카톡 알림은 백엔드 설정(카카오 키) 뒤에 켤 수 있어요.</p>`
+    : !k.connected ? `<p class="me-p">카톡 '나와의 채팅'으로 관심 종목 소식을 보내 드려요. 카카오에서 <b>카카오톡 메시지 전송</b>에 동의해 주세요.</p><button class="btn kakao" data-act="kconnect">카톡 알림 연결</button>`
+    : `<p class="me-p">${k.can_send ? '✅ 연결됨' : '⚠️ ' + esc(k.last_error || '다시 연결이 필요해요')} · ${when(k.connected_at)} 연결${k.last_sent_at ? ` · 마지막 보냄 ${when(k.last_sent_at)}` : ''}</p>
+       <div class="me-row"><button class="btn" data-act="ktest">시험 메시지 보내기</button>${k.can_send ? '' : '<button class="btn kakao" data-act="kconnect">다시 연결</button>'}<button class="btn ghost" data-act="kdisc">연결 끊기</button></div>`;
+  const rows = w.length ? w.map(x => `<li><a href="#stock-${x.stock_code}" data-act="dlgClose">${esc(x.companies?.name || x.stock_code)}</a>
+      <label><input type="checkbox" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_pred" ${x.alert_pred ? 'checked' : ''}>예측</label>
+      <label><input type="checkbox" data-act="wtoggle" data-v="${x.stock_code}" data-k="alert_real" ${x.alert_real ? 'checked' : ''}>실적</label>
+      <button class="me-x" data-act="wdel" data-v="${x.stock_code}" aria-label="${esc(x.companies?.name || x.stock_code)} 빼기">✕</button></li>`).join('')
+    : '<li class="me-empty">종목 화면에서 ♡를 누르면 여기에 담겨요</li>';
+  d.innerHTML = `<div class="me-h"><b>내 알림</b><button class="me-x" data-act="dlgClose" aria-label="닫기">✕</button></div>
+    <section class="me-sec"><h4>카카오톡 알림</h4>${kakao}</section>
+    <section class="me-sec"><h4>관심 종목 ${w.length}개</h4><ul class="me-list">${rows}</ul></section>
+    <p class="me-foot">알림은 평일 9:10 · 13:10 · 20:40에 새 소식을 모아 보내요. 데이터 신호 안내이며 투자 권유가 아니에요.</p>
+    <button class="btn ghost" data-act="logout">로그아웃</button>`;
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const v = t.dataset.v;
+  try {
+    switch (t.dataset.act) {
+      case 'login': openLogin(); break;
+      case 'loginWith': loginWith(v); break;
+      case 'me': openMe(); break;
+      case 'dlgClose': t.closest('dialog')?.close(); break;
+      case 'logout': await api('/api/auth/logout', { method: 'POST' }).catch(() => null); auth.set(null); document.getElementById('meDlg')?.close(); toast('로그아웃했어요'); break;
+      case 'kconnect': { sessionStorage.setItem(AUTH_BACK, location.hash || '#home'); const j = await api('/api/kakao/connect?back=' + encodeURIComponent(location.origin + location.pathname)); location.href = j.url; break; }
+      case 'ktest': t.disabled = true; await api('/api/kakao/test', { method: 'POST' }); toast('보냈어요. 카톡 \'나와의 채팅\'을 확인해 주세요'); openMe(); break;
+      case 'kdisc': if (!confirm('카톡 알림 연결을 끊을까요? (카카오 메시지 동의도 철회돼요)')) break; await api('/api/kakao/connect', { method: 'DELETE' }); toast('카톡 알림 연결을 끊었어요'); openMe(); break;
+      case 'wdel': await api(`/api/watchlist/${v}`, { method: 'DELETE' }); store.set('fav', store.get('fav', []).filter(c => c !== v)); openMe(); render(); break;
+      case 'fav': case 'favRow': {
+        // 기존 하트 처리(로컬 저장)가 끝난 뒤, 로그인했으면 백엔드에도 같은 상태로
+        if (!auth.get()) break;
+        const code = t.dataset.act === 'favRow' ? v : (location.hash.match(/^#stock-(\w+)/) || [])[1]; if (!code) break;
+        setTimeout(() => { const on = store.get('fav', []).includes(code);
+          api(`/api/watchlist/${code}`, on ? { method: 'PUT', body: JSON.stringify(watchBody()) } : { method: 'DELETE' })
+            .then(() => on && toast('관심 종목 알림을 켰어요 · 카톡을 연결하면 카톡으로도 알려 드려요')).catch(err => toast(err.message)); }, 0);
+        break;
+      }
+    }
+  } catch (err) { toast(err.message || '요청에 실패했어요'); t.disabled = false; }
+});
+document.addEventListener('change', async e => {
+  const t = e.target; if (t.dataset?.act !== 'wtoggle') return;
+  try { await api(`/api/watchlist/${t.dataset.v}`, { method: 'PUT', body: JSON.stringify({ [t.dataset.k]: t.checked }) }); toast('알림 설정을 저장했어요'); }
+  catch (err) { t.checked = !t.checked; toast(err.message); }
+});
+paintAuth();
+if (authNote) setTimeout(async () => { toast(authNote.msg); if (authNote.sync) await syncFav(); if (authNote.open && auth.get()) openMe(); }, 600);
