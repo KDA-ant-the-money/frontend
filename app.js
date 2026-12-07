@@ -724,7 +724,8 @@ function vfTabs(s){
   const picked = cur >= 3;
   return chips + `<label class="vf-pick${picked ? ' on' : ''}"><span class="sr">분기 직접 선택</span><select data-vq-pick aria-label="분기 직접 선택"><option value="" disabled${picked ? '' : ' selected'}>직접 선택</option>${opts}</select><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></label>`;
 }
-function drawVerify(s){
+let vfLock = 0;   // 분기 버튼으로 이동하는 동안은 스크롤 위치로 분기를 바꾸지 않음
+function drawVerify(s, opt = {}){
   const box = document.getElementById('verifyChart'); if (!box) return;
   const list = vfAll(s); const q = list[Math.min(state.vq ?? 0, list.length - 1)];
   if (!q) { box.innerHTML = '<p class="note">검증할 수 있는 지난 분기가 아직 없어요.</p>'; document.getElementById('verifyResult').innerHTML = ''; return; }
@@ -744,10 +745,12 @@ function drawVerify(s){
     return { mn: Math.floor(lo / step) * step, mx: Math.ceil(hi / step) * step, step };
   };
   let sc = scaleOf(i0, i1);
-  const L = hasP ? Math.max(56, String(fmt(sc.mx * 3)).length * 7.2 + 14) : 0;   // 왼쪽 가격 칸 (고정, 넉넉하게)
+  const L = hasP ? Math.max(56, String(fmt(Math.max(...PR.slice(s0)) * 1.3)).length * 7.2 + 14) : 0;   // 왼쪽 가격 칸: 전체 기간 최고가 기준으로 고정 (분기를 바꿔도 폭이 같게)
   const BW = Math.max(300, box.clientWidth), H = BW < 600 ? 280 : 300, T = 78, B = 30, P = 10;
   const VW = BW - L;                                                     // 스크롤 칸의 보이는 폭
-  const pp = (VW - 2 * P) / Math.max(1, i1 - i0);                         // 거래일당 픽셀: 고른 분기가 한 화면에 꽉 차게
+  // 거래일당 픽셀: 어느 분기를 골라도 같은 축척 (가장 긴 분기 구간이 한 화면에 들어가게) → 넘겨도 위치가 어긋나지 않음
+  const WIN = Math.max(...list.map(o => Math.min(nearest(o.actual), DATES.length - 1) - nearest(o.ours) + 20));
+  const pp = (VW - 2 * P) / Math.max(1, WIN);
   const W = Math.round((s1 - s0) * pp + 2 * P);
   const x = i => P + (i - s0) * pp;
   const col = dr.pR ? 'var(--up)' : 'var(--down)';  // 구간 색은 매출 예측 방향 기준
@@ -789,14 +792,22 @@ function drawVerify(s){
   const sc0 = box.querySelector('.vf-scroll'), prevLeft = sc0 ? sc0.scrollLeft : null, sameStock = box.dataset.code === s.code;
   box.dataset.code = s.code;
   box.innerHTML = `<div class="vf-wrap">${hasP ? `<svg class="vf-axis" width="${L}" height="${H}" viewBox="0 0 ${L} ${H}" aria-hidden="true"></svg>` : ''}<div class="vf-scroll" tabindex="0" aria-label="좌우로 밀어서 다른 기간 보기"><svg class="vf-chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.label}: ${md(DATES[a])} 노스트라 예측, ${md(DATES[b])} 실제 실적 발표"></svg></div></div>`;
-  const scr = box.querySelector('.vf-scroll'), target = Math.max(0, x(i0) - P);
+  const scr = box.querySelector('.vf-scroll'), target = Math.max(0, x((i0 + i1) / 2) - VW / 2);   // 고른 분기를 가운데로
   // 스크롤하면 보이는 구간에 맞춰 가격 눈금을 다시 잡음
   const visScale = () => { const j0 = s0 + Math.floor((scr.scrollLeft - P) / pp), j1 = s0 + Math.ceil((scr.scrollLeft + VW - P) / pp); return scaleOf(j0, j1); };
   const same = (u, v) => u.mn === v.mn && u.mx === v.mx && u.step === v.step;
   let rT = 0;
-  scr.addEventListener('scroll', () => { clearTimeout(rT); rT = setTimeout(() => { const n = visScale(); if (!same(n, sc)) { sc = n; paint(sc); } }, 60); }, { passive: true });
+  scr.addEventListener('scroll', () => { clearTimeout(rT); rT = setTimeout(() => {
+    const n = visScale(); if (!same(n, sc)) { sc = n; paint(sc); }
+    // 넘겨서 다른 분기 구간이 화면 가운데에 오면 그 분기로 바꿈 (아래 적중 결과·위 버튼도 함께)
+    if (Date.now() < vfLock) return;
+    const ic = s0 + (scr.scrollLeft + VW / 2 - P) / pp;
+    const k = list.findIndex(o => nearest(o.ours) - 5 <= ic && ic <= Math.min(nearest(o.actual), DATES.length - 1) + 5);
+    if (k >= 0 && list[k] !== q) setVq(s, k, true);
+  }, 120); }, { passive: true });
   // 고른 분기가 화면에 오도록 스크롤 (같은 종목에서 분기만 바꾸면 부드럽게 이동)
-  if (sameStock && prevLeft != null) { scr.scrollLeft = prevLeft; sc = visScale(); paint(sc); requestAnimationFrame(() => scr.scrollTo({ left: target, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); }
+  if (opt.keep && prevLeft != null) { scr.scrollLeft = prevLeft; sc = visScale(); paint(sc); }
+  else if (sameStock && prevLeft != null) { scr.scrollLeft = prevLeft; sc = visScale(); paint(sc); vfLock = Date.now() + 1200; requestAnimationFrame(() => scr.scrollTo({ left: target, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); }
   else { scr.scrollLeft = target; paint(sc); }
   const sc_ = scr;
   // 마우스로 끌어서 좌우 이동
@@ -972,10 +983,10 @@ document.addEventListener('click', e => {
   placeGliders();
 });
 // 검증 분기 바꾸기: 버튼과 '직접 선택' 둘 다 여기로
-function setVq(s, i){
+function setVq(s, i, keep){
   state.vq = i;
   const tabs = document.querySelector('.vf-tabs'); if (tabs) tabs.innerHTML = vfTabs(s);
-  placeGliders(); drawVerify(s);
+  placeGliders(); drawVerify(s, { keep });   // keep: 스크롤해서 바꾼 경우 → 차트 위치는 그대로
 }
 document.addEventListener('change', e => { if (e.target.matches('[data-vq-pick]')) { const m = location.hash.match(/^#stock-(\w+)/), s = m && byCode(m[1]); if (s) setVq(s, +e.target.value); return; } });
 document.addEventListener('change', e => { if (e.target.name === 'altShow') { state.altShow = { ...state.altShow, [e.target.value]: e.target.checked }; render(); } });
