@@ -774,12 +774,18 @@ function vfTabs(s){
   if (!list.length) return '';
   const hitN = q => { const d = vfDir(s, q); return (d.pR === d.aR) + (d.pO === d.aO); };
   // 맨 왼쪽 연도 선택 (기본: 지금 고른 분기의 연도 = 처음엔 올해) → 옆에 그 연도의 1~4분기 버튼
-  const y = list[cur].y, years = [...new Set(list.map(q => q.y))];
+  const nx = hasNext(s), onN = nx && isNextSel(),
+    y = onN ? s.next.y : list[cur].y, years = [...new Set([...(nx ? [s.next.y] : []), ...list.map(q => q.y)])];
   const pick = `<label class="vf-pick on"><span class="sr">연도 선택</span><select data-vy-pick aria-label="연도 선택">${years.map(v => `<option value="${v}"${v === y ? ' selected' : ''}>${v}년</option>`).join('')}</select><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></label>`;
   const chips = list.map((q, i) => [q, i]).filter(([q]) => q.y === y).sort((m, n) => m[0].q - n[0].q)
-    .map(([q, i]) => `<button class="vf-tab${i === cur ? ' on' : ''}" data-act="vq" data-v="${i}" aria-pressed="${i === cur}">${q.label}</button>`).join('');
-  return pick + chips;
+    .map(([q, i]) => { const on = !onN && i === cur; return `<button class="vf-tab${on ? ' on' : ''}" data-act="vq" data-v="${i}" aria-pressed="${on}">${q.label}</button>`; }).join('');
+  // 다음 분기 (실제 실적 발표 전): 예측만 있음
+  const nchip = nx && s.next.y === y ? `<button class="vf-tab${onN ? ' on' : ''}" data-act="vqn" aria-pressed="${onN}">${s.next.label}</button>` : '';
+  return pick + chips + nchip;
 }
+// 다음 분기 예측이 있으면 검증 박스에서 고를 수 있음 (처음엔 다음 분기가 선택됨)
+const hasNext = s => !!(s.next && s.next.fRev != null && s.next.fOp != null && s.next.prevRev != null && s.next.prevOp != null);
+const isNextSel = () => state.vqNext !== false;
 // 코스피·코스닥 지수 (market.json: 네이버 금융 일별 종가) → DATES 날짜에 맞춰 둠. 처음 필요할 때 한 번만 받음
 let MKTD = null, mktP = null;
 function loadMarket(){
@@ -909,7 +915,8 @@ let vfLock = 0;   // 분기 버튼으로 이동하는 동안은 스크롤 위치
 function renderVF2(s, q){
   const el = document.getElementById('vf2Chart'), st = document.getElementById('vf2Steps'); if (!el || !st || !q) return;
   const d = vfDir(s, q), PR = s.prices || FLAT, hasP = !!s.prices;
-  const a = nearest(q.ours), b = Math.min(nearest(q.actual), DATES.length - 1), c = q.prelim ? nearest(q.prelim) : null;
+  // 발표 전 분기(pend): 예측일부터 오늘까지만 띠로, 실제 실적 칸은 '발표 예정'
+  const pend = !q.reported, a = Math.min(nearest(q.ours), DATES.length - 1), b = pend ? DATES.length - 1 : Math.min(nearest(q.actual), DATES.length - 1), c = !pend && q.prelim ? nearest(q.prelim) : null;
   // 처음 보이는 구간: 예측 20일 전 ~ 실제 발표 20일 후. 전체 기간을 그려 두고 양옆으로 스크롤 (보이는 구간에 맞춰 세로 눈금 다시 잡음)
   const N = DATES.length, w0 = Math.max(0, a - 20), w1 = Math.min(N - 1, b + 20);
   const W = Math.max(300, el.clientWidth), R = 8, T = 30, B = 30, H = W < 600 ? 250 : 270;
@@ -920,7 +927,7 @@ function renderVF2(s, q){
   el.innerHTML = `<div class="vf2-sc" style="margin-left:${L}px"><div class="vf2-in" style="width:${FW}px"></div></div><svg class="vf2-ax" width="${L}" height="${H}" aria-hidden="true"></svg>`;
   const sc = el.querySelector('.vf2-sc'), inner = el.querySelector('.vf2-in'), ax = el.querySelector('.vf2-ax');
   const IX = state.showIdx && MKTD ? MKTD[idxOf(s)[0]] : null;
-  const marks = [[a, '노스트라 예측', 'var(--marker)'], ...(c != null && c > a && c < b ? [[c, '잠정실적 발표', 'var(--paper)']] : []), [b, '실제 실적 발표', 'var(--ink)']];
+  const marks = pend ? [[a, '노스트라 예측', 'var(--marker)']] : [[a, '노스트라 예측', 'var(--marker)'], ...(c != null && c > a && c < b ? [[c, '잠정실적 발표', 'var(--paper)']] : []), [b, '실제 실적 발표', 'var(--ink)']];
   const paint = () => {
   const sl = sc.scrollLeft, i0 = Math.max(0, Math.floor((sl - 4) / px)), i1 = Math.min(N - 1, Math.ceil((sl + VW) / px));
   const vs = PR.slice(i0, i1 + 1); let lo = Math.min(...vs), hi = Math.max(...vs); const pd = (hi - lo) * 0.12 || 1; lo -= pd; hi += pd;
@@ -966,6 +973,12 @@ function renderVF2(s, q){
   st.className = 'vf2-steps n' + marks.length;
   const kind = ['pred', ...(marks.length === 3 ? ['pre'] : []), 'act'];
   st.innerHTML = marks.map(([i, t], n) => `<div class="vf2-step ${kind[n]}"><div class="vf2-h"><span class="vf2-n">${n + 1}</span><b>${t}</b><small>${md(DATES[i])}</small></div>${body[n]}</div>`).join('');
+  if (pend) {
+    const due = q.prelim || q.actual, dd = dday(due);
+    st.className = 'vf2-steps n2';
+    st.innerHTML = `<div class="vf2-step pred"><div class="vf2-h"><span class="vf2-n">1</span><b>노스트라 예측</b><small>${md(DATES[a])}</small></div>${body[0]}</div>`
+      + `<div class="vf2-step act pend"><div class="vf2-h"><span class="vf2-n">2</span><b>실제 실적 발표</b><small>${due ? md(due) + ' 예정' : '예정'}</small></div><p class="vf2-note">아직 발표 전이에요${dd != null && dd > 0 ? ` · D-${dd}` : ''}</p></div>`;
+  }
 }
 // 예측 구간 띠 글자: 증가는 빨강, 감소는 파랑
 // 띠 글자 폭 (글자 뒤 흰 바탕을 글자만큼만 깔려고)
@@ -981,7 +994,7 @@ function drawVerify(s, opt = {}){
   renderCompare(s, q);
   renderScore(s, q);
   renderPV(s, q);
-  renderVF2(s, q);
+  renderVF2(s, isNextSel() && hasNext(s) ? s.next : q);
   const a = nearest(q.ours), b = Math.min(nearest(q.actual), DATES.length - 1), c = q.prelim ? nearest(q.prelim) : null;
   const i0 = Math.max(0, a - 10), i1 = Math.min(DATES.length - 1, b + 10);   // 처음 보이는 범위 (고른 분기)
   // 좌우로 스크롤할 수 있는 전체 범위: 가장 오래된 검증 분기부터 오늘까지
@@ -1270,6 +1283,7 @@ document.addEventListener('click', e => {
     case 'fold2': { state.q2Open = !state.q2Open; document.getElementById('q2Body').hidden = !state.q2Open; t.setAttribute('aria-expanded', state.q2Open); t.querySelector('.fl').textContent = state.q2Open ? '접기' : '펼치기'; if (state.q2Open) drawQuarter2(s); break; }
     case 'fold': { state.priceOpen = !state.priceOpen; const body = document.getElementById('priceBody'); body.hidden = !state.priceOpen; t.setAttribute('aria-expanded', state.priceOpen); t.querySelector('.fl').textContent = state.priceOpen ? '접기' : '펼치기'; if (state.priceOpen) drawPrice(s); break; }
     case 'vq': setVq(s, +v); break;
+    case 'vqn': setVq(s, state.vq ?? 0, false, true); break;
     case 'favRow': { const f = store.get('fav', []); const on = !f.includes(v); store.set('fav', on ? [...f, v] : f.filter(c => c !== v)); render(); const hb = document.querySelector(`.heart-btn[data-v="${v}"]`); if (hb && on) hb.classList.add('heart-pop'); toast(on ? '관심 종목에 추가했어요' : '관심 종목에서 뺐어요'); break; }
     case 'fav': { const f = store.get('fav', []); const on = !f.includes(s.code); store.set('fav', on ? [...f, s.code] : f.filter(c => c !== s.code)); render(); if (on) document.querySelectorAll('[data-act="fav"]').forEach(b => b.classList.add('heart-pop')); toast(on ? '관심 종목에 추가했어요' : '관심 종목에서 뺐어요'); break; }
     case 'pop': state.pop = !state.pop; render(); break;
@@ -1288,13 +1302,13 @@ document.addEventListener('click', e => {
   placeGliders();
 });
 // 검증 분기 바꾸기: 버튼과 '직접 선택' 둘 다 여기로
-function setVq(s, i, keep){
-  state.vq = i;
+function setVq(s, i, keep, next = false){
+  state.vq = i; state.vqNext = next;
   document.querySelectorAll('.vf-tabs').forEach(t => { t.innerHTML = vfTabs(s); });
   placeGliders(); drawVerify(s, { keep });   // keep: 스크롤해서 바꾼 경우 → 차트 위치는 그대로
 }
 document.addEventListener('change', e => { if (e.target.matches('[data-idx-toggle]')) { state.showIdx = e.target.checked; document.querySelectorAll('[data-idx-toggle]').forEach(c => { c.checked = state.showIdx; }); const s = byCode(parse()[1]); if (s) drawVerify(s, { keep: true }); } });
-document.addEventListener('change', e => { if (e.target.matches('[data-vy-pick]')) { const m = location.hash.match(/^#stock-(\w+)/), s = m && byCode(m[1]); if (s) { const i = vfAll(s).findIndex(q => q.y === +e.target.value); if (i >= 0) setVq(s, i); } return; } });
+document.addEventListener('change', e => { if (e.target.matches('[data-vy-pick]')) { const m = location.hash.match(/^#stock-(\w+)/), s = m && byCode(m[1]); if (s) { const yv = +e.target.value; if (hasNext(s) && s.next.y === yv) { setVq(s, state.vq ?? 0, false, true); return; } const i = vfAll(s).findIndex(q => q.y === yv); if (i >= 0) setVq(s, i); } return; } });
 document.addEventListener('change', e => { if (e.target.matches('[data-vq-pick]')) { const m = location.hash.match(/^#stock-(\w+)/), s = m && byCode(m[1]); if (s) setVq(s, +e.target.value); return; } });
 document.addEventListener('change', e => { if (e.target.name === 'altShow') { state.altShow = { ...state.altShow, [e.target.value]: e.target.checked }; render(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.pop) { state.pop = false; render(); } });

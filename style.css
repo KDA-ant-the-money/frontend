@@ -843,7 +843,9 @@ body.is-home{overflow:hidden}
 .vf2-a{text-align:right}
 .vf2-hit{font-style:normal;font-weight:700;text-align:center}
 .vf2-hit.ok{color:var(--marker-ink)}.vf2-hit.ng{color:var(--ink-3)}
-.vf2-note{font-size:12px;color:var(--ink-2);margin:0;line-height:1.5}
+.vf2-note{font-size:14px;color:var(--ink-2);margin:0;line-height:1.75}
+.vf2-step.pend .vf2-n{background:var(--paper);color:var(--ink-3);border:1.5px dashed var(--ink-3)}
+.vf2-step.pend .vf2-h b{color:var(--ink-2)}
 
 /* 적중률 차트: 누르고 싶은 점 (예측·실제) */
 .vf-hot{cursor:pointer;outline:none}
