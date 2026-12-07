@@ -708,8 +708,9 @@ body.is-home{overflow:hidden}
 .vf-scroll:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
 
 /* 노스트라 적중률: 주가 범례 + 지수(코스피/코스닥) 배경 켜고 끄기 */
-.vf-opts{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin:-4px 0 14px}
-#sec-verify .vf-tabs{margin-bottom:22px}
+.vf-opts{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin:-4px 0 22px}
+.vf-bar{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:22px}
+.vf-bar .vf-tabs,.vf-bar .vf-opts{margin:0}
 .vf-lg{display:inline-flex;align-items:center;gap:6px}
 .vf-lg small{color:var(--ink-3);font-size:12px}
 .vf-idx{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;color:var(--ink)}
