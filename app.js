@@ -211,7 +211,7 @@ window.addEventListener('hashchange', () => { state.pop = false; render(); windo
 // 종목 화면 왼쪽 메뉴: [구역 id, 이름, 아이콘]
 const DNAV = [
   ['sec-sum', '요약', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>'],
-  ['sec-verify', '노스트라 적중률', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M5.3 8.2 L7.2 10 L10.8 6"/></svg>'],
+  ['sec-vf2', '노스트라 적중률', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M5.3 8.2 L7.2 10 L10.8 6"/></svg>'],
   ['sec-quarter', '분기별 실적 예측', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14 V8 M8 14 V3 M13 14 V6"/></svg>'],
   ['sec-alt', '대체데이터', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 L14 5 L8 8 L2 5 Z"/><path d="M2 8.5 L8 11.5 L14 8.5"/></svg>'],
   ['sec-sim', '비슷한 종목', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.8" cy="8" r="3.8"/><circle cx="10.2" cy="8" r="3.8"/></svg>'],
@@ -485,7 +485,7 @@ function Detail(s){
     </section>
 
     <div class="stack">
-      <section class="panel" id="sec-verify" aria-labelledby="vf-title">
+      <section class="panel" id="sec-verify" style="display:none" aria-hidden="true" aria-labelledby="vf-title">
         <div class="panel-head">
           <div><h2 id="vf-title">노스트라 예측과 실제 실적 비교</h2></div>
         </div>
