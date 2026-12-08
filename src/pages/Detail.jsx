@@ -55,7 +55,10 @@ function IdxToggle({ s }){
 const go = (e, h) => { if (e.target.closest('a')) return; location.hash = h; };
 const Fold = ({ act, open, ctl, onClick }) => <button className="fold" data-act={act} aria-expanded={open} aria-controls={ctl} onClick={onClick}><span className="fl">{open ? '접기' : '펼치기'}</span> <span className="chev" aria-hidden="true">▾</span></button>;
 
+// 마지막으로 그린 종목 (12-08): AI 분석을 켜 둔 채 다른 종목으로 가면 새 종목에서는 꺼진 상태로 시작
+let lastCode = null;
 export default function Detail({ s, hv }){
+  if (lastCode !== s.code) { if (lastCode !== null && state.ai) { state.ai = false; closeAIPanel(); } lastCode = s.code; }
   const fav = store.get('fav', []).includes(s.code);
   const altKey = { hit: a => a.hit ?? -1, err: a => a.err ?? 999 }[state.altSort.k];
   const alts = [...s.alts].sort((a, b) => (altKey(a) - altKey(b)) * state.altSort.d);
@@ -76,7 +79,7 @@ export default function Detail({ s, hv }){
     if (state.ai) { state.ai = false; closeAIPanel(); soft(); current.draw && current.draw(); return; }
     state.ai = true; soft(); drawVerify(s, { keep: true });
   };
-  useEffect(() => () => closeAIPanel(), [s.code]);   // 다른 화면으로 가면 패널을 닫음
+  useEffect(() => () => { closeAIPanel(); state.ai = false; }, [s.code]);   // 다른 화면으로 가면 패널을 닫고 AI 분석도 끔
   const fold3 = () => { state.pvOpen = !state.pvOpen; soft(); if (state.pvOpen) { const l = vfAll(s); renderPV(s, l[Math.min(state.vq ?? 0, l.length - 1)]); } };
   const fold2 = () => { state.q2Open = !state.q2Open; soft(); if (state.q2Open) drawQuarter2(s); };
   const fold = () => { state.priceOpen = !state.priceOpen; soft(); if (state.priceOpen) drawPrice(s); };
@@ -84,7 +87,7 @@ export default function Detail({ s, hv }){
   // 판정한 분기가 MIN_N개 미만이면 비율 대신 '데이터 부족' (12-08: 신규 상장 회사 등)
   const few = (n) => <b className="few" title={n ? `판정한 분기가 ${n}개뿐이라 비율을 내지 않았어요 (${MIN_N}개부터)` : `아직 판정한 분기가 없어요 (${MIN_N}개부터 계산)`}>데이터 부족</b>;
   const hit = (k, v, n) => <div className="m2" key={k}><span>{k}</span><span className="ebar hit" aria-hidden="true"><i style={{ width: (fewData(v, n) ? 0 : Math.min(100, v).toFixed(1)) + '%' }}></i></span>{fewData(v, n) ? few(n) : <b>{Math.round(v) + '%'}</b>}</div>;
-  const err = (k, v, n) => <div className="m2" key={k}><span>{k}</span><span className="ebar" aria-hidden="true"><i className={!fewData(v, n) && v <= 5 ? 'good' : ''} style={{ width: (fewData(v, n) ? 0 : Math.min(100, v / 50 * 100).toFixed(1)) + '%' }}></i></span>{fewData(v, n) ? few(n) : <b>{v.toFixed(1) + '%'}</b>}</div>;
+  const err = (k, v, n) => <div className="m2" key={k}><span>{k}</span><span className="ebar" aria-hidden="true"><i className={!fewData(v, n) && v <= 5 ? 'good' : ''} style={{ width: (fewData(v, n) ? 0 : Math.min(100, v).toFixed(1)) + '%' }}></i></span>{fewData(v, n) ? few(n) : <b>{v.toFixed(1) + '%'}</b>}</div>;
   const listed = listedLabel(s.listedOn);
 
   return (<>
@@ -111,11 +114,11 @@ export default function Detail({ s, hv }){
           <div className="sum2-f"><span>{s.next.label} 예상 매출 <b>{eok(s.next.fRev)}원</b></span><span>예상 영업이익 <b>{eok(s.next.fOp)}원</b></span></div>
         </div>
         <div className="sum2-c">
-          <div className="sum2-k"><b>적중률<span className="help" tabIndex="0" aria-label="적중률 설명">?<span className="tipbox tip-r" role="tooltip">작년 같은 분기보다 실적이 늘지·줄지 <em>방향을 맞힌 비율</em>이에요. {s.hitRevN ? `2021년 2분기부터 ${s.hitRevN}개 분기` : '전체 분기'} 기준이에요.</span></span></b></div>
+          <div className="sum2-k"><b>적중률<span className="help" tabIndex="0" aria-label="적중률 설명">?<span className="tipbox tip-r" role="tooltip">실적이 작년 같은 분기보다 늘지 줄지 미리 예측하고, <em>실제 발표와 맞은 비율</em>이에요. {s.hitRevN ? `2021년 2분기부터 ${s.hitRevN}개 분기` : '전체 분기'} 기준이에요.</span></span></b></div>
           {hit('매출', s.hitRev, s.hitRevN)}{hit('영업이익', s.hitOp, s.hitOpN)}
         </div>
         <div className="sum2-c">
-          <div className="sum2-k"><b>오차율<span className="help" tabIndex="0" aria-label="오차율 설명">?<span className="tipbox tip-r" role="tooltip">예측이 실제와 얼마나 차이 났는지(|예측 − 실제| ÷ |실제|)의 <em>중앙값</em>이에요. {s.errRevN ? `2021년 2분기부터 ${s.errRevN}개 분기` : '전체 분기'} 기준이에요.</span></span></b></div>
+          <div className="sum2-k"><b>오차율<span className="help" tabIndex="0" aria-label="오차율 설명">?<span className="tipbox tip-r" role="tooltip">예측한 금액이 실제 발표 금액과 <em>몇 % 차이 났는지</em>예요. 분기마다 잰 값 중 가운데 값이고, 낮을수록 정확해요. 영업이익은 0에 가까울 때 부풀지 않게 매출의 3%를 더해 나눠요. {s.errRevN ? `2021년 2분기부터 ${s.errRevN}개 분기` : '전체 분기'} 기준이에요.</span></span></b></div>
           {err('매출', s.errRev, s.errRevN)}{err('영업이익', s.errOp, s.errOpN)}
         </div>
       </div>

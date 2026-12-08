@@ -344,7 +344,7 @@ function renderVF2(s, q){
   // 아직 안 온 날: 마지막 주가에서 회색 점선 직선
   if (NN > N) { const yl = y(PR[N - 1]).toFixed(1); g += `<line x1="${x(N - 1).toFixed(1)}" x2="${x(NN - 1).toFixed(1)}" y1="${yl}" y2="${yl}" stroke="var(--ink-3)" stroke-width="1.8" stroke-dasharray="5 5"/>`; }
   marks.forEach(([i, , fill], n) => { const xi = x(i), yi = y(PY(i));
-    g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${(yi + 7).toFixed(1)}" y2="${H - B - 20}" stroke="var(--ink-3)" stroke-dasharray="3 3"/><circle cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="6" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 2}"/><circle cx="${xi.toFixed(1)}" cy="${H - B - 11}" r="9" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 1.5}"/><text x="${xi.toFixed(1)}" y="${H - B - 11}" dy=".36em" text-anchor="middle" font-size="11" font-weight="700" fill="${fill === 'var(--ink)' ? 'var(--paper)' : 'var(--ink)'}">${n + 1}</text>`; });
+    g += `<line x1="${xi.toFixed(1)}" x2="${xi.toFixed(1)}" y1="${(yi + 7).toFixed(1)}" y2="${H - B - 20}" stroke="var(--ink-3)" stroke-dasharray="3 3"/><circle cx="${xi.toFixed(1)}" cy="${yi.toFixed(1)}" r="6" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 2}"/><circle cx="${xi.toFixed(1)}" cy="${H - B - 11}" r="9" fill="${fill}" stroke="var(--ink)" stroke-width="${fill === 'var(--ink)' ? 0 : 1.5}"/><text x="${xi.toFixed(1)}" y="${H - B - 11}" dy=".36em" text-anchor="middle" font-size="11" font-weight="700" fill="${fill === 'var(--ink)' ? 'var(--paper)' : fill === 'var(--marker)' ? 'var(--on-marker)' : 'var(--ink)'}">${n + 1}</text>`; });
   // 발표 전 ②③: 날짜를 모르므로 오늘 뒤 빈 자리에 '?'만 (위치는 날짜가 아님)
   if (tbd && ext.length) { const xs = [N + ext.length * .35, N + ext.length * .75].map(v => x(Math.round(v)));
     g += `<rect x="${x(N - 1).toFixed(1)}" y="${T}" width="${(x(NN - 1) - x(N - 1)).toFixed(1)}" height="${H - T - B}" fill="url(#vf2Hatch)"/><defs><pattern id="vf2Hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--pencil-soft)" stroke-width="1.5"/></pattern></defs>`;
@@ -462,7 +462,7 @@ function renderAI(s, q){
     (mode === 'band' ? loadAI(s.code, fq) : askAI(s.code, fq, si, mode, question)).then(r => { if (state.aiAsk === my) body.innerHTML = aiCardHTML(r, mode === 'band' ? null : { title, sel: si, inPop: true }); })
       .catch(e => { if (state.aiAsk === my) body.innerHTML = `<p class="note">${esc(e.message)}</p>`; });
   };
-  const popHead = si => `<div class="ai-pop-h"><b>${aiMd(si.from)} ~ ${aiMd(si.to)}</b><small>${si.n}거래일${si.ch == null ? '' : ` · <em class="${si.ch >= 0 ? 'up' : 'down'}">${pct(si.ch)}</em>`}${si.band ? ' · 노스트라 예측 구간' : ''}</small><button class="ai-x" type="button" aria-label="고른 구간 지우기">×</button></div>`;
+  const popHead = si => `<div class="ai-pop-h"><b>${aiMd(si.from)} ~ ${aiMd(si.to)}</b><small>${si.n}거래일${si.ch == null ? '' : ` · <em class="${si.ch >= 0 ? 'up' : 'down'}">${pct(si.ch)}</em>`}</small><button class="ai-x" type="button" aria-label="고른 구간 지우기">×</button></div>`;
   const openPop = si => {
     pop.classList.remove('ans');
     // React판: 질문 단추는 작은 칩(줄바꿈), 입력칸은 패널 맨 아래
@@ -518,6 +518,64 @@ function renderAI(s, q){
   if (!sel && start == null && isOpen()) setPanel(false);
 }
 // 카드: 결론·숫자 칸·핵심 세 가지·칸별 정리·근거. q가 있으면 고른 구간 질문의 답
+// ── AI 답변 그림 (12-08 사용자: "표나 시각적으로") ─────────────────────
+// 숫자는 전부 서버가 계산한 j.viz 그대로 (AI가 쓴 숫자 아님). 글은 AI 답변이 근거와 함께 따로 보여 줌
+const VZ_CAUSE = { news: '기사', report: '리포트', dart: '공시', us: '미국 발표', lockup: '보호예수', react: '시황 기사' };
+const vzMd = d => (d || '').slice(5).replace('-', '/');
+function vizCurve(z){
+  const C = z.curve || []; if (C.length < 2) return '';
+  const W = 420, H = 180, L = 42, R = 10, T = 16, B = 24;
+  const vals = C.flatMap(([, a, b]) => b == null ? [a] : [a, b]);
+  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals); const pd = (hi - lo) * 0.1 || 1; lo -= pd; hi += pd;
+  const x = i => L + i / (C.length - 1) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const ix = d => { const i = C.findIndex(([dd]) => dd >= d); return i < 0 ? C.length - 1 : i; };
+  const line = k => C.map((r, i) => r[k] == null ? '' : `${i && C[i - 1][k] != null ? 'L' : 'M'}${x(i).toFixed(1)},${y(r[k]).toFixed(1)}`).join('');
+  const step = (hi - lo) / 3, p10 = 10 ** Math.floor(Math.log10(step)), f = step / p10, st = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p10;
+  let grid = ''; for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="vz-g${Math.abs(v) < 1e-9 ? ' z' : ''}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="vz-ax">${v > 0 ? '+' : ''}${+v.toFixed(1)}%</text>`;
+  const last = C[C.length - 1];
+  const mv = (z.moves || []).map((m, n) => { const i = ix(m.day), v = C[i][1]; return `<g class="vz-pt" data-vm="${n}" tabindex="0" role="button" aria-label="${vzMd(m.day)} ${pct(m.ret)} 원인 후보 보기"><circle cx="${x(i)}" cy="${y(v)}" r="14" fill="transparent"/><circle cx="${x(i)}" cy="${y(v)}" r="6" class="${m.ret >= 0 ? 'up' : 'down'}"/><text x="${x(i)}" y="${y(v) + (m.ret >= 0 ? -11 : 19)}" text-anchor="middle" class="vz-pl">${n + 1}</text></g>`; }).join('');
+  const lk = (z.lockups || []).filter(o => o.d >= C[0][0] && o.d <= last[0]).map(o => { const i = ix(o.d); return `<g class="vz-lk"><path d="M${x(i)},${H - B + 2} l5,8 h-10z"/><title>${vzMd(o.d)} 보호예수 해제 ${esc(o.text)}${o.pct == null ? '' : ` (발행주식의 ${o.pct}%)`}</title></g>`; }).join('');
+  const ticks = [0, Math.floor((C.length - 1) / 2), C.length - 1].map((i, n) => `<text x="${x(i)}" y="${H - 6}" text-anchor="${['start', 'middle', 'end'][n]}" class="vz-ax">${vzMd(C[i][0])}</text>`).join('');
+  return `<figure class="vz-box"><figcaption><b>주가 흐름</b><span class="vz-key"><i class="k-me"></i>이 종목 ${pct(last[1])}${last[2] == null ? '' : `<i class="k-ix"></i>${esc(z.idx_name || '지수')} ${pct(last[2])}`}${(z.lockups || []).length ? '<i class="k-lk"></i>보호예수 해제' : ''}</span></figcaption>
+    <svg viewBox="0 0 ${W} ${H}" class="vz-svg" role="img" aria-label="구간 누적 등락 그래프">${grid}<path d="${line(2)}" class="vz-ix"/><path d="${line(1)}" class="vz-me"/>${lk}${mv}${ticks}</svg>
+    ${(z.moves || []).length ? `<p class="vz-hint">번호 점을 누르면 그날 원인 후보가 열려요</p>` : ''}</figure>`;
+}
+function vizMoves(z){
+  const M = z.moves || []; if (!M.length) return '';
+  return `<div class="vz-mvs">${M.map((m, n) => `<details class="vz-mv" data-vmd="${n}"${n === 0 ? ' open' : ''}><summary><span class="vz-n ${m.ret >= 0 ? 'up' : 'down'}">${n + 1}</span><b>${m.n > 1 ? `${vzMd(m.prev)}~${vzMd(m.day)}` : vzMd(m.day)}</b><b class="${m.ret >= 0 ? 'up' : 'down'}">${pct(m.ret)}</b><small>시장 감안 ${pct(m.abn)}p · ${esc(m.cls)}</small><i class="chev" aria-hidden="true">▾</i></summary>
+    ${m.causes.length ? `<ul>${m.causes.map(c => `<li><span class="vz-ct t-${c.type}">${VZ_CAUSE[c.type] || c.type}</span>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.text)}</a>` : esc(c.text)}<small>${esc(c.date)}${c.note ? ` · ${esc(c.note)}` : ''}</small></li>`).join('')}</ul>` : '<p class="vz-none">이 시간대에 확인된 소식이 없어요</p>'}</details>`).join('')}
+    <p class="vz-hint">시간이 맞는 소식일 뿐, 원인이라고 단정할 수는 없어요</p></div>`;
+}
+function vizForecast(z){
+  const F = z.forecast; if (!F) return '';
+  const E = v => v == null ? null : v / 1e8;
+  const rows = F.rows.map(r => { const items = [['작년 같은 분기', E(r.ly), 'ly'], ['노스트라 예측', E(r.pred), 'pred'], ['잠정실적', E(r.prelim), 'pre'], ['실제 실적', E(r.actual), 'act']].filter(([, v]) => v != null);
+    if (!items.length) return '';
+    const mx = Math.max(...items.map(([, v]) => Math.abs(v))) || 1;
+    return `<div class="vz-fr"><p class="vz-fk">${r.k}</p>${items.map(([k, v, c]) => `<div class="vz-bar"><span>${k}</span><span class="vz-track"><i class="b-${c}${v < 0 ? ' neg' : ''}" style="width:${Math.max(1.5, Math.abs(v) / mx * 100).toFixed(1)}%"></i></span><b>${eok(v)}</b></div>`).join('')}</div>`; }).join('');
+  if (!rows) return '';
+  const done = F.rows.some(r => r.actual != null);
+  return `<figure class="vz-box"><figcaption><b>${esc(F.fq.replace(/^20(\d\d)Q/, '$1.') )}Q 예측과 실적</b><span class="vz-key">${done ? '실적 발표 끝' : '실적 발표 전 · 예측과 작년만'}</span></figcaption>${rows}</figure>`;
+}
+function vizPeers(z){
+  const P = z.peers; if (!P || !P.list.length) return '';
+  const mx = Math.max(...P.list.map(r => Math.abs(r.ret)), 1);
+  return `<figure class="vz-box"><figcaption><b>같은 업종과 비교</b><span class="vz-key">${esc(P.group)} ${P.n}곳${P.me ? ` 중 <em>${P.me.rank}위</em>` : ''} · 중앙값 ${pct(P.median)}</span></figcaption>
+    <div class="vz-peers">${P.list.map((r, i) => `${i && r.rank - P.list[i - 1].rank > 1 ? '<p class="vz-gap">⋯</p>' : ''}<div class="vz-pr${r.me ? ' me' : ''}"><span class="vz-pn"><small>${r.rank}</small>${esc(r.name)}</span><span class="vz-dv"><i class="${r.ret >= 0 ? 'up' : 'down'}" style="width:${(Math.abs(r.ret) / mx * 50).toFixed(1)}%;${r.ret >= 0 ? 'left:50%' : `right:50%`}"></i></span><b class="${r.ret >= 0 ? 'up' : 'down'}">${pct(r.ret)}</b></div>`).join('')}</div>
+    <p class="vz-hint">많이 오른 5곳·많이 내린 2곳과 이 종목. 주 단위 종가로 잰 근사값이에요</p></figure>`;
+}
+function vizHTML(z){
+  if (!z) return '';
+  const parts = [vizCurve(z), vizMoves(z), vizForecast(z), vizPeers(z)].filter(Boolean);
+  return parts.length ? `<p class="ai-lbl">한눈에 보기</p><div class="vz">${parts.join('')}</div>` : '';
+}
+// 그래프의 번호 점을 누르면 그 움직임 칸을 열고 보여 줌
+if (typeof document !== 'undefined' && !window.__vzBound) {
+  window.__vzBound = true;
+  const go = e => { const p = e.target.closest?.('[data-vm]'); if (!p) return; const box = p.closest('.vz'); const d = box?.querySelector(`[data-vmd="${p.dataset.vm}"]`); if (!d) return; box.querySelectorAll('.vz-mv').forEach(x => { x.open = x === d; }); d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); };
+  document.addEventListener('click', go);
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { if (e.target.closest?.('[data-vm]')) { e.preventDefault(); go(e); } } });
+}
 function aiCardHTML(j, q){
   const v = j.view || { headline: null, key_points: [], sections: [] }, f = j.facts || {}, src = j.sources || [];
   const num = (x, fn) => x == null ? '-' : fn(x);
@@ -535,6 +593,7 @@ function aiCardHTML(j, q){
       ${hasText && v.headline ? `<p class="ai-hl">${esc(v.headline.text)}${aiCite(v.headline, src)}</p>` : `<p class="ai-hl muted">${esc(j.error || 'AI 글을 준비하고 있어요')}. 아래 숫자와 근거는 코드가 계산한 값이에요.</p>`}
     </div>
     <div class="ai-cells">${cells.map(([k, val, cls, sub]) => `<div class="ai-cell"><small>${k}</small><b class="${cls}">${val}</b><em>${sub}</em></div>`).join('')}</div>
+    ${vizHTML(j.viz)}
     ${v.key_points.length ? `<p class="ai-lbl">핵심 세 가지</p><ol class="ai-keys">${v.key_points.map(l => `<li>${esc(l.text)}${aiCite(l, src)}</li>`).join('')}</ol>` : ''}
     ${v.sections.length ? `<p class="ai-lbl">갈래별 정리</p><div class="ai-secs">${v.sections.map((x, i) => `<details class="ai-sec" style="--tc:${AI_TONE[x.tone] || 'var(--ink-3)'}"${i === 0 ? ' open' : ''}><summary><b>${esc(x.title)}</b>${aiTag(x.tag, x.tone)}<span class="ai-sum">${x.summary ? esc(x.summary.text) : ''}</span><i class="chev" aria-hidden="true">▾</i></summary>${x.bullets.length ? `<ul>${x.bullets.map(l => `<li>${esc(l.text)}${aiCite(l, src)}</li>`).join('')}</ul>` : ''}</details>`).join('')}</div>` : ''}
     <details class="ai-src"><summary>근거 ${src.length}개 보기</summary><ol>${src.map((x, n) => `<li id="ai-src-${n}"><span class="ai-sk">${AI_KIND[x.kind] || x.kind}</span>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}${x.published_at ? `<small>${esc(x.published_at.slice(0, 10))}</small>` : ''}</li>`).join('')}</ol></details>

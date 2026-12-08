@@ -54,7 +54,7 @@ export function MeDialog(){
   const ref = useRef(openMe); ref.current = openMe;
   useEffect(() => dlgBus.on(k => { if (k === 'me') ref.current(); }), []);
   const fail = err => toast(err.message || '요청에 실패했어요');
-  const logout = async () => { await api('/api/auth/logout', { method: 'POST' }).catch(() => null); auth.set(null); close(); toast('로그아웃했어요'); };
+  const logout = async () => { await api('/api/auth/logout', { method: 'POST' }).catch(() => null); auth.set(null); store.set('fav', []); render(); close(); toast('로그아웃했어요'); };   // 로그아웃하면 이 기기 하트도 비움 (다른 계정 하트가 남지 않게)
   const kalerts = async e => { const t = e.target;
     try {
       if (t.dataset.c !== '1') { t.checked = false; await kakaoConnect(); return; }
@@ -82,7 +82,7 @@ export function MeDialog(){
     const rows = w.length ? w.map(x => <li key={x.stock_code}><a href={`#stock-${x.stock_code}`} data-act="dlgClose" onClick={close}>{x.companies?.name || x.stock_code}</a>
         <label><input type="checkbox" data-act="wtoggle" data-v={x.stock_code} data-k="alert_pred" defaultChecked={!!x.alert_pred} onChange={wtoggle}/>예측</label>
         <label><input type="checkbox" data-act="wtoggle" data-v={x.stock_code} data-k="alert_real" defaultChecked={!!x.alert_real} onChange={wtoggle}/>실적</label>
-        {(k.connected && k.can_send) || psub ? <SendBtn x={x}/> : null}
+        {(k.connected && k.can_send && k.alerts_on !== false) || psub ? <SendBtn x={x}/> : null}
         <button className="me-x" data-act="wdel" data-v={x.stock_code} aria-label={`${x.companies?.name || x.stock_code} 빼기`} onClick={() => wdel(x.stock_code)}>✕</button></li>)
       : <li className="me-empty">종목 화면에서 ♡를 누르면 여기에 담겨요</li>;
     body = <>

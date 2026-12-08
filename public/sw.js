@@ -6,7 +6,7 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: '노스트라', body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || '노스트라', {
-    body: d.body || '', tag: d.tag, renotify: !!d.tag, icon: 'icon.svg', badge: 'icon.svg', data: { url: d.url || '/' },
+    body: d.body || '', tag: d.tag, renotify: !!d.tag, icon: 'icon-192.png', data: { url: d.url || '/' },
   }));
 });
 

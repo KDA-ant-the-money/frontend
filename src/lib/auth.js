@@ -55,10 +55,19 @@ export async function loginWith(provider){
   } catch (e) { toast(e.message || '로그인 주소를 받지 못했어요'); }
 }
 export const watchBody = () => ({ alert_alt: true, alert_pred: true, alert_real: true });
-/** 로그인 직후: 이 브라우저에 하트한 종목을 내 관심 종목(백엔드)에 올림 */
+/** 로그인 직후: 이 브라우저에 하트한 종목을 내 관심 종목(백엔드)에 올린 뒤, 서버 목록을 내려받아 하트를 맞춤 */
 export async function syncFav(){
   const f = store.get('fav', []);
   await Promise.all(f.map(c => api(`/api/watchlist/${c}`, { method: 'PUT', body: JSON.stringify(watchBody()) }).catch(() => null)));
+  await pullFav();
+}
+/** 서버 관심 종목 → 이 브라우저 하트 (같은 계정이면 다른 기기에서 담은 종목도 보이게, 12-07 옛 화면 → 12-08 React로 옮김) */
+export async function pullFav(){
+  try {
+    const w = (await api('/api/watchlist')).watchlist || [];
+    const codes = w.map(x => x.stock_code);
+    if (JSON.stringify([...codes].sort()) !== JSON.stringify([...store.get('fav', [])].sort())) { store.set('fav', codes); (await import('./state.js')).render(); }
+  } catch { /* 로그인 만료 등: 하트는 그대로 */ }
 }
 /** 하트를 누른 뒤: 로그인했으면 백엔드에도 같은 상태로 (원본 두 번째 click 처리) */
 export function syncFavOne(code){
