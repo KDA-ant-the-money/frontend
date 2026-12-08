@@ -16,7 +16,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
-<div id="root"></div>
+<div id="root"><div class="boot" role="status" aria-live="polite"><i></i><span>불러오는 중</span></div></div>
+<style>/* 첫 접속 (12-08): 화면 자료(/api/screen)를 받기 전까지 빈 화면 대신 보임. React가 그리면 사라짐 */
+.boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink-3,#888);font:500 14px/1.4 Pretendard Variable,Pretendard,system-ui,sans-serif}
+.boot i{width:28px;height:28px;border-radius:50%;border:3px solid var(--pencil-soft,#ddd);border-top-color:var(--ink,#111);animation:boot-spin .8s linear infinite}
+@keyframes boot-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.boot i{animation-duration:2.4s}}</style>
 <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
