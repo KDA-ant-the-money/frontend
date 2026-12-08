@@ -848,9 +848,7 @@ function drawAlt(s, a){
     if (!cp.length) return '';
     return key === 'rev'
       ? `<path d="${path(comps.rev)}" fill="none" stroke="var(--ink)" stroke-width="2"/>` + cp.map(p => `<rect x="${(p[0] - 3.5).toFixed(1)}" y="${(p[1] - 3.5).toFixed(1)}" width="7" height="7" fill="var(--ink)"/>`).join('')
-      : `<path d="${path(comps.op)}" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-dasharray="5 4"/>` + cp.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="var(--paper)" stroke="var(--ink-3)" stroke-width="2"/>`).join('')
-        // 적자가 낀 분기: % 대신 0 선 위에 표시
-        + (s.opTurnQs || []).map((t, i) => i < m0 || !t ? '' : `<g><title>${QS[i].label} 영업이익 ${t}</title><path d="M${(x(i) - 4.5).toFixed(1)} ${y(0).toFixed(1)}l4.5 -4.5 4.5 4.5 -4.5 4.5z" fill="${t === '흑자 전환' ? 'var(--up)' : 'var(--down)'}"/><text x="${x(i).toFixed(1)}" y="${(y(0) + (t === '흑자 전환' ? -10 : 18)).toFixed(1)}" class="ax" text-anchor="middle" style="font-size:11px">${t}</text></g>`).join('');
+      : `<path d="${path(comps.op)}" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-dasharray="5 4"/>` + cp.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="var(--paper)" stroke="var(--ink-3)" stroke-width="2"/>`).join('');
   }).join('');
   box.innerHTML = `<div class="tip"></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(a.name)}와 ${esc(s.name)} 실제 실적 비교">${g}${compSvg}<path d="${path(a.series)}" fill="none" stroke="var(--alt)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><line class="xh" y1="${T}" y2="${H - B}" stroke="var(--ink-3)" stroke-dasharray="3 3" visibility="hidden"/><circle class="xd" r="4.5" fill="var(--alt)" stroke="var(--paper)" stroke-width="2" visibility="hidden"/></svg>`;
   bindHover(box, W, px => clamp(Math.round(m0 + (px - L) / (W - L - R) * Math.max(1, n - 1)), m0, N - 1), i => {

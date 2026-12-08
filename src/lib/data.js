@@ -64,7 +64,7 @@ export function buildStock(x){
     errRev: gErr, errRevN: gN, errOp: oErr, errOpN: oN, hitRev: rHit, hitRevN: rHitN, hitOp: oHit, hitOpN: oHitN, prob, outlook,
     nextRevQoq: rYoy, nextOpQoq: oYoy, nextOpTxt: oTxt || '', nextRevYoy: rYoy,
     yoyQs: yoy,
-    opYoyQs: QS.map((_, j) => { const i = j - OFF; return i >= 4 && oa[i] > 0 && oa[i - 4] > 0 ? (oa[i] / oa[i - 4] - 1) * 100 : null; }),
+    opYoyQs: QS.map((_, j) => { const i = j - OFF; return i >= 4 && oa[i] != null && oa[i - 4] ? Math.max(-300, Math.min(300, (oa[i] - oa[i - 4]) / Math.abs(oa[i - 4]) * 100)) : null; }),   // 12-08: 적자가 낀 분기도 값으로 (±300에서 자름)
     opTurnQs: QS.map((_, j) => { const i = j - OFF; if (i < 4 || oa[i] == null || oa[i - 4] == null || (oa[i] > 0 && oa[i - 4] > 0)) return null; return oa[i - 4] > 0 ? '적자 전환' : oa[i] > 0 ? '흑자 전환' : '적자 지속'; }),
     revQs: QS.map((_, j) => { const i = j - OFF; return i >= 0 && i < ra.length ? ra[i] : null; }),
   };
