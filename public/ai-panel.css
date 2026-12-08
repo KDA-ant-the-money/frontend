@@ -214,3 +214,10 @@ body.ai-side-open .dside .back.d-only{margin:4px 0 14px;justify-content:center;f
   .vz-pr{grid-template-columns:80px minmax(0,1fr) 52px}
 }
 .vz-pn small{display:inline-block;min-width:22px;margin-right:2px;color:var(--ink-3);font-weight:500;font-size:11px}
+/* 비슷한 종목 휴대폰 (12-08 화면 점검): 숫자 칸 고정 폭 때문에 이름 칸이 58px만 남아 로고만 보이던 것 → 예측일 칸을 빼고 숫자 칸을 줄임 */
+@media (max-width:560px){
+  #sec-sim .tbl th:nth-child(4),#sec-sim .tbl td:nth-child(4){display:none}
+  #sec-sim .tbl th:nth-child(2){width:84px}
+  #sec-sim .tbl th:nth-child(3){width:56px}
+  #sec-sim .tbl th,#sec-sim .tbl td{padding-left:6px;padding-right:6px}
+}

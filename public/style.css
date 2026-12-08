@@ -664,7 +664,7 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 /* 전체 종목: 720px까지는 왼쪽(제목·시장·업종) 고정 + 오른쪽 표만 스크롤, 더 좁으면 위아래로 쌓음 */
 @media (max-width:720px){
   .list-grid{grid-template-columns:minmax(0,1fr)}
-  .sectors{position:static;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px}
+  .sectors{position:relative;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px}   /* static이면 선택 표시(glider)가 가로 스크롤 칸 밖 기준으로 잡혀 화면이 옆으로 늘어남 (12-08) */
   .lside{position:static}
   .list-grid > .tbl-wrap{margin-top:0}
   .lside .seg{display:inline-flex;justify-self:start}

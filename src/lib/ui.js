@@ -34,6 +34,8 @@ let spyRaf = 0; window.addEventListener('scroll', () => { if (!spyRaf) spyRaf = 
 
 // 탭·업종 목록의 선택 표시(glider): 이전 자리에서 새로 고른 버튼 자리로 미끄러짐
 const glPos = new Map(); let glRoute = null;
+// 글꼴·적중률 숫자가 늦게 들어와 버튼 폭이 바뀌면 선택 표시가 옆으로 어긋나던 것 (12-08): 버튼 크기가 바뀌면 다시 맞춤
+let glRaf = 0; const glRO = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { cancelAnimationFrame(glRaf); glRaf = requestAnimationFrame(() => placeGliders(true)); }) : null;
 export const getGlRoute = () => glRoute;
 export function placeGliders(instant){
   const route = location.hash.replace(/-alt-\d+$/, '-alt');  // 같은 종목의 대체데이터끼리 오갈 때는 선택 표시가 미끄러지게
@@ -45,6 +47,7 @@ export function placeGliders(instant){
     const on = g.querySelector(':scope > button.on');
     let gl = g.querySelector(':scope > .glider');
     if (!on) { gl && gl.remove(); g.classList.remove('has-glider'); glPos.delete(key); return; }
+    if (glRO) g.querySelectorAll(':scope > button').forEach(b => glRO.observe(b));
     const to = { l: on.offsetLeft, t: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight };
     const from = glPos.get(key);
     if (!gl) { gl = document.createElement('span'); gl.className = 'glider'; gl.setAttribute('aria-hidden', 'true'); g.prepend(gl); }
@@ -54,7 +57,7 @@ export function placeGliders(instant){
     else if (from.l !== to.l || from.t !== to.t || from.w !== to.w || !gl.style.width) { gl.classList.add('noanim'); set(from); void gl.offsetWidth; gl.classList.remove('noanim'); set(to); }
     glPos.set(key, to);
     // 가로로 넘치는 대체데이터 탭은 선택한 탭이 보이도록 스크롤
-    if ((g.classList.contains('alttabs') || g.classList.contains('dnav')) && g.scrollWidth > g.clientWidth) g.scrollLeft = Math.max(0, on.offsetLeft - (g.clientWidth - on.offsetWidth) / 2);
+    if ((g.classList.contains('alttabs') || g.classList.contains('dnav') || g.classList.contains('alt-list')) && g.scrollWidth > g.clientWidth) g.scrollLeft = Math.max(0, on.offsetLeft - (g.clientWidth - on.offsetWidth) / 2);
   });
 }
 
