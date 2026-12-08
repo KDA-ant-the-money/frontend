@@ -39,5 +39,6 @@ export const listedLabel = d => {
   if (m > 36) return null;
   return [`${t.getFullYear()}년 ${t.getMonth() + 1}월 상장`, `상장한 지 ${m < 1 ? '1개월이 안' : `${m}개월`}이라 과거 실적·주가 자료가 적어요. 적중률·오차율은 실적 발표가 ${MIN_N}번 넘게 쌓여야 계산해요`];
 };
-export const RL = (s, k) => BASIS[s.basis] ? `${k}<small class="bs">(${BASIS[s.basis][0]})</small>` : k;
+// '(연결)' 글자를 붙이면 뜻을 몰라서 (12-08 사용자) 이름에 점선 밑줄만, 마우스를 올리면 '연결 실적 · 설명'
+export const RL = (s, k) => BASIS[s.basis] ? `<span class="bs-k" tabindex="0" title="${BASIS[s.basis][0]} 실적 · ${BASIS[s.basis][1]}">${k}</span>` : k;
 export const HATCH = id => `<defs><pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="var(--marker)"/><rect x="4" width="4" height="8" fill="var(--paper)"/></pattern></defs>`;

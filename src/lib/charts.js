@@ -9,6 +9,7 @@ import { D, DATES, nearest, FLAT, QS } from './data.js';
 import { state, soft, current } from './state.js';
 import { placeGliders, headH } from './ui.js';
 import { AUTH_KEY } from './auth.js';
+import { toast, dlgBus } from './bus.js';
 
 function bindHover(box, W, invert, info){
   const svg = box.querySelector('svg'), xh = svg.querySelector('.xh'), xd = svg.querySelector('.xd'), tip = box.querySelector('.tip');
@@ -405,6 +406,22 @@ const loadAI = (code, fq) => { const t = aiTok(); return aiFetch(`${code}:${fq}`
 const askAI = (code, fq, sel, mode, question) => { const t = aiTok();
   return aiFetch(`${code}:${fq}:${sel.from}:${sel.to}:${mode}:${question || ''}`, `${API}/api/companies/${code}/analysis/ask`,
     { method: 'POST', headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify({ fq, from: sel.from, to: sel.to, mode, question }) }); };
+// AI 답을 내 카톡 '나와의 채팅'으로 (백엔드 POST /api/kakao/analysis). 예측 구간 종합 분석은 저장된 분석을, 나머지는 화면의 결론·핵심을 보냄
+async function sendKakao(btn, code, fq, mode, title, si, v){
+  const t = aiTok();
+  if (!t) { toast('로그인하면 카톡으로 보낼 수 있어요'); dlgBus.emit('login'); return; }
+  btn.disabled = true; const label = btn.textContent; btn.textContent = '보내는 중…';
+  try {
+    const init = { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' } };
+    if (mode !== 'band') init.body = JSON.stringify({ title, headline: v.headline.text, points: (v.key_points || []).map(k => k.text), from: si.from, to: si.to });
+    const r = await fetch(`${API}/api/kakao/analysis?code=${code}&fq=${fq}`, init);
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) toast('카톡 나와의 채팅으로 보냈어요');
+    else if (r.status === 404 && /연결/.test(j.error || '')) { toast('먼저 내 알림에서 카톡을 연결해 주세요'); dlgBus.emit('me'); }
+    else toast(j.error || '카톡으로 보내지 못했어요');
+  } catch { toast('카톡으로 보내지 못했어요'); }
+  btn.textContent = label; btn.disabled = false;
+}
 const aiCite = (l, src) => (l?.cites || []).filter(n => src[n]).map(n => `<a class="ai-cite" href="#ai-src-${n}" title="${esc(src[n].title)}">${n + 1}</a>`).join('');
 const aiTag = (tag, tone) => tag ? `<span class="ai-tag" style="--tc:${AI_TONE[tone] || 'var(--ink-3)'}">${esc(tag)}</span>` : '';
 
@@ -453,13 +470,16 @@ function renderAI(s, q){
     const my = state.aiAsk = { sel: si, mode, question };
     const title = mode === 'question' ? question : mode === 'band' ? '예측 구간 종합 분석' : AI_MODES.find(m => m[0] === mode)[1];
     pop.classList.add('ans');
-    pop.innerHTML = `${popHead(si)}<div class="ai-scroll"><div class="ai-qh"><span class="ai-qbadge">${SPARK}${esc(title)}</span><button class="ai-back" type="button">다른 질문</button></div><div class="ai-pop-body">${AI_LOAD}</div></div>${ASK_FORM}`;   // React판: 머리 · (스크롤) 답 · 맨 아래 입력칸
+    pop.innerHTML = `${popHead(si)}<div class="ai-scroll"><div class="ai-qh"><span class="ai-qbadge">${SPARK}${esc(title)}</span><button class="ai-back ai-kakao" type="button" disabled>카톡으로 보내기</button></div><div class="ai-pop-body">${AI_LOAD}</div></div>${ASK_FORM}`;   // React판: 머리 · (스크롤) 답 · 맨 아래 입력칸
     setPanel(true);
     pop.querySelector('.ai-x').onclick = closeSel;
-    pop.querySelector('.ai-back').onclick = () => { state.aiAsk = null; openPop(si); };
+    // '다른 질문' 대신 '카톡으로 보내기' (12-08 사용자). 다른 질문은 맨 아래 입력칸·차트에서 구간 다시 고르기로 할 수 있음
+    const kb = pop.querySelector('.ai-kakao');
+    let answer = null;
+    kb.onclick = () => answer && sendKakao(kb, s.code, fq, mode, title, si, answer);
     bindAsk(si);
     const body = pop.querySelector('.ai-pop-body');
-    (mode === 'band' ? loadAI(s.code, fq) : askAI(s.code, fq, si, mode, question)).then(r => { if (state.aiAsk === my) body.innerHTML = aiCardHTML(r, mode === 'band' ? null : { title, sel: si, inPop: true }); })
+    (mode === 'band' ? loadAI(s.code, fq) : askAI(s.code, fq, si, mode, question)).then(r => { if (state.aiAsk !== my) return; body.innerHTML = aiCardHTML(r, mode === 'band' ? null : { title, sel: si, inPop: true }); if (r.view?.headline) { answer = r.view; kb.disabled = false; } })
       .catch(e => { if (state.aiAsk === my) body.innerHTML = `<p class="note">${esc(e.message)}</p>`; });
   };
   const popHead = si => `<div class="ai-pop-h"><b>${aiMd(si.from)} ~ ${aiMd(si.to)}</b><small>${si.n}거래일${si.ch == null ? '' : ` · <em class="${si.ch >= 0 ? 'up' : 'down'}">${pct(si.ch)}</em>`}</small><button class="ai-x" type="button" aria-label="고른 구간 지우기">×</button></div>`;
@@ -813,18 +833,14 @@ function drawAlt(s, a){
   let mn = Math.min(...vis), mx = Math.max(...vis); const pd = (mx - mn) * 0.1 || 5; mn -= pd; mx += pd;
   const x = i => L + (i - m0) / Math.max(1, n - 1) * (W - L - R), y = v => T + (1 - (clip(v) - mn) / (mx - mn)) * (H - T - B);
   let g = '';
-  // 예측 구간(아직 실적이 안 나온 다음 분기)은 배경을 다르게 칠하고 '예측' 표시
-  const fi = QS.findIndex(q => q.label === s.next.label);
-  if (fi >= m0 && fi < N) {
-    const fx = fi > m0 ? x(fi - 1) : L;   // 마지막 실적 분기부터 예측 분기까지
-    g += `<rect x="${fx.toFixed(1)}" y="${T}" width="${(W - R - fx).toFixed(1)}" height="${H - T - B}" fill="var(--marker-soft)" opacity=".55"/><line x1="${fx.toFixed(1)}" x2="${fx.toFixed(1)}" y1="${T}" y2="${H - B}" stroke="var(--pencil)" stroke-dasharray="3 3"/><text x="${((fx + W - R) / 2).toFixed(1)}" y="${T + 14}" class="ax" text-anchor="middle" style="font-weight:700;fill:var(--ink-2)">예측</text>`;
-  }
+  // 예측 구간 배경·'예측' 글자는 뺌 (12-08 사용자: 대체데이터 화면엔 예측이 없어 헷갈림). 마지막 분기는 대체데이터만 먼저 나온 칸
   // 눈금은 10·20·50 같은 깔끔한 간격으로 (4~6줄)
   const step = (r => { const p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; })((mx - mn) / 6);
   for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) { const yy = y(v).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/><text x="${W - R + 8}" y="${+yy + 4}" class="ax">${pct(v, 0)}</text>`; }
   g += `<line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--pencil)"/>`;
-  const ticks = Math.min(n - 1, W < 600 ? 3 : 6);
-  for (let k = 0; k <= ticks; k++) { const i = Math.round(m0 + (n - 1) * k / ticks); g += `<text x="${x(i).toFixed(1)}" y="${H - 8}" class="ax" text-anchor="${k === 0 ? 'start' : k === ticks ? 'end' : 'middle'}">${QS[i].label}</text>`; }
+  // 분기 눈금은 같은 간격으로 (12-08 사용자: 2분기씩 가다 중간에 연속으로 나옴). 맨 오른쪽 분기부터 거꾸로 step칸마다
+  const qstep = Math.max(1, Math.ceil((n - 1) / (W < 600 ? 3 : 6)));
+  for (let i = N - 1; i >= m0; i -= qstep) g += `<text x="${x(i).toFixed(1)}" y="${H - 8}" class="ax" text-anchor="${i === N - 1 ? 'end' : i === m0 ? 'start' : 'middle'}">${QS[i].label}</text>`;
   const path = vals => { let d = '', pen = false; for (let i = m0; i < N; i++) { const v = vals[i]; if (v == null) { pen = false; continue; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; } return d; };
   const compSvg = keys.map(key => {
     const cp = []; for (let i = m0; i < N; i++) if (comps[key][i] != null) cp.push([x(i), y(comps[key][i])]);

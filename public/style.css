@@ -676,7 +676,11 @@ body.is-home{overflow:hidden}
 
 /* 대체데이터 화면: 왼쪽 고정 목록(업종 목록과 같은 모양) + 오른쪽 차트, 설명은 차트 위 */
 @media (min-width:721px){.list-grid.alt-layout{grid-template-columns:240px minmax(0,1fr);margin-top:0}}
-.alt-list button{text-align:left;gap:10px}
+.alt-list button{text-align:left;gap:10px;min-width:0}
+/* 왼쪽 칸(240px)보다 목록·제목이 넓어져 오른쪽 차트 밑으로 들어가던 문제 (12-08) */
+.alt-layout .lside{min-width:0;grid-template-columns:minmax(0,1fr)}
+.alt-layout .alt-list{min-width:0}
+.alt-layout .list-title{overflow-wrap:anywhere;word-break:keep-all}
 /* 이름이 한 줄을 넘으면 … 으로 줄이고, 마우스를 올리면 전체 이름이 보임 */
 .alt-list .altnm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .alt-list button small{flex:none}
@@ -1061,3 +1065,4 @@ section:has(> .vf2-steps){container-type:inline-size}
 /* 실적 기준 연결·별도 (12-08) */
 .sum2-h .meta .basis{padding:1px 7px;border:1px solid var(--line,#ddd);border-radius:999px;font-size:12px;color:var(--ink-2);cursor:help}
 .vf2-k .bs{margin-left:2px;font-size:.82em;font-weight:500;color:var(--ink-3)}
+.bs-k{text-decoration:underline dotted var(--ink-3);text-underline-offset:4px;cursor:help;white-space:nowrap}
