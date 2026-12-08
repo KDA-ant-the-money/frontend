@@ -62,6 +62,7 @@ export default function Detail({ s, hv }){
   const fav = store.get('fav', []).includes(s.code);
   const altKey = { hit: a => a.hit ?? -1, err: a => a.err ?? 999 }[state.altSort.k];
   const alts = [...s.alts].sort((a, b) => (altKey(a) - altKey(b)) * state.altSort.d);
+  const ALT_ROWS = 5;  // 표는 5줄까지만, 나머지는 더보기(대체데이터 화면 왼쪽 목록)에서 봄
   // 비슷한 종목 Top 5 (같은 업종 + 이번 분기 잠정실적이 아직 안 나온 종목을 '지난 분기 실적을 처음 공개한 날'이 빠른 순, 같으면 종목코드 순)
   const firstOut = x => { const q = [...x.qs].reverse().find(o => o.reported); if (!q) return Infinity; const d = [q.prelim, q.actual].filter(Boolean).map(Number); return d.length ? Math.min(...d) : Infinity; };
   const sim = STOCKS.filter(x => x !== s && x.sector === s.sector && x.next?.pRev == null && x.next?.pOp == null)
@@ -225,7 +226,7 @@ export default function Detail({ s, hv }){
           {alts.length ? null : <p className="note">이 종목에 연결된 대체데이터가 아직 없어요.</p>}
           <div className="tbl-wrap mini"><table className="tbl">
             <thead><tr><th scope="col">대체데이터</th><th scope="col">최근 값</th><th scope="col"><SortBtn st={state.altSort} k="hit" label="적중률" act="altSort" onSort={altSort}/></th><th scope="col"><SortBtn st={state.altSort} k="err" label="오차율" act="altSort" onSort={altSort}/></th><th scope="col">추이</th></tr></thead>
-            <tbody>{alts.map(a => (
+            <tbody>{alts.slice(0, ALT_ROWS).map(a => (
               <tr key={a.id} data-act="go" data-v={`#stock-${s.code}-alt-${a.id}`} onClick={e => go(e, `#stock-${s.code}-alt-${a.id}`)}>
                 <td><a className="altnm" href={`#stock-${s.code}-alt-${a.id}`} title={a.name}><b>{a.name}</b></a></td>
                 <td className={dirCls(a.value)}>{pct(a.value)}</td>

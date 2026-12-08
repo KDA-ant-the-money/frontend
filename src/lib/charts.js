@@ -470,16 +470,17 @@ function renderAI(s, q){
     const my = state.aiAsk = { sel: si, mode, question };
     const title = mode === 'question' ? question : mode === 'band' ? '예측 구간 종합 분석' : AI_MODES.find(m => m[0] === mode)[1];
     pop.classList.add('ans');
-    pop.innerHTML = `${popHead(si)}<div class="ai-scroll"><div class="ai-qh"><span class="ai-qbadge">${SPARK}${esc(title)}</span><button class="ai-back ai-kakao" type="button" disabled>카톡으로 보내기</button></div><div class="ai-pop-body">${AI_LOAD}</div></div>${ASK_FORM}`;   // React판: 머리 · (스크롤) 답 · 맨 아래 입력칸
+    pop.innerHTML = `${popHead(si)}<div class="ai-scroll"><div class="ai-qh"><span class="ai-qbadge">${SPARK}${esc(title)}</span>${mode === 'band' ? '<button class="ai-back ai-kakao" type="button" disabled>카톡으로 보내기</button>' : ''}</div><div class="ai-pop-body">${AI_LOAD}</div></div>${ASK_FORM}`;   // React판: 머리 · (스크롤) 답 · 맨 아래 입력칸
     setPanel(true);
     pop.querySelector('.ai-x').onclick = closeSel;
     // '다른 질문' 대신 '카톡으로 보내기' (12-08 사용자). 다른 질문은 맨 아래 입력칸·차트에서 구간 다시 고르기로 할 수 있음
+    // 카톡 버튼은 노스트라 예측 구간(band)일 때만 (12-08 사용자): 저장된 분석이라 카톡 버튼이 HTML 리포트(/api/report)로 열림. 직접 한 질문은 리포트가 없음
     const kb = pop.querySelector('.ai-kakao');
     let answer = null;
-    kb.onclick = () => answer && sendKakao(kb, s.code, fq, mode, title, si, answer);
+    if (kb) kb.onclick = () => answer && sendKakao(kb, s.code, fq, mode, title, si, answer);
     bindAsk(si);
     const body = pop.querySelector('.ai-pop-body');
-    (mode === 'band' ? loadAI(s.code, fq) : askAI(s.code, fq, si, mode, question)).then(r => { if (state.aiAsk !== my) return; body.innerHTML = aiCardHTML(r, mode === 'band' ? null : { title, sel: si, inPop: true }); if (r.view?.headline) { answer = r.view; kb.disabled = false; } })
+    (mode === 'band' ? loadAI(s.code, fq) : askAI(s.code, fq, si, mode, question)).then(r => { if (state.aiAsk !== my) return; body.innerHTML = aiCardHTML(r, mode === 'band' ? null : { title, sel: si, inPop: true }); if (r.view?.headline && kb) { answer = r.view; kb.disabled = false; } })
       .catch(e => { if (state.aiAsk === my) body.innerHTML = `<p class="note">${esc(e.message)}</p>`; });
   };
   const popHead = si => `<div class="ai-pop-h"><b>${aiMd(si.from)} ~ ${aiMd(si.to)}</b><small>${si.n}거래일${si.ch == null ? '' : ` · <em class="${si.ch >= 0 ? 'up' : 'down'}">${pct(si.ch)}</em>`}</small><button class="ai-x" type="button" aria-label="고른 구간 지우기">×</button></div>`;
