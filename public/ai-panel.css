@@ -1,0 +1,144 @@
+/* React판 전용 (12-08 요청): AI 분석을 차트 위 팝업 대신
+   - 1200px 이상: 오른쪽에서 밀려 나오는 가벼운 패널 (폭 clamp(320px, 26vw, 380px), 상단 줄 아래 화면 높이에 고정).
+     본문은 패널만큼 좁아지고, 왼쪽 섹션 메뉴는 아이콘만 남김 (차트 폭을 지키려고)
+   - 1200px 미만·폰: 아래에서 올라오는 시트 (최대 70vh, 위 모서리 둥글게)
+   - 안쪽: 얇은 머리 한 줄 · (스크롤) 질문 칩 또는 답 · 맨 아래 입력칸
+   style.css는 원본 그대로 두고 여기서만 덧씀 */
+:root{--ai-w:clamp(320px, 26vw, 380px)}
+.ai-panel{position:fixed;z-index:40;display:flex;flex-direction:column;background:var(--paper);visibility:hidden;overscroll-behavior:contain;
+  transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s linear .32s}
+.ai-panel:not(.side):not(.sheet){display:none}
+.ai-panel.open{visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.ai-panel.side{top:var(--top-h,79px);right:0;bottom:0;width:var(--ai-w);transform:translateX(100%);border-left:1px solid var(--pencil-soft);box-shadow:-10px 0 24px rgba(0,0,0,.05)}
+.ai-panel.sheet{left:0;right:0;bottom:0;max-height:70vh;border-radius:18px 18px 0 0;transform:translateY(100%);box-shadow:0 -10px 32px rgba(0,0,0,.16),0 0 0 1px var(--pencil-soft)}
+.ai-panel.open.side,.ai-panel.open.sheet{transform:none}
+.ai-panel.sheet::before{content:"";flex:none;display:block;width:36px;height:4px;margin:8px auto 0;border-radius:2px;background:var(--pencil)}
+
+/* 패널 안 틀: 팝업 모양(그림자·둥근 모서리·위치)을 풀고 세로로 머리 / 스크롤 칸 / 입력칸 */
+.ai-panel .ai-pop,.ai-panel .ai-pop.ans{position:static;flex:1;min-height:0;width:auto;max-width:none;max-height:none;overflow:hidden;
+  display:flex;flex-direction:column;gap:0;padding:0;border-radius:0;box-shadow:none;background:none}
+/* 머리: 한 줄로 얇게 */
+.ai-panel .ai-pop-h{flex:none;display:flex;align-items:center;gap:8px;min-width:0;margin:0;padding:10px 10px 9px 16px;border-bottom:1px solid var(--pencil-soft);white-space:nowrap}
+.ai-panel .ai-pop-h b{flex:none;font-size:15px;font-weight:700}
+.ai-panel .ai-pop-h small{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--ink-3)}
+.ai-panel .ai-x{flex:none;margin-left:auto;font-size:20px;padding:2px 6px;border-radius:8px}
+.ai-panel .ai-x:hover{background:var(--paper-2);color:var(--ink)}
+/* 스크롤 칸 */
+.ai-panel .ai-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 16px}
+/* 질문: 내용 폭만큼의 작은 칩, 여러 줄로 줄바꿈 */
+.ai-panel .ai-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ai-panel .ai-q{display:inline-flex;width:auto;gap:6px;padding:7px 12px;border:1px solid var(--pencil-soft);border-radius:999px;background:var(--paper);font-size:14px;font-weight:600;line-height:1.3}
+.ai-panel .ai-q:hover,.ai-panel .ai-q:focus-visible{background:var(--paper-2);border-color:var(--pencil)}
+.ai-panel .ai-q svg,.ai-panel .ai-qbadge svg{width:12px;height:12px;flex:none}
+/* 답 */
+.ai-panel .ai-qh{margin:0 0 10px}
+.ai-panel .ai-qbadge{font-size:13px;padding:4px 10px}
+.ai-panel .ai-back{font-size:13px;padding:3px 10px}
+.ai-panel .ai-pop-body{font-size:14px;line-height:1.6}
+.ai-panel .ai-pop-body .ai-hl{font-size:14px;line-height:1.6}
+.ai-panel .ai-pop-body .ai-keys li,.ai-panel .ai-pop-body .ai-sec li{font-size:14px;line-height:1.6}
+.ai-panel .ai-pop-body .ai-load{padding:20px 0}
+/* 입력칸: 맨 아래에 붙음 */
+.ai-panel .ai-ask{flex:none;margin:0;border-radius:0;border:0;border-top:1px solid var(--pencil-soft);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px)) 16px;background:var(--paper)}
+.ai-panel .ai-ask input{font-size:14px}
+
+/* 본문 자리 */
+body.ai-side-open main#app{padding-right:var(--ai-w)}
+body.ai-sheet-open main#app{padding-bottom:70vh}
+/* 패널이 열리면 왼쪽 섹션 메뉴는 아이콘만 (넓은 화면) */
+body.ai-side-open .dlayout{grid-template-columns:44px minmax(0,1fr);gap:16px}
+body.ai-side-open .dnav button{justify-content:center;gap:0;padding:11px 0}
+body.ai-side-open .dnav button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body.ai-side-open .dside .back.d-only{margin:4px 0 14px;justify-content:center;font-size:0;gap:0}
+
+/* ── 디자인 고도화 (12-08): 결론 카드 · 2×2 숫자 · 갈래 카드 · 자료 모으는 중 화면 ── */
+.ai-panel .ai-pop-h b{letter-spacing:-.01em}
+.ai-panel .ai-pop-h em{font-style:normal;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--paper-2)}
+.ai-panel .ai-pop-h em.up{color:var(--up)} .ai-panel .ai-pop-h em.down{color:var(--down)}
+.ai-panel .ai-lbl{margin:18px 0 8px;font-size:12px;font-weight:700;color:var(--ink-3);letter-spacing:.02em}
+.ai-panel .ai-scroll>.ai-lbl:first-child{margin-top:2px}
+/* 질문: 칩 대신 두 줄 카드 (제목 + 무엇을 보는지) */
+.ai-panel .ai-chips{flex-direction:column;flex-wrap:nowrap;gap:8px}
+.ai-panel .ai-q{display:flex;align-items:flex-start;gap:10px;width:100%;padding:11px 12px;border-radius:12px;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.ai-panel .ai-q svg{width:14px;height:14px;margin-top:3px;color:var(--marker-ink)}
+.ai-panel .ai-q span{display:flex;flex-direction:column;gap:3px;min-width:0;word-break:keep-all}
+.ai-panel .ai-q b,.ai-panel .ai-q small{display:block;line-height:1.4}
+.ai-panel .ai-q b{font-size:14px;font-weight:700;color:var(--ink)}
+.ai-panel .ai-q small{font-size:12px;font-weight:500;color:var(--ink-3)}
+.ai-panel .ai-q:hover{transform:translateY(-1px)}
+.ai-panel .ai-q.main{border-color:transparent;background:var(--marker-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--marker-ink) 30%,transparent)}
+.ai-panel .ai-q.main:hover{background:color-mix(in srgb,var(--marker) 35%,var(--paper))}
+.ai-panel .ai-hint{margin:14px 0 0;font-size:12px;color:var(--ink-3)}
+/* 답 맨 위: 질문 배지 줄 */
+.ai-panel .ai-qh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ai-panel .ai-qbadge{display:inline-flex;align-items:center;gap:6px;max-width:100%;border-radius:999px;background:var(--paper-2);font-weight:600;color:var(--ink)}
+.ai-panel .ai-qbadge svg{color:var(--marker-ink)}
+.ai-panel .ai-back{margin-left:auto;border:1px solid var(--pencil-soft);border-radius:999px;background:var(--paper);color:var(--ink-2);cursor:pointer}
+.ai-panel .ai-back:hover{border-color:var(--pencil);color:var(--ink)}
+/* 결론 카드: 꼬리표 색 띠 + 연한 바탕 */
+.ai-panel .ai-head{position:relative;display:block;padding:12px 14px 13px 16px;border-radius:12px;background:color-mix(in srgb,var(--tc) 7%,var(--paper));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 18%,transparent)}
+.ai-panel .ai-head::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--tc)}
+.ai-panel .ai-head .ai-k{font-size:11.5px}
+.ai-panel .ai-head .ai-tag{float:right;margin:-2px 0 0 8px;background:var(--paper)}
+.ai-panel .ai-pop-body .ai-hl{margin-top:6px;font-size:16px;line-height:1.5;font-weight:700;letter-spacing:-.01em}
+.ai-panel .ai-pop-body .ai-hl.muted{font-size:13.5px}
+/* 숫자 칸: 좁은 패널에서는 2×2 */
+.ai-panel .ai-cells{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0 0;border-radius:12px}
+.ai-panel .ai-cell{padding:10px 12px}
+.ai-panel .ai-cell small{font-size:11.5px}
+.ai-panel .ai-cell b{font-size:17px;line-height:1.3}
+.ai-panel .ai-cell b.up{color:var(--up)} .ai-panel .ai-cell b.down{color:var(--down)}
+.ai-panel .ai-cell em{font-size:11px}
+/* 핵심 세 가지 */
+.ai-panel .ai-keys{margin:0;gap:10px}
+.ai-panel .ai-keys li{padding-left:26px}
+.ai-panel .ai-keys li::before{width:18px;height:18px;top:3px;font-size:11px}
+/* 갈래: 한 장씩 카드, 왼쪽 점은 꼬리표 색 */
+.ai-panel .ai-secs{border:0;display:grid;gap:8px}
+.ai-panel .ai-sec{border:1px solid var(--pencil-soft);border-radius:12px;background:var(--paper);overflow:hidden;transition:border-color .15s}
+.ai-panel .ai-sec[open]{border-color:var(--pencil)}
+.ai-panel .ai-sec summary{grid-template-columns:auto 1fr auto auto;gap:4px 8px;padding:11px 12px}
+.ai-panel .ai-sec summary::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tc)}
+.ai-panel .ai-sec summary b{font-size:14px}
+.ai-panel .ai-sec summary .ai-tag{grid-column:3;font-size:11.5px;padding:1px 8px 1px 7px}
+.ai-panel .ai-sec summary .ai-tag::before{display:none}
+.ai-panel .ai-sec summary .chev{grid-column:4}
+.ai-panel .ai-sum{grid-column:2/-1;grid-row:2;font-size:13px;line-height:1.5}
+.ai-panel .ai-sec ul{margin:0;padding:10px 14px 12px 32px;border-top:1px dashed var(--pencil-soft);background:var(--paper-2)}
+.ai-panel .ai-sec li{font-size:13.5px}
+.ai-panel .ai-sec li::marker{color:var(--tc)}
+/* 근거 */
+.ai-panel .ai-src{margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--paper-2)}
+.ai-panel .ai-src summary{font-size:13px}
+.ai-panel .ai-src ol{padding-left:18px;font-size:12.5px}
+.ai-panel .ai-sk{padding:0 6px;border-radius:4px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--pencil-soft);font-size:10.5px}
+.ai-panel .ai-foot{font-size:11px}
+/* 자료 모으는 중: 빙글이 한 줄만 */
+.ai-panel .ai-pop-body .ai-load{justify-content:center;padding:48px 0;font-size:13.5px}
+/* 입력칸: 둥근 칸 안에 */
+.ai-panel .ai-ask{display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.ai-panel .ai-ask input{flex:1;min-width:0;height:38px;padding:0 12px;border:1px solid var(--pencil-soft);border-radius:999px;background:var(--paper-2);color:var(--ink);outline:none}
+.ai-panel .ai-ask input:focus{border-color:var(--ink);background:var(--paper)}
+.ai-panel .ai-ask button{flex:none;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:var(--ink);color:var(--paper);cursor:pointer}
+.ai-panel .ai-ask button:disabled{background:var(--pencil-soft);color:var(--ink-3);cursor:default}
+
+/* 데이터 부족 (12-08): 신규 상장 등 이력이 짧아 비율을 내지 않은 칸 */
+.few{color:var(--ink-3);font-weight:600;font-size:13px;white-space:nowrap;cursor:help}
+.m2 b.few{font-size:13px}
+.tbl td.few{font-size:13px}
+.sum2-h .meta .basis.listed{border-color:color-mix(in srgb,var(--alt) 45%,transparent);color:var(--alt);background:color-mix(in srgb,var(--alt) 8%,var(--paper))}
+.sum2 .m2 b.few,.tbl td.few{color:var(--ink-3);font-weight:600}
+/* 바 길이 맞춤 (12-08): 줄마다 값 칸 너비가 달라(28.5% vs 데이터 부족) 바 끝이 어긋나던 것 — 값 칸을 같은 너비로 고정 */
+.m2{grid-template-columns:62px minmax(0,1fr) 80px}
+.m2>b{min-width:0;white-space:nowrap;text-align:right;justify-self:end}
+/* 대체데이터 표 휴대폰 (12-08): 숫자 칸 고정 폭 합이 상자보다 커서 이름 칸이 0이 되고 머리글이 겹치던 것
+   → 좁은 화면에선 추이 칸을 빼고 숫자 칸을 줄여 이름 칸에 자리를 줌, 긴 이름은 두 줄까지 */
+@media (max-width:560px){
+  #sec-alt .tbl th:nth-child(5),#sec-alt .tbl td:nth-child(5){display:none}
+  #sec-alt .tbl th:nth-child(2){width:74px}
+  #sec-alt .tbl th:nth-child(3){width:58px}
+  #sec-alt .tbl th:nth-child(4){width:64px}
+  #sec-alt .tbl th,#sec-alt .tbl td{padding-left:6px;padding-right:6px}
+  #sec-alt .tbl td:first-child .altnm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all;line-height:1.35}
+}
+@media (max-width:520px){.m2{grid-template-columns:54px minmax(0,1fr) 74px;gap:8px}.m2>b{font-size:16px}.m2>b.few{font-size:12px}}
