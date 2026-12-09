@@ -406,14 +406,15 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .sectors button:hover{color:var(--ink);background:var(--paper-2)}
 .sectors button.on{background:var(--marker);color:var(--on-marker)}
 .sectors button small{font-weight:500;opacity:.7;font-size:13px;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
-.list-grid .tbl{min-width:840px}
+.list-grid .tbl{min-width:940px}
 /* 전체 종목 표: 왼쪽 묶음(종목·주가)과 오른쪽 묶음(예상 매출~하트)을 각각 붙이고,
    그 사이 빈 칸(gapc)이 남는 폭을 모두 가져가서 두 묶음 사이에 여백이 생김 */
 .list-grid .tbl th,.list-grid .tbl td{width:1%}
 .list-grid .tbl .gapc{width:auto;min-width:24px;padding:0}
 .list-grid .tbl th:nth-child(1),.list-grid .tbl td:nth-child(1){padding-right:4px}
 .list-grid .tbl th:nth-child(2),.list-grid .tbl td:nth-child(2){padding-right:10px}
-.list-grid .tbl th:nth-child(n+4),.list-grid .tbl td:nth-child(n+4){text-align:left;padding-left:28px}
+.list-grid .tbl th:nth-child(3),.list-grid .tbl td:nth-child(3){padding-left:10px}   /* 주가 선 칸 (12-08 되살림, 제목 글자 없이) */
+.list-grid .tbl th:nth-child(n+5),.list-grid .tbl td:nth-child(n+5){text-align:left;padding-left:28px}
 /* 하트는 실적 전망 바로 옆에 붙임 → 남는 폭은 가운데 빈 칸이 가져가서 오른쪽 묶음 전체가 오른쪽으로 */
 .list-grid .tbl th:last-child,.list-grid .tbl td:last-child{padding-left:0;padding-right:4px}
 .nores{padding:48px 0;text-align:center;color:var(--ink-2)}
@@ -514,6 +515,9 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .tipbox.tip-left{width:280px}
 .tipbox{position:absolute;top:calc(100% + 10px);right:-12px;z-index:20;width:268px;padding:14px 16px;border-radius:12px;background:var(--ink);color:var(--paper);font-size:12.5px;font-weight:500;line-height:1.6;text-align:left;white-space:normal;box-shadow:var(--shadow-hi);opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .15s,transform .15s,visibility .15s;pointer-events:none}
 .tipbox::before{content:"";position:absolute;top:-6px;right:14px;width:12px;height:12px;background:inherit;transform:rotate(45deg);border-radius:2px}
+/* 화면 밖으로 나가면 ui.js(fitTip)가 --tx만큼 옆으로 밂, 꼬리는 반대로 밀어 ? 아이콘을 계속 가리킴 (12-08) */
+.tipbox{translate:var(--tx,0px) 0;max-width:calc(100vw - 16px)}
+.tipbox::before{translate:calc(-1 * var(--tx,0px)) 0}
 .help:hover .tipbox,.help:focus .tipbox{opacity:1;visibility:visible;transform:none}
 .tipbox b{display:block;font-size:13px;margin-bottom:4px}
 .tipbox em{font-style:normal;color:var(--marker)}
@@ -539,6 +543,8 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 #sec-alt .tbl th:nth-child(4){width:76px}
 #sec-alt .tbl th:nth-child(5){width:94px}
 #sec-alt .tbl td{overflow:hidden}
+/* '데이터 부족'이 좁은 칸(폰)에서 옆 칸으로 겹쳐 보였음 → 두 줄로 (12-09) */
+#sec-alt .tbl td.few{white-space:normal;word-break:keep-all;line-height:1.35}
 /* 비슷한 종목 표도 같은 방식: 기업명 칸이 남는 폭을 쓰고, 길면 … */
 #sec-sim .tbl{table-layout:fixed;width:100%}
 #sec-sim .tbl th:nth-child(2){width:84px}
@@ -671,8 +677,8 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
   .sectors button{flex:none;border:1px solid var(--pencil-soft);padding:7px 12px;gap:6px}
   .lside .sectors{max-height:none}
 }
-/* 홈 화면은 스크롤 없이 고정 */
-body.is-home{overflow:hidden}
+/* 홈 화면은 스크롤 없이 고정 — 넓고 세로도 충분한 화면만. 휴대폰·세로가 짧은 화면은 주소창·툴바 때문에 보이는 높이가 더 작아 아래가 잘리므로 스크롤 허용 (12-08) */
+@media (min-width:961px) and (min-height:760px){body.is-home{overflow:hidden}}
 
 /* 대체데이터 화면: 왼쪽 고정 목록(업종 목록과 같은 모양) + 오른쪽 차트, 설명은 차트 위 */
 @media (min-width:721px){.list-grid.alt-layout{grid-template-columns:240px minmax(0,1fr);margin-top:0}}
@@ -694,6 +700,8 @@ body.is-home{overflow:hidden}
 .alt-facts dt{font-size:12px;color:var(--ink-3)}
 .alt-facts dt.dt-help{display:flex;align-items:center;gap:4px}
 .alt-facts dd{margin:0;font-size:14px;font-weight:600;line-height:1.3}
+/* 폰: 칸이 줄바꿈되면 두 번째 줄 첫 칸에 왼쪽 선·여백이 남아 들쭉날쭉했음 → 출처·단위는 한 줄씩, 적중률·오차는 나란히 (12-09) */
+@media (max-width:600px){.alt-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;width:100%}.alt-facts div{padding:0;border-left:0}.alt-facts div:nth-child(-n+2){grid-column:1/-1}}
 /* 체크박스와 기간 버튼을 위아래 가운데로 맞춤 */
 .alt-layout .panel-head{align-items:center}
 
@@ -880,6 +888,7 @@ body.is-home{overflow:hidden}
 .tipbox.tip-r::before{left:14px;right:auto}
 .sum2-k .help{font-weight:800}
 .tipbox.tip-alt{width:auto;white-space:nowrap;padding:10px 14px;line-height:1.5;text-align:center}
+@media (max-width:480px){.tipbox.tip-alt{white-space:normal;width:max-content;max-width:min(240px, calc(100vw - 16px))}}
 @media (max-width:960px){.lside .sectors{max-height:none}}
 
 /* 대체데이터 표: 이력이 짧은 지표의 성적은 흐리게 (마우스를 올리면 '이력 적음') */
@@ -891,6 +900,11 @@ body.is-home{overflow:hidden}
 .me-dlg::backdrop{background:rgba(15,16,18,.45)}
 .me-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.me-h b{font-size:17px}
 .me-x{border:0;background:transparent;color:var(--ink-3);font-size:15px;cursor:pointer;padding:4px 6px}
+/* ✕ 둘레 네모 없앰 (12-08 아이폰): 창 자체의 포커스 테두리와 ✕의 마우스·터치 포커스 테두리·누름 표시를 지움. 키보드(Tab)로 올 때만 둥근 테두리 */
+.me-dlg:focus{outline:none}
+.me-x{-webkit-appearance:none;appearance:none;border-radius:8px;-webkit-tap-highlight-color:transparent}
+.me-x:focus{outline:none}
+.me-x:focus-visible{outline:2px solid var(--ink-3);outline-offset:1px}
 .me-p{margin:0 0 12px;color:var(--ink-2);font-size:14px;line-height:1.6}
 .me-col{display:grid;gap:8px}.me-col .btn{width:100%;padding:11px 16px}
 .me-row{display:flex;flex-wrap:wrap;gap:8px}
@@ -1066,3 +1080,6 @@ section:has(> .vf2-steps){container-type:inline-size}
 .sum2-h .meta .basis{padding:1px 7px;border:1px solid var(--line,#ddd);border-radius:999px;font-size:12px;color:var(--ink-2);cursor:help}
 .vf2-k .bs{margin-left:2px;font-size:.82em;font-weight:500;color:var(--ink-3)}
 .bs-k{text-decoration:underline dotted var(--ink-3);text-underline-offset:4px;cursor:help;white-space:nowrap}
+
+/* 분기별 실적 막대: 좁은 화면 단위 표시 (12-09) */
+.qrow-h .qunit{margin-left:8px;font-size:12px;font-weight:500;color:var(--ink-3)}

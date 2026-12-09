@@ -1,5 +1,6 @@
 /* 상단 줄 (원본 index.html의 header + 로고 애니메이션·검색·다크 모드·로그인 버튼) */
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { store } from '../lib/format.js';
 import { current } from '../lib/state.js';
 import { auth } from '../lib/auth.js';
@@ -29,7 +30,8 @@ export default function Topbar({ route }){
     setDark(!nowDark);
     current.draw && current.draw();
   };
-  const tsearch = () => { const on = !sopen; setSopen(on); if (on) inp.current.focus(); };
+  // 검색칸이 보이게 먼저 그린 뒤(flushSync) 바로 포커스: 숨은 칸엔 포커스가 안 가서 폰에서 한 번 더 눌러야 했음. 누른 순간 안에서 포커스해야 아이폰 자판도 뜸 (12-09)
+  const tsearch = () => { const on = !sopen; flushSync(() => setSopen(on)); if (on) inp.current.focus(); };
   const home = !route.length, stocks = route[0] === 'stocks' || route[0] === 'stock';
   return (
     <header className={'topbar' + (sopen ? ' sopen' : '')}>

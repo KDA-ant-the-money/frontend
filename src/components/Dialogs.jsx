@@ -6,14 +6,16 @@ import { toast, dlgBus } from '../lib/bus.js';
 import { auth, api, loginWith, AUTH_BACK, pushOk, isIOS, pushSub, pushOn, pushOff } from '../lib/auth.js';
 
 // 원본 dlg(): <dialog class="me-dlg">, 바깥(배경)을 누르면 닫힘
+// tabIndex -1 + 열 때 창 자체에 포커스: 안 그러면 첫 단추(닫기 ✕)에 포커스가 가서 아이폰에서 ✕ 둘레에 네모 테두리가 보였음 (12-08)
 function Dlg({ id, dref, children }){
-  return <dialog id={id} className="me-dlg" ref={dref} onClick={e => { if (e.target === dref.current) dref.current.close(); }}>{children}</dialog>;
+  return <dialog id={id} className="me-dlg" ref={dref} tabIndex={-1} onClick={e => { if (e.target === dref.current) dref.current.close(); }}>{children}</dialog>;
 }
+const showDlg = d => { d.showModal(); d.focus(); };
 const Head = ({ title, close }) => <div className="me-h"><b>{title}</b><button className="me-x" data-act="dlgClose" aria-label="닫기" onClick={close}>✕</button></div>;
 
 export function LoginDialog(){
   const d = useRef(null);
-  useEffect(() => dlgBus.on(k => { if (k === 'login' && !d.current.open) d.current.showModal(); }), []);
+  useEffect(() => dlgBus.on(k => { if (k === 'login' && !d.current.open) showDlg(d.current); }), []);
   return <Dlg id="loginDlg" dref={d}>
     <Head title="노스트라 로그인" close={() => d.current.close()}/>
     <p className="me-p">관심 종목을 저장하고, 새 실적 예측·잠정실적·실제 실적이 나오면 카톡으로 받아 볼 수 있어요.</p>
@@ -44,7 +46,7 @@ export function MeDialog(){
   const close = () => d.current.close();
   // 이미 열려 있으면(스위치·체크 뒤 새로 고침) 지금 화면을 그대로 두고 바꿔 끼움. 처음 열 때도 0.6초 넘게 걸릴 때만 '불러오는 중'
   const openMe = async () => {
-    if (!d.current.open) { setView(null); setWait(false); d.current.showModal(); }
+    if (!d.current.open) { setView(null); setWait(false); showDlg(d.current); }
     const t = setTimeout(() => setWait(true), 600);
     let k = null, w = [], psub = null;
     try { [k, w, psub] = await Promise.all([api('/api/kakao/status'), api('/api/watchlist').then(j => j.watchlist || []), pushSub().catch(() => null)]); }

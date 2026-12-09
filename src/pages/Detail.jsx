@@ -112,7 +112,7 @@ export default function Detail({ s, hv }){
         <div className="sum2-c">
           <div className="sum2-k"><b>주가</b></div>
           <SumPrice s={s} hv={hv}/>
-          <div className="sum2-f"><span>{s.next.label} 예상 매출 <b>{eok(s.next.fRev)}원</b></span><span>예상 영업이익 <b>{eok(s.next.fOp)}원</b></span></div>
+          <div className="sum2-f"><span>{s.next.label} 예상 매출 <b>{s.next.fRev == null ? '예측 없음' : eok(s.next.fRev) + '원'}</b></span><span>예상 영업이익 <b>{s.next.fOp == null ? '예측 없음' : eok(s.next.fOp) + '원'}</b></span></div>
         </div>
         <div className="sum2-c">
           <div className="sum2-k"><b>적중률<span className="help" tabIndex="0" aria-label="적중률 설명">?<span className="tipbox tip-r" role="tooltip">실적이 작년 같은 분기보다 늘지 줄지 미리 예측하고, <em>실제 발표와 맞은 비율</em>이에요. {s.hitRevN ? `2021년 2분기부터 ${s.hitRevN}개 분기` : '전체 분기'} 기준이에요.</span></span></b></div>

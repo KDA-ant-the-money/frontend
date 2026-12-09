@@ -3,18 +3,18 @@ import { STOCKS, SECTORS } from '../lib/data.js';
 import { fmt, eok, pct, dirCls, store } from '../lib/format.js';
 import { state, render, soft } from '../lib/state.js';
 import { placeGliders, replay } from '../lib/ui.js';
-import { refreshQuotes } from '../lib/quotes.js';
+import { refreshQuotes, refreshSparks } from '../lib/quotes.js';
 import { toast } from '../lib/bus.js';
 import { syncFavOne } from '../lib/auth.js';
 import { Logo, Heart, VerdictTag, SortBtn } from '../components/Icons.jsx';
-import { ListPrice } from '../components/PriceCells.jsx';
+import { ListPrice, SparkCell } from '../components/PriceCells.jsx';
 
 // 시장·업종을 바꿀 때 화면 전체를 다시 그리지 않고 표만 갈아 끼움 → 탭과 업종 목록은 그대로 남아서 선택 표시가 부드럽게 옮겨 감
 let swapKey = 0, swapIn = false;
 function swapStocks(){
   if (!document.querySelector('.list-grid')) { render(); return; }
   swapKey++; swapIn = true;
-  soft(); refreshQuotes(); placeGliders();
+  soft(); refreshQuotes(); refreshSparks(); placeGliders();
 }
 const go = (e, code) => { if (e.target.closest('a')) return; location.hash = `#stock-${code}`; };
 function favRow(e, code){
@@ -26,7 +26,7 @@ function favRow(e, code){
   syncFavOne(code);
 }
 
-export const stocksView = () => ({ title: '전체 종목', after: () => { refreshQuotes(); } });
+export const stocksView = () => ({ title: '전체 종목', after: () => { refreshQuotes(); refreshSparks(); } });
 
 export default function Stocks({ hv }){
   const inMarket = STOCKS.filter(s => state.market === '전체' || s.market === state.market);
@@ -51,6 +51,7 @@ export default function Stocks({ hv }){
           <thead><tr>
             <th scope="col">종목</th>
             <th scope="col"><SortBtn st={state.sort} k="price" label="주가" onSort={sort}/></th>
+            <th scope="col"><span className="sr">주가 추이</span></th>
             <th className="gapc" aria-hidden="true"></th>
             <th scope="col"><i className="sw fill th-mark" aria-hidden="true"></i><SortBtn st={state.sort} k="rev" label="예상 매출" onSort={sort}/></th>
             <th scope="col"><i className="sw fill th-mark" aria-hidden="true"></i><SortBtn st={state.sort} k="op" label="예상 영업이익" onSort={sort}/></th>
@@ -61,6 +62,7 @@ export default function Stocks({ hv }){
             <tr key={s.code} data-act="go" data-v={`#stock-${s.code}`} onClick={e => go(e, s.code)}>
               <td><a className="co" href={`#stock-${s.code}`}><Logo s={s}/><span><b>{s.name}</b></span></a></td>
               <ListPrice s={s} hv={hv}/>
+              <SparkCell s={s}/>
               <td className="gapc" aria-hidden="true"></td>
               <td><b className="fv">{eok(s.next.fRev)}</b><span className={`sub ${dirCls(s.nextRevQoq)}`} title="전년 분기 대비 (작년 같은 분기 매출과 비교)">{pct(s.nextRevQoq)}</span></td>
               <td><b className="fv">{eok(s.next.fOp)}</b><span className={`sub ${s.nextOpTxt ? (s.nextOpTxt === '흑자 전환' ? 'up' : 'down') : dirCls(s.nextOpQoq)}`} title="전년 분기 대비 (작년 같은 분기 영업이익과 비교)">{s.nextOpTxt || pct(s.nextOpQoq)}</span></td>

@@ -31,7 +31,7 @@ function drawQuarter2(s){
   const box = document.getElementById('q2Chart'); if (!box) return;
   const past = s.qs.filter(q => q.ok).slice(-4), next = s.qs[s.qs.length - 1];
   const cols = next ? [...past, next] : past, n = cols.length;
-  const W = Math.max(300, box.clientWidth), narrow = W < 560, H = narrow ? 260 : 320, L = narrow ? 46 : 60, R = narrow ? 36 : 48, T = 16, B = 34;
+  const W = Math.max(220, box.clientWidth), narrow = W < 560, H = narrow ? 260 : 320, L = narrow ? 46 : 60, R = narrow ? 36 : 48, T = 16, B = 34;
   const cw = (W - L - R) / n, bw = Math.min(54, cw * (narrow ? 0.3 : 0.28)), gap = narrow ? 4 : 8;
   const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
   const revOf = q => q.reported ? q.rev : q.fRev, opOf = q => q.reported ? q.op : q.fOp;
@@ -80,7 +80,7 @@ function drawQuarter(s){
   const cmp = (q, a, f) => q.reported && q[a] != null && q[f] != null;
   const allPast = s.qs.filter(q => q !== s.next && (cmp(q, 'rev', 'fRev') || cmp(q, 'op', 'fOp'))), past = allPast.slice(-3), next = s.next;
   const cols = next ? [...allPast, next] : allPast;
-  const VW = Math.max(300, box.clientWidth), n = cols.length, colW = VW / Math.min(4, n), W = Math.round(colW * n), narrow = colW < 130;
+  const VW = Math.max(220, box.clientWidth), n = cols.length, colW = VW / Math.min(4, n), W = Math.round(colW * n), narrow = colW < 130;
   const H = narrow ? 230 : 242, T = 46, B = 44, ch = H - T - B, base = T + ch;
   const gap = narrow ? 10 : 6, bw = Math.min(46, colW * (narrow ? 0.28 : 0.3));
   // 분기 오차 칩 (12-07 팀 결정 변경): 매출·영업이익 모두 |예측 − 실제| ÷ |실제| × 100 (%). 실제가 0이면 없음
@@ -102,9 +102,9 @@ function drawQuarter(s){
     const bar = (x, val, fill, extra, k, j) => `<path d="${shape(x, y(val))}" fill="${fill}"${extra}${anim && k >= vis[0] && k <= vis[1] ? ` class="grow" style="animation-delay:${Math.max(0, k - n + 4) * 90 + j * 60}ms"` : ''}/>`;
     let o = '';
     if (next) {
-      const x0 = (n - 1) * colW + 4;
+      const x0 = (n - 1) * colW + 4, tw = Math.min(76, colW - 16);   // '다음 분기' 알약은 연두 틀 안에 (좁은 폰에서 틀보다 넓어 삐져나왔음, 12-08)
       o += `<rect x="${x0}" y="2" width="${colW - 8}" height="${H - 4}" rx="12" fill="var(--marker-soft)"/>
-        <rect x="${(x0 + colW / 2 - 4 - 38).toFixed(1)}" y="10" width="76" height="20" rx="10" fill="var(--marker)"/>
+        <rect x="${(x0 + colW / 2 - 4 - tw / 2).toFixed(1)}" y="10" width="${tw.toFixed(1)}" height="20" rx="10" fill="var(--marker)"/>
         <text x="${(x0 + colW / 2 - 4).toFixed(1)}" y="24" class="qtag" text-anchor="middle">다음 분기</text>`;
     }
     cols.forEach((q, k) => {
@@ -126,7 +126,8 @@ function drawQuarter(s){
     // 기준선(0)은 막대 위에 그려서 막대 바닥을 가로지르는 선이 앞에 보이게
     o += `<line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="var(--ink-3)" stroke-width="1.5"/>`;
     if (only) return o;
-    return `<div class="qrow"><div class="qrow-h"><b>${name}</b></div>
+    // 좁은 화면은 1조 미만 값에서 '억'을 빼고 숫자만 쓰므로 단위를 제목 옆에 적음 (12-09: 폰에서 '300'만 보여 단위를 알 수 없었음)
+    return `<div class="qrow"><div class="qrow-h"><b>${name}</b>${narrow ? '<small class="qunit">단위 억원</small>' : ''}</div>
       <div class="vf-scroll q-scroll" tabindex="0" aria-label="좌우로 밀어서 지난 분기 보기"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.name)} ${name}: 분기마다 노스트라 예측과 실제 실적을 나란히 비교, 다음 분기는 예측만">${o}</svg></div></div>`;
   };
   const keep = box.dataset.code === s.code ? box.querySelector('.q-scroll')?.scrollLeft : null;
@@ -274,7 +275,7 @@ function renderPV(s, q){
   const vs = PR.slice(i0, i1 + 1); let lo = Math.min(...vs), hi = Math.max(...vs); const pd = (hi - lo) * 0.12 || 1; lo -= pd; hi += pd;
   let step = 0;
   if (hasP) { const raw = (hi - lo) / 3, p10 = 10 ** Math.floor(Math.log10(raw)), f = raw / p10; step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p10; lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; }
-  const L = hasP ? Math.max(56, String(fmt(hi)).length * 7.2 + 14) : 8, W = Math.max(300, el.clientWidth), H = W < 600 ? 250 : 270, R = 8, T = 50, B = 30;
+  const L = hasP ? Math.max(56, String(fmt(hi)).length * 7.2 + 14) : 8, W = Math.max(220, el.clientWidth), H = W < 600 ? 250 : 270, R = 8, T = 50, B = 30;
   const x = i => L + (i - i0) / (i1 - i0) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   const col = d.pR ? 'var(--up)' : 'var(--down)';
   let g = '';
@@ -293,6 +294,17 @@ function renderPV(s, q){
 }
 let vfOutside = null; document.addEventListener('pointerdown', e => vfOutside && vfOutside(e));   // 고정된 툴팁: 바깥을 누르면 닫힘
 let vfLock = 0;   // 분기 버튼으로 이동하는 동안은 스크롤 위치로 분기를 바꾸지 않음
+// 처음 보이는 가로 위치 고정 (12-08 아이폰): iOS 사파리는 화면 밖에서 막 만든 가로 스크롤 칸에 준 scrollLeft를
+// 값으로는 기억해도 실제로는 맨 왼쪽에 그려 두는 일이 있어, 예측 구간이 안 보이고 옆으로 넘겨야 보였음.
+// → 레이아웃이 잡힌 뒤와 칸이 처음 화면에 들어올 때 한 번 더 넣음 (사용자가 먼저 밀었으면 건드리지 않음)
+function pinScroll(sc, left, after){
+  let touched = false;
+  ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(t => sc.addEventListener(t, () => { touched = true; }, { passive: true, once: true }));
+  const put = () => { if (touched || !sc.isConnected || state.aiSel) return;   // AI 구간을 골라 둔 채 다시 그릴 때는 renderAI가 그 구간으로 맞춤
+    void sc.scrollWidth; sc.scrollLeft = Math.max(0, left - 1); sc.scrollLeft = left; after && after(); };
+  requestAnimationFrame(put); setTimeout(put, 300);
+  if (typeof IntersectionObserver === 'function') { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); requestAnimationFrame(put); } }); io.observe(sc); }
+}
 // 적중률 다른 버전: 고른 분기 앞뒤만 그린 차트 + 아래에 ①②③ 단계와 예측·실제 수치
 function renderVF2(s, q){
   const el = document.getElementById('vf2Chart'), st = document.getElementById('vf2Steps'); if (!el || !st || !q) return;
@@ -309,7 +321,8 @@ function renderVF2(s, q){
   const a = at(q.ours), b = q.actual ? at(q.actual) : tbd && ext.length ? NN - 1 : N - 1, c = q.prelim ? at(q.prelim) : null;
   // 처음 보이는 구간: 예측 20일 전 ~ 실제 발표 20일 후. 전체 기간을 그려 두고 양옆으로 스크롤 (보이는 구간에 맞춰 세로 눈금 다시 잡음)
   const w0 = Math.max(0, a - 20), w1 = Math.min(NN - 1, b + 20);
-  const W = Math.max(300, el.clientWidth), R = 8, T = 30, B = 30, H = W < 600 ? 250 : 270;
+  // 차트 최소 폭 300 → 220 (12-09): 320px 폰에서 상자 폭(약 250)보다 넓게 그려져 오른쪽이 잘렸음. 다른 차트도 같이 바꿈
+  const W = Math.max(220, el.clientWidth), R = 8, T = 30, B = 30, H = W < 600 ? 250 : 270;
   const L = hasP ? Math.max(56, String(fmt(Math.max(...PR))).length * 7.2 + 14) : 8, VW = W - L;
   const px = (VW - R) / Math.max(1, w1 - w0), FW = Math.ceil(px * (NN - 1)) + R + 4;
   const x = i => 4 + i * px;
@@ -331,7 +344,9 @@ function renderVF2(s, q){
   if (hasP) for (let v = lo; v <= hi + step / 2; v += step) { const yy = y(v).toFixed(1); g += `<line x1="0" x2="${FW}" y1="${yy}" y2="${yy}" stroke="var(--pencil-soft)"/>`; ga += `<text x="${L - 8}" y="${+yy + 4}" class="ax" text-anchor="end">${fmt(v)}</text>`; }
   const xa = x(a), xb = x(b);
   g += `<rect x="${xa.toFixed(1)}" y="${T}" width="${(xb - xa).toFixed(1)}" height="${H - T - B}" fill="var(--marker-soft)"/>`;
-  g += `<text x="${((xa + xb) / 2).toFixed(1)}" y="${T - 10}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">노스트라 예측 구간 · ${bandDir('매출', d.pR)} · ${bandDir('영업이익', d.pO)}</text>`;
+  // 제목이 보이는 폭보다 길면(폰) 짧게 줄이고, 가운데를 보이는 구간 안으로 당겨 양끝이 잘리지 않게 (12-09)
+  { const short = bandW(d) > VW - 12, tw = short ? bandW(d, true) : bandW(d), cx = Math.min(Math.max((xa + xb) / 2, sl + tw / 2 + 6), sl + VW - R - tw / 2 - 2);
+    g += `<text x="${cx.toFixed(1)}" y="${T - 10}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${short ? '예측 구간' : '노스트라 예측 구간'} · ${bandDir('매출', d.pR, short)} · ${bandDir('영업이익', d.pO, short)}</text>`; }
   if (IX) {
     const iv = IX.slice(i0, i1 + 1).filter(v => v != null);
     if (iv.length) { let imn = Math.min(...iv), imx = Math.max(...iv); const ip = (imx - imn) * 0.12 || 1; imn -= ip; imx += ip;
@@ -359,7 +374,7 @@ function renderVF2(s, q){
   };
   const sl0 = Math.max(0, x(w0) - 4);
   inner.innerHTML = `<svg width="${FW}" height="${H}"></svg>`; sc.scrollLeft = sl0; paint();
-  requestAnimationFrame(() => { if (Math.abs(sc.scrollLeft - sl0) > 2) { sc.scrollLeft = sl0; paint(); } });
+  pinScroll(sc, sl0, paint);
   let raf = 0; sc.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }, { passive: true });
   // 아래 단계 카드: 표시 바로 아래에 두되 겹치면 옆으로 밀어서 맞춤
   const relp = (v, prev) => prev > 0 && v != null ? (v / prev - 1) * 100 : null;
@@ -623,12 +638,17 @@ function aiCardHTML(j, q){
 // 예측 구간 띠 글자: 증가는 빨강, 감소는 파랑
 // 띠 글자 폭 (글자 뒤 흰 바탕을 글자만큼만 깔려고)
 let _mctx = null;
-const bandW = d => { _mctx ||= document.createElement('canvas').getContext('2d'); _mctx.font = `700 12px ${getComputedStyle(document.body).fontFamily}`; return _mctx.measureText(`노스트라 예측 구간 · 매출 ${d.pR ? '증가 ▲' : '감소 ▼'} · 영업이익 ${d.pO ? '증가 ▲' : '감소 ▼'}`).width; };
-const bandDir = (name, up) => `<tspan fill="var(--${up ? 'up' : 'down'})">${name} ${up ? '증가 ▲' : '감소 ▼'}</tspan>`;
+// short: 폰처럼 좁을 때 쓰는 짧은 제목 ('예측 구간 · 매출 ▲ · 영업이익 ▲')
+const bandW = (d, short) => { _mctx ||= document.createElement('canvas').getContext('2d'); _mctx.font = `700 12px ${getComputedStyle(document.body).fontFamily}`; const w = up => short ? (up ? '▲' : '▼') : (up ? '증가 ▲' : '감소 ▼'); return _mctx.measureText(`${short ? '' : '노스트라 '}예측 구간 · 매출 ${w(d.pR)} · 영업이익 ${w(d.pO)}`).width; };
+const bandDir = (name, up, short) => `<tspan fill="var(--${up ? 'up' : 'down'})">${name} ${short ? (up ? '▲' : '▼') : (up ? '증가 ▲' : '감소 ▼')}</tspan>`;
 function drawVerify(s, opt = {}){
   const box = document.getElementById('verifyChart'); if (!box) return;
   const list = vfAll(s); const q = list[Math.min(state.vq ?? 0, list.length - 1)];
-  if (!q) { box.innerHTML = '<p class="note">검증할 수 있는 지난 분기가 아직 없어요.</p>'; document.getElementById('verifyResult').innerHTML = ''; return; }
+  if (!q) { box.innerHTML = '<p class="note">검증할 수 있는 지난 분기가 아직 없어요.</p>'; document.getElementById('verifyResult').innerHTML = '';
+    // 예측 아카이브: 예전엔 여기서 그냥 끝나 상자가 빈 채로 보였음(새로 상장한 60곳). 다음 분기 예측이 다 있으면 그것만 그리고, 없으면 안내 (12-09)
+    if (hasNext(s)) renderVF2(s, s.next);
+    else { const c2 = document.getElementById('vf2Chart'), st2 = document.getElementById('vf2Steps'); if (c2) c2.innerHTML = '<p class="note">아직 예측 기록이 없어요. 매출·영업이익 예측과 직전 실적이 모두 쌓이면 여기에 보여요.</p>'; if (st2) st2.innerHTML = ''; }
+    return; }
   const PR = s.prices || FLAT;
   const dr = vfDir(s, q);
   renderCompare(s, q);
@@ -657,7 +677,7 @@ function drawVerify(s, opt = {}){
   };
   let sc = scaleOf(i0, i1);
   const L = hasP ? Math.max(56, String(fmt(Math.max(...PR.slice(s0)) * 1.3)).length * 7.2 + 14) : 0;   // 왼쪽 가격 칸: 전체 기간 최고가 기준으로 고정 (분기를 바꿔도 폭이 같게)
-  const BW = Math.max(300, box.clientWidth), H = BW < 600 ? 306 : 326, T = 104, B = 30, P = 10;   // 위쪽에 단계 글자 + 예측 구간 띠 자리
+  const BW = Math.max(220, box.clientWidth), H = BW < 600 ? 306 : 326, T = 104, B = 30, P = 10;   // 위쪽에 단계 글자 + 예측 구간 띠 자리
   const VW = BW - L;                                                     // 스크롤 칸의 보이는 폭
   // 거래일당 픽셀: 어느 분기를 골라도 같은 축척 (가장 긴 분기 구간이 한 화면에 들어가게) → 넘겨도 위치가 어긋나지 않음
   const WIN = Math.max(...list.map(o => Math.min(nearest(o.actual), DATES.length - 1) - nearest(o.ours) + 20));
@@ -791,7 +811,7 @@ function drawVerify(s, opt = {}){
 function drawPrice(s){
   const box = document.getElementById('priceChart'); if (!box) return;
   if (!s.prices) { box.innerHTML = `<p class="note">${s._noSeries ? '주가 정보를 받지 못해서 이 차트는 비워 둘게요. 백엔드가 켜져 있으면 주가가 함께 나와요.' : '주가를 불러오는 중이에요.'}</p>`; return; }
-  const W = Math.max(300, box.clientWidth), H = W < 600 ? 240 : 320, L = 4, R = 60, T = 22, B = 30;
+  const W = Math.max(220, box.clientWidth), H = W < 600 ? 240 : 320, L = 4, R = 60, T = 22, B = 30;
   const N = Math.min(DATES.length, { '6M': 126, '1Y': 252, '3Y': 756, 'ALL': 1000 }[state.range]);
   const i0 = DATES.length - N, i1 = DATES.length - 1;
   const vals = s.prices.slice(i0); let mn = Math.min(...vals), mx = Math.max(...vals); const pd = (mx - mn) * 0.08; mn -= pd; mx += pd;
@@ -824,7 +844,7 @@ function drawPrice(s){
 function drawAlt(s, a){
   // 가로축 = 분기(2018년~), 주황 선 = 대체데이터 전년 대비 %, 검은 선 = 실제 매출 전년 대비 %, 회색 점선 = 영업이익 전년 대비 %
   const box = document.getElementById('altChart'); if (!box) return;
-  const W = Math.max(300, box.clientWidth), H = W < 600 ? 240 : 320, L = 4, R = 52, T = 12, B = 30;
+  const W = Math.max(220, box.clientWidth), H = W < 600 ? 240 : 320, L = 4, R = 52, T = 12, B = 30;
   const N = QS.length, n = Math.min(N, { '1Y': 4, '3Y': 12, '5Y': 20, 'ALL': N }[state.altRange] || 12), m0 = N - n;
   const keys = ['rev', 'op'].filter(k => state.altShow[k]);
   const comps = { rev: s.yoyQs, op: s.opYoyQs };

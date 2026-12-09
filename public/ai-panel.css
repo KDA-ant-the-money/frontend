@@ -55,6 +55,8 @@ body.ai-side-open .dside .back.d-only{margin:4px 0 14px;justify-content:center;f
 .ai-panel .ai-pop-h b{letter-spacing:-.01em}
 .ai-panel .ai-pop-h em{font-style:normal;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--paper-2)}
 .ai-panel .ai-pop-h em.up{color:var(--up)} .ai-panel .ai-pop-h em.down{color:var(--down)}
+/* 좁은 폰: 날짜 옆에 두면 등락률이 '-23.4…'처럼 잘렸음 → 거래일·등락률은 날짜 아래 줄로, ✕는 오른쪽에 그대로 (12-09) */
+@media (max-width:400px){.ai-panel .ai-pop-h{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:2px}.ai-panel .ai-pop-h small{grid-column:1;overflow:visible}.ai-panel .ai-pop-h .ai-x{grid-column:2;grid-row:1/3;align-self:center}}
 .ai-panel .ai-lbl{margin:18px 0 8px;font-size:12px;font-weight:700;color:var(--ink-3);letter-spacing:.02em}
 .ai-panel .ai-scroll>.ai-lbl:first-child{margin-top:2px}
 /* 질문: 칩 대신 두 줄 카드 (제목 + 무엇을 보는지) */
@@ -139,8 +141,11 @@ body.ai-side-open .dside .back.d-only{margin:4px 0 14px;justify-content:center;f
   #sec-alt .tbl th:nth-child(3){width:58px}
   #sec-alt .tbl th:nth-child(4){width:64px}
   #sec-alt .tbl th,#sec-alt .tbl td{padding-left:6px;padding-right:6px}
-  #sec-alt .tbl td:first-child .altnm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all;line-height:1.35}
+  /* 12-09: 두 줄 제한이면 320px에서 '메모리 반도체 수출 단가'처럼 세 줄 되는 이름 끝이 잘려 → 줄 수 제한 없이 다 보여 줌 */
+  #sec-alt .tbl td:first-child .altnm{white-space:normal;display:block;overflow:visible;word-break:keep-all;line-height:1.35}
 }
+/* 320px 폰: 이름 칸이 58px라 머리글 '대체데이터'가 넘쳤음 → 숫자 칸을 조금 더 줄임 (12-09) */
+@media (max-width:360px){#sec-alt .tbl th:nth-child(2){width:70px}#sec-alt .tbl th:nth-child(3){width:54px}#sec-alt .tbl th:nth-child(4){width:60px}#sec-alt .tbl th,#sec-alt .tbl td{padding-left:4px;padding-right:4px}#sec-alt .tbl td{font-size:13px}}
 @media (max-width:520px){.m2{grid-template-columns:54px minmax(0,1fr) 74px;gap:8px}.m2>b{font-size:16px}.m2>b.few{font-size:12px}}
 
 /* ── AI 답변 그림 (12-08): 주가 흐름·큰 움직임 원인·예측 대 실적·업종 비교. 숫자는 서버 계산값 ── */
@@ -211,7 +216,8 @@ body.ai-side-open .dside .back.d-only{margin:4px 0 14px;justify-content:center;f
   .vz-mv summary{grid-template-columns:auto auto auto 1fr auto}
   .vz-mv summary small{grid-column:2/5}
   .vz-bar{grid-template-columns:72px minmax(0,1fr) 64px}
-  .vz-pr{grid-template-columns:80px minmax(0,1fr) 52px}
+  /* 회사 이름 칸 80 → 116 (12-09): '육일씨엔…'·'중앙첨단…'처럼 7글자 이름이 잘렸음. 막대 칸이 그만큼 좁아짐 */
+  .vz-pr{grid-template-columns:116px minmax(0,1fr) 52px}
 }
 .vz-pn small{display:inline-block;min-width:22px;margin-right:2px;color:var(--ink-3);font-weight:500;font-size:11px}
 /* 비슷한 종목 휴대폰 (12-08 화면 점검): 숫자 칸 고정 폭 때문에 이름 칸이 58px만 남아 로고만 보이던 것 → 예측일 칸을 빼고 숫자 칸을 줄임 */

@@ -93,6 +93,17 @@ let rT; window.addEventListener('resize', () => { fitTop(); placeGliders(true); 
 document.fonts && document.fonts.ready.then(() => { fitTop(); moveInd(); });
 window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => current.draw && current.draw(), 120); });
 
+// 도움말(?) 말풍선이 화면 밖으로 잘리지 않게 (12-08 아이폰: 대체데이터 상세의 적중률 말풍선이 왼쪽 끝에서 잘림)
+// 보이기 직전(누름·마우스 올림·포커스)에 말풍선 폭을 재서, 화면 가장자리에서 8px 안쪽으로 옆으로 밀어 둠. 꼬리(::before)는 ? 아이콘 자리에 남김
+function fitTip(e){
+  const h = e.target.closest?.('.help'), t = h && h.querySelector('.tipbox'); if (!t) return;
+  t.style.setProperty('--tx', '0px');
+  const r = t.getBoundingClientRect(), vw = document.documentElement.clientWidth, m = 8;
+  const dx = r.left < m ? m - r.left : r.right > vw - m ? vw - m - r.right : 0;
+  t.style.setProperty('--tx', Math.round(dx) + 'px');
+}
+['touchstart', 'mouseover', 'focusin'].forEach(k => document.addEventListener(k, fitTip, { passive: true, capture: true }));
+
 /** 같은 애니메이션을 다시 틀 때: 클래스를 뺐다가 다시 붙임 (React가 남겨 둔 클래스도 다시 돌게) */
 export function replay(el, remove, add){ if (!el) return; el.classList.remove(...remove); void el.offsetWidth; el.classList.add(add); }
 export { parse };
