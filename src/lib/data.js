@@ -25,6 +25,8 @@ export const QUARTERS = [...D.rq, D.fq].map(qInfo);
 export const QS = D.qs.map(qInfo);                       // 대체데이터 차트의 가로축 (분기)
 const OFF = D.qs.indexOf(D.rq[0]);                       // rq[0]이 qs에서 몇 번째인지
 const fromEnd = (Q, days) => days == null ? null : addDays(Q.end, days);
+// 예측일 'YYYY-MM-DD'를 그 나라 자정으로 읽음. new Date('2026-11-18')은 UTC 자정(한국 오전 9시)이라 차트가 다음 거래일(11-19)로 잡았음 (12-09)
+const day = v => v ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T00:00' : v) : null;
 
 const SRC = [[/ 값$/, '한국은행 생산자물가'], [/수출 단가$/, '관세청 수출입 (무게당 수출 금액)'], [/수출액$/, '관세청 수출입'], [/ (생산|출하)$/, '통계청 산업활동동향'], [/ 매출$/, '통계청 서비스업 동향'], [/./, '공공 통계']];
 
@@ -39,7 +41,7 @@ export function buildStock(x){
     const q = {
       ...Q, reported: ra[i] != null,
       rev: ra[i], op: oa[i], fRev: rp[i], fOp: op[i], pRev: preQ[i]?.[0] ?? null, pOp: preQ[i]?.[1] ?? null,
-      ours: new Date(D.asofs[i]), prelim: fromEnd(Q, preQ[i]?.[2] ?? first[i]),
+      ours: day(D.asofs[i]), prelim: fromEnd(Q, preQ[i]?.[2] ?? first[i]),
       actual: fromEnd(Q, rep[i] ?? first[i]),
       conf: conf[i] == null ? 0.6 : clamp(Math.abs(conf[i]) / 100, 0.3, 0.97),
       _rev: ra[i], _op: oa[i], prevRev, prevOp,
@@ -52,7 +54,7 @@ export function buildStock(x){
   // 다음 분기: 아직 발표 전
   const NQ = QUARTERS[QUARTERS.length - 1], k = D.rq.length - 4;
   const next = { ...NQ, reported: false, ok: false, rev: null, op: null, fRev: n[0], fOp: n[4], pRev: preQ[D.rq.length]?.[0] ?? null, pOp: preQ[D.rq.length]?.[1] ?? null,
-    ours: new Date(asofC || D.asof), prelim: fromEnd(NQ, preQ[D.rq.length]?.[2] ?? null), actual: null,
+    ours: day(asofC || D.asof), prelim: fromEnd(NQ, preQ[D.rq.length]?.[2] ?? null), actual: null,
     conf: 0.6, _rev: null, _op: null, prevRev: n[3], prevOp: oa[k] };
   next.dirUp = n[3] > 0 ? n[0] >= n[3] : true;
   qs.push(next);
