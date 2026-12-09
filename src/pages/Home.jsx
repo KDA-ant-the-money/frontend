@@ -6,6 +6,8 @@ import { SearchIcon } from '../components/Icons.jsx';
 import { useSearch } from '../components/Search.jsx';
 
 // 첫 화면 제목에서 '중소형주' 자리가 달력 넘기듯 위로 넘어가며 바뀌는 단어들
+const REDUCE = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const ROLL_WORDS = ['중소형주', '대형주', '삼성전자', '코스닥 종목', '반도체주'];
 
 export function homeView(){
@@ -42,7 +44,9 @@ export default function Home(){
         </div>
       </div>
       <div className="hero-vis r4">
-        <div className="demo" role="img" aria-label="웹서비스 시연 영상이 들어갈 자리"><p>웹서비스 시연 영상 자리</p></div>
+        {/* 서비스 시연 영상 (12-09): 소리 없이 자동 반복. 움직임 줄이기 설정이면 자동 재생 대신 재생 단추 */}
+        <div className="demo has-video"><video src="./demo.mp4" poster="./demo-poster.jpg" muted loop playsInline preload="metadata" autoPlay={!REDUCE} controls={REDUCE}
+          aria-label="Nostra 시연 영상: 종목 검색, 예측 적중률, 실적 예측 차트, AI 분석, 대체데이터, 전체 종목 목록"></video></div>
         <div className="float f1" aria-hidden="true"><small>{ex.name} {ex.next.label} 매출 예측</small><b>{eok(ex.next.fRev)}</b><span className={dirCls(ex.nextRevYoy)}>작년 같은 분기보다 {pct(ex.nextRevYoy)}</span></div>
         <div className="float f2" aria-hidden="true"><small>노스트라 적중률 (최근 4분기)</small><b>{exHit}/{exN}</b><div className="dots">{Array.from({ length: exN }, (_, i) => <i key={i} className={i < exHit ? 'on' : ''}></i>)}</div></div>
       </div>
