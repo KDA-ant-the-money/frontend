@@ -405,7 +405,7 @@ const AI_MODES = [['explain', '이 가격 변동 설명해 줘'], ['events', '�
 // 질문 칩 아래 한 줄 설명 (12-08 디자인 고도화)
 const AI_DESC = { band: '예측·실적·뉴스 한 번에', explain: '등락과 크게 움직인 날', events: '뉴스·공시·경제지표', technical: '추세·모멘텀·거래량' };
 const AI_LOAD = `<div class="ai-load" aria-live="polite"><i></i>AI가 이 구간 자료를 모으고 있어요</div>`;
-const SPARK = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9z M18 2l.8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8z" fill="currentColor"/></svg>';
+const SPARK = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3C10 7.4 13.6 11 18 11C13.6 11 10 14.6 10 19C10 14.6 6.4 11 2 11C6.4 11 10 7.4 10 3Z M18.5 2C18.5 3.7 19.8 5 21.5 5C19.8 5 18.5 6.3 18.5 8C18.5 6.3 17.2 5 15.5 5C17.2 5 18.5 3.7 18.5 2Z" fill="currentColor"/></svg>';   // 12-09: AI 단추와 같은 반짝임
 const ASK_FORM = `<form class="ai-ask"><input name="q" maxlength="200" autocomplete="off" placeholder="이 구간에 대해 질문하기..." aria-label="이 구간에 대해 질문하기"><button type="submit" aria-label="질문 보내기" disabled><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
 const aiTok = () => { try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null')?.access_token || null; } catch { return null; } };
 const aiIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -841,15 +841,29 @@ function drawPrice(s){
   });
 }
 
+// 12-09 대체데이터 차트의 예측 점선: 아직 실적이 안 나온 분기의 노스트라 예측을 전년 대비 %로 (QS 칸 순서)
+// 매출 = 예측 매출 ÷ 작년 같은 분기 매출 − 1, 영업이익 = (예측 − 작년) ÷ |작년| (±300에서 자름, 실제 영업이익 선과 같은 규칙)
+function altForecast(s){
+  const byQ = new Map(s.qs.map(q => [q.label, q]));
+  const f = { rev: QS.map(() => null), op: QS.map(() => null) };
+  QS.forEach((Q, j) => {
+    const q = byQ.get(Q.label); if (!q || q.reported || s.yoyQs[j] != null) return;
+    if (q.fRev != null && q.prevRev > 0) f.rev[j] = (q.fRev / q.prevRev - 1) * 100;
+    if (q.fOp != null && q.prevOp) f.op[j] = clamp((q.fOp - q.prevOp) / Math.abs(q.prevOp) * 100, -300, 300);
+  });
+  f.has = { rev: f.rev.some(v => v != null), op: f.op.some(v => v != null) };
+  return f;
+}
+
 function drawAlt(s, a){
-  // 가로축 = 분기(2018년~), 주황 선 = 대체데이터 전년 대비 %, 검은 선 = 실제 매출 전년 대비 %, 회색 점선 = 영업이익 전년 대비 %
+  // 가로축 = 분기(2018년~), 주황 선 = 대체데이터 전년 대비 %, 검은 선 = 실제 매출 전년 대비 %, 회색 선 = 영업이익 전년 대비 % (12-09: 점선 → 실선, 점선은 예측)
   const box = document.getElementById('altChart'); if (!box) return;
   const W = Math.max(220, box.clientWidth), H = W < 600 ? 240 : 320, L = 4, R = 52, T = 12, B = 30;
   const N = QS.length, n = Math.min(N, { '1Y': 4, '3Y': 12, '5Y': 20, 'ALL': N }[state.altRange] || 12), m0 = N - n;
   const keys = ['rev', 'op'].filter(k => state.altShow[k]);
-  const comps = { rev: s.yoyQs, op: s.opYoyQs };
+  const comps = { rev: s.yoyQs, op: s.opYoyQs }, fc = altForecast(s);
   const clip = v => v == null ? null : clamp(v, -150, 300);   // 너무 튀는 값은 차트 밖으로 나가지 않게
-  const vis = [...a.series.slice(m0), ...keys.flatMap(k => comps[k].slice(m0))].map(clip).filter(v => v != null);
+  const vis = [...a.series.slice(m0), ...keys.flatMap(k => [...comps[k].slice(m0), ...fc[k].slice(m0)])].map(clip).filter(v => v != null);
   vis.push(0);
   let mn = Math.min(...vis), mx = Math.max(...vis); const pd = (mx - mn) * 0.1 || 5; mn -= pd; mx += pd;
   const x = i => L + (i - m0) / Math.max(1, n - 1) * (W - L - R), y = v => T + (1 - (clip(v) - mn) / (mx - mn)) * (H - T - B);
@@ -868,11 +882,23 @@ function drawAlt(s, a){
     if (!cp.length) return '';
     return key === 'rev'
       ? `<path d="${path(comps.rev)}" fill="none" stroke="var(--ink)" stroke-width="2"/>` + cp.map(p => `<rect x="${(p[0] - 3.5).toFixed(1)}" y="${(p[1] - 3.5).toFixed(1)}" width="7" height="7" fill="var(--ink)"/>`).join('')
-      : `<path d="${path(comps.op)}" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-dasharray="5 4"/>` + cp.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="var(--paper)" stroke="var(--ink-3)" stroke-width="2"/>`).join('');
+      : `<path d="${path(comps.op)}" fill="none" stroke="var(--ink-3)" stroke-width="2"/>` + cp.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="var(--paper)" stroke="var(--ink-3)" stroke-width="2"/>`).join('');
+  }).join('') + keys.map(key => {
+    // 예측 점선: 마지막 실제 점에서 예측 점까지 동그란 점선으로 잇고, 예측 점은 속이 빈 모양
+    const pts = []; for (let i = m0; i < N; i++) if (fc[key][i] != null) pts.push(i);
+    if (!pts.length) return '';
+    let j0 = pts[0] - 1; while (j0 >= m0 && comps[key][j0] == null) j0--;
+    const seq = (j0 >= m0 ? [[j0, comps[key][j0]]] : []).concat(pts.map(i => [i, fc[key][i]]));
+    const d = seq.map(([i, v], k) => (k ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
+    const c = key === 'rev' ? 'var(--ink)' : 'var(--ink-3)';
+    return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="0.1 5" stroke-linecap="round"/>` + pts.map(i => key === 'rev'
+      ? `<rect x="${(x(i) - 4).toFixed(1)}" y="${(y(fc.rev[i]) - 4).toFixed(1)}" width="8" height="8" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`
+      : `<circle cx="${x(i).toFixed(1)}" cy="${y(fc.op[i]).toFixed(1)}" r="4" fill="var(--ink-3)" stroke="var(--paper)" stroke-width="1.5"/>`).join('');
   }).join('');
-  box.innerHTML = `<div class="tip"></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(a.name)}와 ${esc(s.name)} 실제 실적 비교">${g}${compSvg}<path d="${path(a.series)}" fill="none" stroke="var(--alt)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><line class="xh" y1="${T}" y2="${H - B}" stroke="var(--ink-3)" stroke-dasharray="3 3" visibility="hidden"/><circle class="xd" r="4.5" fill="var(--alt)" stroke="var(--paper)" stroke-width="2" visibility="hidden"/></svg>`;
+  box.innerHTML = `<div class="tip"></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(a.name)}와 ${esc(s.name)} 실제 실적 비교">${g}${compSvg}<path d="${path(a.series)}" fill="none" stroke="var(--alt-line)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><line class="xh" y1="${T}" y2="${H - B}" stroke="var(--ink-3)" stroke-dasharray="3 3" visibility="hidden"/><circle class="xd" r="4.5" fill="var(--alt-line)" stroke="var(--paper)" stroke-width="2" visibility="hidden"/></svg>`;
   bindHover(box, W, px => clamp(Math.round(m0 + (px - L) / (W - L - R) * Math.max(1, n - 1)), m0, N - 1), i => {
-    const rows = keys.map(key => `<br>실제 ${key === 'rev' ? '매출' : '영업이익'} ${comps[key][i] == null ? '빈칸' : pct(comps[key][i])}`).join('');
+    const rows = keys.map(key => { const nm = key === 'rev' ? '매출' : '영업이익';
+      return comps[key][i] == null && fc[key][i] != null ? `<br>노스트라 예측 ${nm} ${pct(fc[key][i])}` : `<br>실제 ${nm} ${comps[key][i] == null ? '빈칸' : pct(comps[key][i])}`; }).join('');
     return { x: x(i), y: a.series[i] == null ? null : y(a.series[i]), html: `<b>${QS[i].y}년 ${QS[i].q}분기</b><br>${esc(a.name)} ${a.series[i] == null ? '빈칸' : pct(a.series[i])}${rows}` };
   });
 }
@@ -890,4 +916,4 @@ function closeAIPanel(){
   const p = document.getElementById('aiPanel'); if (p) { p.classList.remove('open'); p.setAttribute('aria-hidden', 'true'); }
   document.body.classList.remove('ai-side-open', 'ai-sheet-open');
 }
-export { closeAIPanel, bindHover, drawQuarter2, drawQuarter, vfList, vfAll, vfDir, vfHit, vfRate, hasNext, isNextSel, loadMarket, idxOf, renderCompare, renderScore, renderPV, renderVF2, renderAI, aiCardHTML, drawVerify, drawPrice, drawAlt, setVq, bandW, bandDir };
+export { altForecast, closeAIPanel, bindHover, drawQuarter2, drawQuarter, vfList, vfAll, vfDir, vfHit, vfRate, hasNext, isNextSel, loadMarket, idxOf, renderCompare, renderScore, renderPV, renderVF2, renderAI, aiCardHTML, drawVerify, drawPrice, drawAlt, setVq, bandW, bandDir };

@@ -35,7 +35,7 @@ export default function Home(){
     <section className="hero wrap">
       <div>
         <h1 className="r1" aria-label="대체데이터로 미리 보는 중소형주 실적 예측">대체데이터로 미리 보는<br/><span className="hl"><span className="roll" aria-hidden="true">{ROLL_WORDS.map((w, i) => <span key={w} className={i ? 'r-down' : 'r-in'}>{w}</span>)}</span> 실적 예측</span></h1>
-        <p className="lead r2">수출, 물가, 검색량 데이터로 증권사 리포트가 없는 중소형주의 다음 분기 매출과 영업이익을 실적 발표 45일 전에 예측해요. 실적이 나오면 예측이 얼마나 맞았는지도 공개해요.</p>      <div className="search r3">
+        <p className="lead r2">수출, 물가, 검색량 데이터로 증권사 리포트가 없는 중소형주의<br/>다음 분기 매출과 영업이익을 분기가 끝나기 43일 전에 예측해요.<br/>실적이 나오면 예측이 얼마나 맞았는지도 공개해요.</p>      <div className="search r3">
           <label htmlFor="q">종목 검색</label>
           <div className="box"><SearchIcon/><input id="q" type="search" autoComplete="off" placeholder="종목명 또는 종목코드" aria-controls="suggest" {...input}/></div>
           {ul('suggest')}

@@ -34,5 +34,6 @@ export function SortBtn({ st, k, label, act = 'sort', onSort }){
   const on = st.k === k, hi = st.d < 0, how = on ? (hi ? '높은 순' : '낮은 순') : '정렬';
   return <button className={`sort${on ? ' on' : ''}`} data-act={act} data-v={k} aria-label={`${label} ${how}`} title={`${label} ${how}`} onClick={() => onSort(k)}>{label}{on ? (hi ? <SortUp/> : <SortDown/>) : <SortIcon/>}</button>;
 }
-export const SPARK_ICON = <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.6 4.2 4.4.3-3.4 2.8 1.1 4.3L8 10.7 4.3 13.1l1.1-4.3L2 6l4.4-.3z" fill="currentColor"/></svg>;
+// 12-09 AI 아이콘: 곡선 네 갈래 반짝임 + 작은 반짝임 (예전 별 모양 대신)
+export const SPARK_ICON = <svg width="19" height="19" viewBox="1.5 1.5 21 19" aria-hidden="true"><path d="M10 3C10 7.4 13.6 11 18 11C13.6 11 10 14.6 10 19C10 14.6 6.4 11 2 11C6.4 11 10 7.4 10 3Z M18.5 2C18.5 3.7 19.8 5 21.5 5C19.8 5 18.5 6.3 18.5 8C18.5 6.3 17.2 5 15.5 5C17.2 5 18.5 3.7 18.5 2Z" fill="currentColor"/></svg>;
 export const MoreChev = () => <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 L10.5 8 L6 12.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>;

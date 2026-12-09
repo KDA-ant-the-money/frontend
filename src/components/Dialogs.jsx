@@ -5,6 +5,10 @@ import { render } from '../lib/state.js';
 import { toast, dlgBus } from '../lib/bus.js';
 import { auth, api, loginWith, AUTH_BACK, pushOk, isIOS, pushSub, pushOn, pushOff } from '../lib/auth.js';
 
+// 12-09 로그인 단추 로고: 카카오 말풍선(검정) · 구글 G(네 가지 색). 글자 앞에 붙임
+const KAKAO_LOGO = <svg className="login-logo" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" fillOpacity=".9" d="M12 3C6.48 3 2 6.48 2 10.78c0 2.78 1.86 5.22 4.66 6.6l-.95 3.48c-.08.3.26.55.53.37l4.1-2.72c.55.07 1.1.11 1.66.11 5.52 0 10-3.48 10-7.84S17.52 3 12 3z"/></svg>;
+const GOOGLE_LOGO = <svg className="login-logo" width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>;
+
 // 원본 dlg(): <dialog class="me-dlg">, 바깥(배경)을 누르면 닫힘
 // tabIndex -1 + 열 때 창 자체에 포커스: 안 그러면 첫 단추(닫기 ✕)에 포커스가 가서 아이폰에서 ✕ 둘레에 네모 테두리가 보였음 (12-08)
 function Dlg({ id, dref, children }){
@@ -19,7 +23,7 @@ export function LoginDialog(){
   return <Dlg id="loginDlg" dref={d}>
     <Head title="노스트라 로그인" close={() => d.current.close()}/>
     <p className="me-p">관심 종목을 저장하고, 새 실적 예측·잠정실적·실제 실적이 나오면 카톡으로 받아 볼 수 있어요.</p>
-    <div className="me-col"><button className="btn kakao" data-act="loginWith" data-v="kakao" onClick={() => loginWith('kakao')}>카카오로 시작하기</button><button className="btn" data-act="loginWith" data-v="google" onClick={() => loginWith('google')}>구글로 시작하기</button></div>
+    <div className="me-col"><button className="btn kakao" data-act="loginWith" data-v="kakao" onClick={() => loginWith('kakao')}>{KAKAO_LOGO}카카오로 시작하기</button><button className="btn" data-act="loginWith" data-v="google" onClick={() => loginWith('google')}>{GOOGLE_LOGO}구글로 시작하기</button></div>
   </Dlg>;
 }
 

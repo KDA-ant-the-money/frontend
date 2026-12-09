@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 /* 3. 종목 상세 (원본 Detail). 차트 상자는 빈 div로 두고 after()에서 원본 그리기 함수가 채움 */
 import { STOCKS, loadSeries } from '../lib/data.js';
 import { fmt, eok, pct, dirCls, wa, store, BASIS, MIN_N, fewData, listedLabel } from '../lib/format.js';
@@ -10,12 +10,13 @@ import { syncFavOne } from '../lib/auth.js';
 import { drawQuarter, drawQuarter2, drawPrice, drawVerify, renderPV, vfAll, hasNext, isNextSel, idxOf, setVq, closeAIPanel } from '../lib/charts.js';
 import { Logo, Heart, Back, SortBtn, Spark, SPARK_ICON, MoreChev } from '../components/Icons.jsx';
 import { SumPrice, SimPrice } from '../components/PriceCells.jsx';
+import AiTutor from '../components/AiTutor.jsx';
 
 // 종목 화면 왼쪽 메뉴: [구역 id, 이름, 아이콘]
 const ic = d => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
 const DNAV = [
   ['sec-sum', '요약', ic(<><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></>)],
-  ['sec-vf2', '예측 아카이브', ic(<><circle cx="8" cy="8" r="6"/><path d="M5.3 8.2 L7.2 10 L10.8 6"/></>)],
+  ['sec-vf2', '실적 예측과 차트', ic(<><circle cx="8" cy="8" r="6"/><path d="M5.3 8.2 L7.2 10 L10.8 6"/></>)],
   ['sec-quarter', '분기별 실적 예측', ic(<path d="M3 14 V8 M8 14 V3 M13 14 V6"/>)],
   ['sec-alt', '대체데이터', ic(<><path d="M8 2 L14 5 L8 8 L2 5 Z"/><path d="M2 8.5 L8 11.5 L14 8.5"/></>)],
   ['sec-sim', '비슷한 종목', ic(<><circle cx="5.8" cy="8" r="3.8"/><circle cx="10.2" cy="8" r="3.8"/></>)],
@@ -76,10 +77,16 @@ export default function Detail({ s, hv }){
   };
   const altSort = v => { state.altSort = state.altSort.k === v ? { k: v, d: -state.altSort.d } : { k: v, d: v === 'err' ? 1 : -1 }; render(); };
   // AI 분석 단추: 켜고 끄기만 함. 켜면 차트에서 구간을 직접 고름 (12-08 사용자 요청: 예측 구간 자동 선택은 되돌림)
+  // 12-09: 한 번도 안 눌러 본 사람에게는 단추를 눈에 띄게(fresh), 처음 켤 때는 사용법(AiTutor)을 한 번 보여 줌
+  const [tutor, setTutor] = useState(false);
+  const fresh = !store.get('aiSeen', false);
   const toggleAI = () => {
     if (state.ai) { state.ai = false; closeAIPanel(); soft(); current.draw && current.draw(); return; }
+    if (fresh) store.set('aiSeen', true);
     state.ai = true; soft(); drawVerify(s, { keep: true });
+    if (!store.get('aiTutor', false)) setTutor(true);
   };
+  const closeTutor = () => { store.set('aiTutor', true); setTutor(false); };
   useEffect(() => () => { closeAIPanel(); state.ai = false; }, [s.code]);   // 다른 화면으로 가면 패널을 닫고 AI 분석도 끔
   const fold3 = () => { state.pvOpen = !state.pvOpen; soft(); if (state.pvOpen) { const l = vfAll(s); renderPV(s, l[Math.min(state.vq ?? 0, l.length - 1)]); } };
   const fold2 = () => { state.q2Open = !state.q2Open; soft(); if (state.q2Open) drawQuarter2(s); };
@@ -141,20 +148,22 @@ export default function Detail({ s, hv }){
         <div className="vf-result" id="verifyResult"></div>
       </section>
 
-      {/* 예측 아카이브 */}
+      {/* 실적 예측과 차트 (12-09: 예측 아카이브에서 이름 바꿈) */}
       <section className="panel" id="sec-vf2" aria-labelledby="vf2-title">
-        <div className="panel-head"><div><h2 id="vf2-title">예측 아카이브</h2></div></div>
+        <div className="panel-head"><div><h2 id="vf2-title">실적 예측과 차트</h2></div></div>
         <div className="vf-bar">
         <div className="vf-tabs vf2-tabs" role="group" aria-label="분기 선택 2"><VfTabs s={s}/></div>
         <div className="vf-opts">
           <IdxToggle s={s}/>
           <span className="vf-lg"><i className="sw line" style={{ background: 'var(--ink)' }}></i>{s.name} 주가</span>
-          <button className={'ai-btn' + (state.ai ? ' on' : '')} data-act="ai" aria-pressed={!!state.ai} onClick={toggleAI}>{SPARK_ICON}AI 분석</button>
+          {state.ai && <button type="button" className="ai-help" onClick={() => setTutor(true)}>사용법</button>}
+          <button className={'ai-btn' + (state.ai ? ' on' : fresh ? ' fresh' : '')} data-act="ai" aria-pressed={!!state.ai} onClick={toggleAI}>{SPARK_ICON}AI 분석</button>
         </div>
         </div>
         <div className="chart" id="vf2Chart"></div>
         <div className="ai-box" id="aiBox" hidden={!state.ai}></div>
         <div className="vf2-steps" id="vf2Steps"></div>
+        {tutor && <AiTutor onClose={closeTutor}/>}
       </section>
 
       {/* 삭제된 박스들: 렌더 코드가 id를 참조하므로 숨김 처리 (원본과 같음) */}

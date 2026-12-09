@@ -1,6 +1,6 @@
 /* 4. 대체데이터 상세 (원본 AltDetail) */
 import { state, render } from '../lib/state.js';
-import { drawAlt } from '../lib/charts.js';
+import { drawAlt, altForecast } from '../lib/charts.js';
 import { Back } from '../components/Icons.jsx';
 
 const pick = (s, id) => s.alts.find(x => x.id === id) || s.alts[0];
@@ -12,6 +12,7 @@ export function altView(s, id){
 
 export default function AltDetail({ s, id }){
   const a = pick(s, id);
+  const fc = altForecast(s);   // 아직 실적 전인 분기의 예측 (있으면 범례에 '노스트라 예측 (점선)')
   const show = e => { state.altShow = { ...state.altShow, [e.target.value]: e.target.checked }; render(); };
   return (
   <div className="wrap page">
@@ -24,13 +25,16 @@ export default function AltDetail({ s, id }){
       </aside>
       <section className="panel">
         {/* 차트 위: 지금 고른 대체데이터 설명 */}
+        {/* 12-09: 적중률·오차를 큰 숫자로 강조, 출처·단위는 제목 아래 한 줄로 */}
         <div className="alt-info">
-          <h2>{a.name}</h2>
-          <dl className="alt-facts">
-            <div><dt>출처</dt><dd>{a.src}</dd></div>
-            <div><dt>단위</dt><dd>분기별, 작년 같은 분기 대비</dd></div>
-            <div><dt className="dt-help">적중률<span className="help" tabIndex="0" aria-label="적중률 설명">?<span className="tipbox tip-alt" role="tooltip">이 지표로 매출 증가율이 늘지·줄지를 <em>맞힌 비율</em></span></span></dt><dd>{a.hit == null ? <span className="few">데이터 부족</span> : a.hit + '%'}</dd></div>
-            <div><dt>오차</dt><dd>{a.err == null ? <span className="few">데이터 부족</span> : a.err.toFixed(1) + '%p'}</dd></div>
+          <div className="alt-head">
+            <h2>{a.name}</h2>
+            <p className="alt-meta"><span>출처 {a.src}</span><span>분기별, 작년 같은 분기 대비</span></p>
+          </div>
+          <dl className="alt-kpi">
+            <div className="k-hit"><dt className="dt-help">적중률<span className="help" tabIndex="0" aria-label="적중률 설명">?<span className="tipbox tip-alt" role="tooltip">이 지표로 매출 증가율이 늘지·줄지를 <em>맞힌 비율</em></span></span></dt>
+              <dd>{a.hit == null ? <span className="few">데이터 부족</span> : <><b>{a.hit}<small>%</small></b><span className="ebar hit" aria-hidden="true"><i style={{ width: Math.min(100, a.hit) + '%' }}></i></span></>}</dd></div>
+            <div className="k-err"><dt>오차</dt><dd>{a.err == null ? <span className="few">데이터 부족</span> : <b>{a.err.toFixed(1)}<small>%p</small></b>}</dd></div>
           </dl>
         </div>
         <div className="panel-head">
@@ -40,9 +44,10 @@ export default function AltDetail({ s, id }){
           <div className="seg" role="group" aria-label="기간">{['1Y', '3Y', '5Y', 'ALL'].map(r => <button key={r} className={state.altRange === r ? 'on' : ''} data-act="altRange" data-v={r} aria-pressed={state.altRange === r} onClick={() => { state.altRange = r; render(); }}>{r}</button>)}</div>
         </div>
         <div className="legend">
-          <span><i className="sw line" style={{ background: 'var(--alt)' }}></i>{a.name} (전년 대비)</span>
+          <span><i className="sw line" style={{ background: 'var(--alt-line)' }}></i>{a.name} (전년 대비)</span>
           {state.altShow.rev ? <span><i className="sw line" style={{ background: 'var(--ink)' }}></i>실제 매출 (전년 대비, 분기)</span> : null}
-          {state.altShow.op ? <span><i className="sw line" style={{ background: 'none', borderTop: '2px dashed var(--ink-3)', height: 0 }}></i>실제 영업이익 (전년 대비, 분기)</span> : null}
+          {state.altShow.op ? <span><i className="sw line" style={{ background: 'var(--ink-3)' }}></i>실제 영업이익 (전년 대비, 분기)</span> : null}
+          {(state.altShow.rev && fc.has.rev) || (state.altShow.op && fc.has.op) ? <span><i className="sw line" style={{ background: 'none', borderTop: '2px dotted var(--ink)', height: 0 }}></i>노스트라 예측 (점선)</span> : null}
         </div>
         <div className="chart" id="altChart"></div>
       </section>
