@@ -88,6 +88,7 @@ export function MeDialog(){
     const rows = w.length ? w.map(x => <li key={x.stock_code}><a href={`#stock-${x.stock_code}`} data-act="dlgClose" onClick={close}>{x.companies?.name || x.stock_code}</a>
         <label><input type="checkbox" data-act="wtoggle" data-v={x.stock_code} data-k="alert_pred" defaultChecked={!!x.alert_pred} onChange={wtoggle}/>예측</label>
         <label><input type="checkbox" data-act="wtoggle" data-v={x.stock_code} data-k="alert_real" defaultChecked={!!x.alert_real} onChange={wtoggle}/>실적</label>
+        <label title="AI 분석이 새로 나오면 결론과 리포트 링크를 보내요"><input type="checkbox" data-act="wtoggle" data-v={x.stock_code} data-k="alert_report" defaultChecked={!!x.alert_report} onChange={wtoggle}/>리포트</label>
         {(k.connected && k.can_send && k.alerts_on !== false) || psub ? <SendBtn x={x}/> : null}
         <button className="me-x" data-act="wdel" data-v={x.stock_code} aria-label={`${x.companies?.name || x.stock_code} 빼기`} onClick={() => wdel(x.stock_code)}>✕</button></li>)
       : <li className="me-empty">종목 화면에서 ♡를 누르면 여기에 담겨요</li>;

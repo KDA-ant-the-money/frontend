@@ -29,9 +29,9 @@ export const ListPrice = memo(function ListPrice({ s }){
 // 전체 종목 표 주가 선 칸 (원본 sparkCell, 12-07에 칸째 빠졌다가 되살림 — 제목 글자 '추이'는 없이). 전일 대비 오르면 빨강, 내리면 파랑
 export const SparkCell = memo(function SparkCell({ s }){
   const [, setN] = useState(0);
-  // 선 색은 전일 대비(chg)를 따름 → 지금 주가가 나중에 들어와도(refresh·live) 다시 그림
+  // 선 = 최근 26주 주봉(s.trend, 12-09). 상세 화면 주가 차트는 그대로 일봉(s.prices). 선 색은 전일 대비(chg)를 따름 → 지금 주가가 나중에 들어와도(refresh·live) 다시 그림
   useEffect(() => quoteBus.on(ev => { if ((ev.kind === 'spark' && ev.code === s.code) || ev.kind === 'refresh' || (ev.kind === 'live' && ev.codes.has(s.code))) setN(n => n + 1); }), [s.code]);
-  return <td className="spk" data-sp={s.code}>{s.weekly ? <Spark vals={s.weekly.slice(-26)} color={(s.chg ?? 0) >= 0 ? 'var(--up)' : 'var(--down)'} w={67} h={28}/> : null}</td>;
+  return <td className="spk" data-sp={s.code}>{s.trend ? <Spark vals={s.trend.slice(-26)} color={(s.chg ?? 0) >= 0 ? 'var(--up)' : 'var(--down)'} w={67} h={28}/> : null}</td>;
 });
 // 비슷한 종목 표
 export const SimPrice = memo(function SimPrice({ s }){

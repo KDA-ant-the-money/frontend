@@ -83,12 +83,16 @@ export const byCode = c => BY[c];
 export const SECTORS = Object.entries(STOCKS.reduce((m, s) => (m[s.sector] = (m[s.sector] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1]).map(e => e[0]);
 
 /* ---- 주가: 지금 가격은 여러 종목을 한 번에, 주가 선은 종목 화면을 열 때 ---- */
-export async function loadQuotes(codes){
+// trend: 주 수를 주면 목록 주가 선 칸용 주봉(s.trend, 한 주에 값 하나)도 같이 받음 (12-09: 종목마다 10년 일봉 전체를 받던 것 → 100개씩 한 번에)
+export async function loadQuotes(codes, trend){
   if (!API || !codes.length) return false;
   let got = false;
   for (let i = 0; i < codes.length; i += 100) {
-    const r = await fetch(API + '/api/prices?codes=' + codes.slice(i, i + 100)).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const part = codes.slice(i, i + 100);
+    const r = await fetch(API + '/api/prices?codes=' + part + (trend ? '&trend=' + trend : '')).then(r => r.ok ? r.json() : {}).catch(() => ({}));
     Object.entries(r).forEach(([c, q]) => { const s = BY[c]; if (s && q && q.price != null) { s.price = q.price; s.chg = q.rate; got = true; } });
+    if (trend) part.forEach(c => { const s = BY[c]; if (!s || !r[c]) return;   // 응답에 없으면(서버가 깨는 중 등) 다음에 다시 받음
+      const t = (r[c].trend || []).filter(v => v != null); if (t.length > 1) s.trend = t; else s._noTrend = true; got = true; });
   }
   return got;
 }
