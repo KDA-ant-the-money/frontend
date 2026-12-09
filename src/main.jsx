@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { store } from './lib/format.js';
 import { toast } from './lib/bus.js';
-import { readAuthHash, syncFav, pullFav, auth } from './lib/auth.js';
+import { readAuthHash, syncFav, pullFav, auth, sendKakaoPending } from './lib/auth.js';
 import { dlgBus } from './lib/bus.js';
 import { render } from './lib/state.js';
 
@@ -20,4 +20,5 @@ queueMicrotask(() => render());
 
 // 이미 로그인해 있으면 열 때마다 서버 관심 종목으로 하트를 맞춤 (로그인 직후는 syncFav가 함)
 if (auth.get() && !authNote?.sync) pullFav();
-if (authNote) setTimeout(async () => { toast(authNote.msg); if (authNote.sync) await syncFav(); if (authNote.open && auth.get()) dlgBus.emit('me'); }, 600);
+if (authNote?.pending) setTimeout(() => sendKakaoPending(), 600);
+else if (authNote) setTimeout(async () => { toast(authNote.msg); if (authNote.sync) await syncFav(); if (authNote.open && auth.get()) dlgBus.emit('me'); }, 600);

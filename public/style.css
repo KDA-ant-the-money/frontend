@@ -918,7 +918,7 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .vf2-steps.n1{grid-template-columns:minmax(0,1fr)}
 
 /* 로그인 · 내 알림 (12-07) */
-.me-dlg{border:0;border-radius:14px;padding:20px 22px;width:min(440px,calc(100vw - 32px));background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.me-dlg{border:0;border-radius:14px;padding:20px 22px;width:min(500px,calc(100vw - 32px));background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.25)}
 .me-dlg::backdrop{background:rgba(15,16,18,.45)}
 .me-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.me-h b{font-size:17px}
 .me-x{border:0;background:transparent;color:var(--ink-3);font-size:15px;cursor:pointer;padding:4px 6px}
@@ -936,7 +936,11 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .btn.ghost{border-color:var(--pencil);color:var(--ink-2)}
 .me-sec{padding:14px 0;border-top:1px solid var(--pencil-soft)}.me-sec h4{margin:0 0 8px;font-size:14px}
 .me-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:240px;overflow:auto}
-.me-list li{display:grid;grid-template-columns:1fr auto auto auto auto;align-items:center;gap:10px;font-size:14px}
+/* 12-09: '리포트' 체크가 더해져 6칸이 되자 5칸 grid에서 ✕가 다음 줄로 밀림 → flex로 칸 수와 상관없이 한 줄 */
+.me-list li{display:flex;align-items:center;gap:10px;font-size:14px}.me-list li>a{flex:1;min-width:0}.me-list li>*{flex-shrink:0}.me-list li>a{flex-shrink:1}
+/* 폰: 1줄 = 종목 이름 + ✕(오른쪽 끝), 2줄 = 예측·실적·리포트·보내기. 360px 폰에서 ✕만 홀로 셋째 줄로 가던 것 막음 (12-09) */
+@media (max-width:531px){.me-list li{flex-wrap:wrap;gap:6px 8px}.me-list li>a{flex:1 0 calc(100% - 44px)}.me-list li>.me-x{order:1}.me-list li>label,.me-list li>.me-send{order:2}.me-list label{gap:3px}}
+@media (max-width:400px){.me-dlg{padding:18px 16px}}
 .me-list li a{color:var(--ink);font-weight:600;text-decoration:none}.me-list label{display:flex;align-items:center;gap:4px;color:var(--ink-2);font-size:13px}
 .me-list .me-empty{display:block;color:var(--ink-3)}
 /* 알림 켜기·끄기 스위치 */

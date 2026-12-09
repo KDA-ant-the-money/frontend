@@ -8,7 +8,7 @@ import { DAY, TODAY, clamp, fmt, eok, pct, md, ym, dday, esc, RL } from './forma
 import { D, DATES, nearest, FLAT, QS } from './data.js';
 import { state, soft, current } from './state.js';
 import { placeGliders, headH } from './ui.js';
-import { AUTH_KEY } from './auth.js';
+import { AUTH_KEY, kakaoConnectThenSend } from './auth.js';
 import { toast, dlgBus } from './bus.js';
 
 function bindHover(box, W, invert, info){
@@ -433,7 +433,7 @@ async function sendKakao(btn, code, fq, mode, title, si, v){
     const r = await fetch(`${API}/api/kakao/analysis?code=${code}&fq=${fq}`, init);
     const j = await r.json().catch(() => ({}));
     if (r.ok) toast('카톡 나와의 채팅으로 보냈어요');
-    else if (r.status === 404 && /연결/.test(j.error || '')) { toast('먼저 내 알림에서 카톡을 연결해 주세요'); dlgBus.emit('me'); }
+    else if (r.status === 404 && /연결/.test(j.error || '')) { toast('카톡 메시지 전송에 동의하면 이 리포트를 바로 보내 드려요'); await kakaoConnectThenSend(`/api/kakao/analysis?code=${code}&fq=${fq}`, init.body); return; }
     else toast(j.error || '카톡으로 보내지 못했어요');
   } catch { toast('카톡으로 보내지 못했어요'); }
   btn.textContent = label; btn.disabled = false;

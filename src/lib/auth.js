@@ -12,6 +12,24 @@ export const auth = {
   set(v){ if (v) localStorage.setItem(AUTH_KEY, JSON.stringify(v)); else localStorage.removeItem(AUTH_KEY); authBus.emit(); },
 };
 export const AUTH_BACK = 'nostra:back';
+// 12-09 사용자: 카톡 연결 없이 'AI 분석 카톡으로 보내기'를 누르면 동의만 받고 끝났음 → 보내려던 것을 기억해 뒀다가 연결되고 돌아오면 바로 보냄
+const KAKAO_PENDING = 'nostra:kakaoPending';
+/** 보내려던 카톡(경로·본문)을 기억하고 카카오 동의 화면으로 이동 */
+export async function kakaoConnectThenSend(path, body){
+  sessionStorage.setItem(KAKAO_PENDING, JSON.stringify({ path, body: body ?? null, at: Date.now() }));
+  sessionStorage.setItem(AUTH_BACK, location.hash || '#home');
+  try { const j = await api('/api/kakao/connect?back=' + encodeURIComponent(location.origin + location.pathname)); location.href = j.url; }
+  catch (e) { sessionStorage.removeItem(KAKAO_PENDING); throw e; }
+}
+/** 카톡 연결에서 돌아온 뒤: 기억해 둔 것이 있으면 보냄 (30분 지난 것은 버림). 보냈으면 true */
+export async function sendKakaoPending(){
+  const raw = sessionStorage.getItem(KAKAO_PENDING); sessionStorage.removeItem(KAKAO_PENDING);
+  let p; try { p = JSON.parse(raw); } catch { return false; }
+  if (!p?.path || Date.now() - p.at > 30 * 60_000) return false;
+  try { await api(p.path, { method: 'POST', ...(p.body ? { body: p.body } : {}) }); toast('카톡이 연결됐어요. 분석 리포트를 카톡 나와의 채팅으로 보냈어요'); }
+  catch (e) { toast('카톡은 연결됐지만 리포트를 보내지 못했어요: ' + e.message); }
+  return true;
+}
 
 /** 처음 열 때 주소 뒤 토큰·카톡 결과를 읽고 지움. 원래 보던 화면 주소로 바꿔 둠 (원본은 첫 화면을 그린 뒤 다시 그림 → 여기서는 그리기 전에 처리) */
 export function readAuthHash(){
@@ -23,7 +41,8 @@ export function readAuthHash(){
     clean(); return { msg: '로그인했어요', sync: true };
   } else if (h.get('kakao')) {
     const ok = h.get('kakao') === 'connected';
-    clean(); return { msg: ok ? '카톡 알림이 연결됐어요. 카톡 \'나와의 채팅\'에서 확인 메시지를 봐 주세요' : '카톡 연결 실패: ' + (h.get('why') || '다시 시도해 주세요'), open: true };
+    if (!ok) sessionStorage.removeItem(KAKAO_PENDING);
+    clean(); return { pending: ok && !!sessionStorage.getItem(KAKAO_PENDING), msg: ok ? '카톡 알림이 연결됐어요. 카톡 \'나와의 채팅\'에서 확인 메시지를 봐 주세요' : '카톡 연결 실패: ' + (h.get('why') || '다시 시도해 주세요'), open: true };
   } else if (h.get('error_description') || h.get('error')) {
     clean(); return { msg: '로그인 실패: ' + (h.get('error_description') || h.get('error')).replace(/\+/g, ' ') };
   }
