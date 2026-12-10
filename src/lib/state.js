@@ -5,7 +5,7 @@
    ============================================================ */
 import { flushSync } from 'react-dom';
 
-export const state = { market: '전체', sector: '전체', sort: { k: 'rev', d: -1 }, range: '6M', metric: 'rev', altSort: { k: 'hit', d: -1 }, altRange: '3Y', vq: null, priceOpen: false, q2Open: false, altShow: { rev: true, op: false }, showIdx: true, pvOpen: true, max: 100, pop: false };
+export const state = { market: '전체', sector: '전체', sort: { k: 'rev', d: -1 }, range: '6M', metric: 'rev', altSort: { k: 'hit', d: -1 }, altRange: '3Y', vq: null, priceOpen: false, q2Open: false, qMode: 'q', altShow: { rev: true, op: false }, showIdx: true, pvOpen: true, max: 100, pop: false };
 // 지금 화면의 다시 그리기 함수 (창 크기·다크 모드가 바뀌면 차트만 다시 그림)
 export const current = { draw: null };
 

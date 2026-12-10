@@ -89,6 +89,7 @@ export default function Detail({ s, hv }){
   const closeTutor = () => { store.set('aiTutor', true); setTutor(false); };
   useEffect(() => () => { closeAIPanel(); state.ai = false; }, [s.code]);   // 다른 화면으로 가면 패널을 닫고 AI 분석도 끔
   const fold3 = () => { state.pvOpen = !state.pvOpen; soft(); if (state.pvOpen) { const l = vfAll(s); renderPV(s, l[Math.min(state.vq ?? 0, l.length - 1)]); } };
+  const qMode = m => { if ((state.qMode || 'q') === m) return; state.qMode = m; soft(); drawQuarter(s); };
   const fold2 = () => { state.q2Open = !state.q2Open; soft(); if (state.q2Open) drawQuarter2(s); };
   const fold = () => { state.priceOpen = !state.priceOpen; soft(); if (state.priceOpen) drawPrice(s); };
   const range = r => { state.range = r; soft(); drawPrice(s); };
@@ -201,13 +202,16 @@ export default function Detail({ s, hv }){
 
       <section className="panel" id="sec-quarter">
         <div className="panel-head">
-          <div><h2>분기별 실적 예측</h2></div>
+          <div><h2>{state.qMode === 'y' ? '연도별 실적 예측' : '분기별 실적 예측'}</h2></div>
+          {/* 분기별 ↔ 연도별 (12-10): 바꿀 때마다 제목·범례·차트가 같이 바뀜 */}
+          <div className="seg" role="group" aria-label="실적 보기 단위">{[['q', '분기별'], ['y', '연도별']].map(([m, t]) => <button key={m} className={(state.qMode || 'q') === m ? 'on' : ''} data-act="qMode" data-v={m} aria-pressed={(state.qMode || 'q') === m} onClick={() => qMode(m)}>{t}</button>)}</div>
         </div>
         <div className="legend">
-          <span><i className="sw" style={{ background: 'var(--marker)' }}></i>노스트라 예측</span>
-          <span><i className="sw" style={{ background: 'var(--ink-2)' }}></i>실제 실적</span>
-          <span><i className="sw" style={{ border: '1.5px dashed var(--ink-3)' }}></i>잠정실적</span>
+          <span><i className="sw" style={{ background: 'var(--marker)' }}></i>{state.qMode === 'y' ? '노스트라 예측 (네 분기 합)' : '노스트라 예측'}</span>
+          <span><i className="sw" style={{ background: 'var(--ink-2)' }}></i>{state.qMode === 'y' ? '연간 실적' : '실제 실적'}</span>
+          {state.qMode === 'y' ? null : <span><i className="sw" style={{ border: '1.5px dashed var(--ink-3)' }}></i>잠정실적</span>}
         </div>
+        {state.qMode === 'y' ? <p className="note q-note">연간 실적은 네 분기를 더한 값이에요. 올해는 발표된 분기 실적에 다음 분기 노스트라 예측을 더한 연간 전망이에요.</p> : null}
         <div id="qChart"></div>
       </section>
 

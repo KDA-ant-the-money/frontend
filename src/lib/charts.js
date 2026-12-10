@@ -71,14 +71,39 @@ function drawQuarter2(s){
 
 function drawQuarter(s){
   const box = document.getElementById('qChart'); if (!box) return;
-  let anim = qAnimKey !== s.code, vis = [0, 0]; qAnimKey = s.code;
+  let anim = qAnimKey !== s.code + (state.qMode || 'q'), vis = [0, 0]; qAnimKey = s.code + (state.qMode || 'q');
   // 분기마다 '노스트라 예측' 막대와 '실제' 막대를 나란히 → 두 막대 높이가 비슷할수록 잘 맞힌 것
   // 다음 분기는 실제 자리가 아직 비어 있음(잠정실적이 있으면 점선으로)
   // 한 화면에 4칸(지난 3개 + 다음 분기)씩 보이고, 왼쪽으로 밀면 더 지난 분기까지 볼 수 있음
   // 12-08 점검: 매출·영업이익을 따로 판정 (둘 중 하나라도 예측·실제가 있으면 그 분기를 보여 주고, 빈 쪽은 '-')
   // 다음 분기는 첫 미발표 분기가 아니라 대상 분기(s.next = API의 fq). 예전엔 실적이 빈 옛 분기(21.4Q 등)가 잡혔음
   const cmp = (q, a, f) => q.reported && q[a] != null && q[f] != null;
-  const allPast = s.qs.filter(q => q !== s.next && (cmp(q, 'rev', 'fRev') || cmp(q, 'op', 'fOp'))), past = allPast.slice(-3), next = s.next;
+  // 연도별 (12-10): 같은 해 네 분기를 더한 연간 실적. 지난해는 네 분기 예측 합 vs 네 분기 실적 합(네 분기가 다 있을 때만)
+  // 올해(다음 분기가 든 해)는 발표된 분기 실적 + 다음 분기 노스트라 예측 = 연간 전망 (실제 자리는 아직 비어 있음)
+  const yearly = state.qMode === 'y', mode = yearly ? 'y' : 'q';
+  const yearCols = () => {
+    const ys = [...new Set(s.qs.map(q => q.y))].sort((a, b) => a - b), out = [];
+    const sum = (qs, k) => qs.every(q => q[k] != null) ? qs.reduce((t, q) => t + q[k], 0) : null;
+    ys.forEach(y => {
+      const qs = s.qs.filter(q => q.y === y);
+      if (qs.length !== 4) return;
+      const label = `${y}년`;
+      if (s.next && qs.includes(s.next)) {
+        const done = qs.filter(q => q !== s.next);
+        if (!done.every(q => q.reported)) return;
+        const tot = k => { const a = sum(done, k), f = s.next['f' + k[0].toUpperCase() + k.slice(1)]; return a == null || f == null ? null : a + f; };
+        out.push({ y, label, reported: false, ok: false, rev: null, op: null, fRev: tot('rev'), fOp: tot('op'), pRev: null, pOp: null, cur: true });
+        return;
+      }
+      if (!qs.every(q => q.reported)) return;
+      const col = { y, label, reported: true, rev: sum(qs, 'rev'), op: sum(qs, 'op'), fRev: sum(qs, 'fRev'), fOp: sum(qs, 'fOp'), pRev: null, pOp: null };
+      if (cmp(col, 'rev', 'fRev') || cmp(col, 'op', 'fOp')) out.push(col);
+    });
+    return out;
+  };
+  let allPast, next;
+  if (yearly) { const yc = yearCols(); next = yc.find(c => c.cur) || null; allPast = yc.filter(c => !c.cur); }
+  else { allPast = s.qs.filter(q => q !== s.next && (cmp(q, 'rev', 'fRev') || cmp(q, 'op', 'fOp'))); next = s.next; }
   const cols = next ? [...allPast, next] : allPast;
   const VW = Math.max(220, box.clientWidth), n = cols.length, colW = VW / Math.min(4, n), W = Math.round(colW * n), narrow = colW < 130;
   const H = narrow ? 230 : 242, T = 46, B = 44, ch = H - T - B, base = T + ch;
@@ -105,7 +130,7 @@ function drawQuarter(s){
       const x0 = (n - 1) * colW + 4, tw = Math.min(76, colW - 16);   // '다음 분기' 알약은 연두 틀 안에 (좁은 폰에서 틀보다 넓어 삐져나왔음, 12-08)
       o += `<rect x="${x0}" y="2" width="${colW - 8}" height="${H - 4}" rx="12" fill="var(--marker-soft)"/>
         <rect x="${(x0 + colW / 2 - 4 - tw / 2).toFixed(1)}" y="10" width="${tw.toFixed(1)}" height="20" rx="10" fill="var(--marker)"/>
-        <text x="${(x0 + colW / 2 - 4).toFixed(1)}" y="24" class="qtag" text-anchor="middle">다음 분기</text>`;
+        <text x="${(x0 + colW / 2 - 4).toFixed(1)}" y="24" class="qtag" text-anchor="middle">${yearly ? '올해 전망' : '다음 분기'}</text>`;
     }
     cols.forEach((q, k) => {
       const cx = k * colW + colW / 2, xf = cx - gap / 2 - bw, xa = cx + gap / 2;
@@ -128,10 +153,11 @@ function drawQuarter(s){
     if (only) return o;
     // 좁은 화면은 1조 미만 값에서 '억'을 빼고 숫자만 쓰므로 단위를 제목 옆에 적음 (12-09: 폰에서 '300'만 보여 단위를 알 수 없었음)
     return `<div class="qrow"><div class="qrow-h"><b>${name}</b>${narrow ? '<small class="qunit">단위 억원</small>' : ''}</div>
-      <div class="vf-scroll q-scroll" tabindex="0" aria-label="좌우로 밀어서 지난 분기 보기"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.name)} ${name}: 분기마다 노스트라 예측과 실제 실적을 나란히 비교, 다음 분기는 예측만">${o}</svg></div></div>`;
+      <div class="vf-scroll q-scroll" tabindex="0" aria-label="${yearly ? '좌우로 밀어서 지난해 보기' : '좌우로 밀어서 지난 분기 보기'}"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.name)} ${name}: ${yearly ? '해마다 노스트라 예측 합과 연간 실적을 나란히 비교, 올해는 연간 전망만' : '분기마다 노스트라 예측과 실제 실적을 나란히 비교, 다음 분기는 예측만'}">${o}</svg></div></div>`;
   };
-  const keep = box.dataset.code === s.code ? box.querySelector('.q-scroll')?.scrollLeft : null;
-  box.dataset.code = s.code;
+  if (!cols.length) { box.dataset.code = s.code + mode; box.innerHTML = `<p class="note">${yearly ? '네 분기 실적이 모두 나온 해가 아직 없어 연간 실적을 보여 줄 수 없어요.' : '보여 줄 분기 실적이 아직 없어요.'}</p>`; return; }
+  const keep = box.dataset.code === s.code + mode ? box.querySelector('.q-scroll')?.scrollLeft : null;   // 분기별↔연도별을 바꾸면 맨 오른쪽(최근)부터
+  box.dataset.code = s.code + mode;
   const visOf = left => [Math.max(0, Math.floor(left / colW + 0.15)), Math.min(n - 1, Math.ceil((left + VW) / colW - 0.15) - 1)];
   vis = visOf(keep ?? (W - VW));
   box.innerHTML = row('rev', '매출') + row('op', '영업이익');
