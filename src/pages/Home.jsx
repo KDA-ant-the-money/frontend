@@ -1,5 +1,4 @@
 /* 1. 홈 (원본 Home) */
-import { useRef, useState } from 'react';
 import { SearchIcon } from '../components/Icons.jsx';
 import { useSearch } from '../components/Search.jsx';
 
@@ -26,9 +25,6 @@ export function homeView(){
 
 export default function Home(){
   const { input, ul } = useSearch();
-  const vid = useRef(null);
-  const [playing, setPlaying] = useState(false);
-  const play = () => { const v = vid.current; if (!v) return; v.currentTime = 0; setPlaying(true); v.play().catch(() => setPlaying(false)); };
   return (
     <section className="hero wrap">
       <div>
@@ -40,14 +36,10 @@ export default function Home(){
         </div>
       </div>
       <div className="hero-vis r4">
-        {/* 서비스 시연 영상: 처음엔 멈춘 화면 + 가운데 재생 단추, 눌러야 처음부터 재생 (12-10)
-            끝나면 다시 멈춘 화면·재생 단추로. 자동 재생 안 함 → 데이터 아끼고 움직임 줄이기 설정과도 맞음 */}
+        {/* 서비스 시연 영상: 화면에 들어오면 소리 없이 저절로 반복 재생, 재생 단추·아래 상태 표시줄 없음 (12-10) */}
         <div className="demo has-video">
-          <video ref={vid} src="./demo.mp4" poster="./demo-poster.jpg" muted playsInline preload="none" controls={playing}
-            onEnded={() => { setPlaying(false); vid.current.load(); }}
+          <video ref={v => { if (v) { v.muted = true; v.play().catch(() => {}); } }} src="./demo.mp4" poster="./demo-poster.jpg" autoPlay muted loop playsInline preload="auto" disablePictureInPicture
             aria-label="Nostra 시연 영상: 종목 검색, 관심 종목·알림, 실적 예측 차트, AI 분석, 대체데이터, 전체 종목 목록"></video>
-          {!playing && <button type="button" className="demo-play" aria-label="시연 영상 재생" onClick={play}>
-            <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>}
         </div>
       </div>
     </section>

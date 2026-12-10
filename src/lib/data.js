@@ -8,12 +8,11 @@ import { toast } from './bus.js';
 
 // 12-08: 지난번 받은 자료가 이 브라우저에 있으면 그걸로 바로 그리고, 새 자료는 뒤에서 받아 다음부터 씀 (바뀌었으면 안내)
 const SCREEN = API + '/api/screen', SCACHE = 'nostra-screen-v1';
-const screenFresh = fetch(SCREEN).then(async r => { if (!r.ok) throw 0; const t = await r.text(); if (self.caches) caches.open(SCACHE).then(k => k.put(SCREEN, new Response(t, { headers: { 'Content-Type': 'application/json' } }))).catch(() => {}); return t; });
+// 12-10: 실패하면 안내문 없이 잠시 뒤 다시 받음 (서버가 깨어나는 중이어도 '불러오는 중'만 보이다 저절로 뜸)
+const getScreen = (n = 0) => fetch(SCREEN).then(r => { if (!r.ok) throw 0; return r; }).catch(e => n < 20 ? new Promise(ok => setTimeout(ok, Math.min(1000 * 2 ** n, 5000))).then(() => getScreen(n + 1)) : Promise.reject(e));
+const screenFresh = getScreen().then(async r => { if (!r.ok) throw 0; const t = await r.text(); if (self.caches) caches.open(SCACHE).then(k => k.put(SCREEN, new Response(t, { headers: { 'Content-Type': 'application/json' } }))).catch(() => {}); return t; });
 const screenOld = self.caches ? await caches.open(SCACHE).then(k => k.match(SCREEN)).then(r => r ? r.text() : null).catch(() => null) : null;
-export const D = JSON.parse(screenOld || await screenFresh.catch(() => {
-  document.body.insertAdjacentHTML('afterbegin', '<p role="alert" style="margin:24px;padding:16px;border-radius:12px;background:var(--paper,#fff);font-size:15px">자료를 불러오지 못했어요. 서버가 깨어나는 중일 수 있으니 잠시 후 새로고침해 주세요.</p>');
-  throw new Error('screen');
-}));
+export const D = JSON.parse(screenOld || await screenFresh);
 if (screenOld) screenFresh.then(t => { if (t !== screenOld) setTimeout(() => toast('새 자료를 받았어요. 새로고침하면 보여요'), 800); }).catch(() => {});
 
 export const DATES = (() => { const a = []; let d = new Date(TODAY); while (a.length < 1000) { const w = d.getDay(); if (w !== 0 && w !== 6) a.unshift(new Date(d)); d = addDays(d, -1); } return a; })();
