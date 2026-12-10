@@ -1,10 +1,9 @@
 /* 1. 홈 (원본 Home) */
+import { useRef, useState } from 'react';
 import { SearchIcon } from '../components/Icons.jsx';
 import { useSearch } from '../components/Search.jsx';
 
 // 첫 화면 제목에서 '중소형주' 자리가 달력 넘기듯 위로 넘어가며 바뀌는 단어들
-const REDUCE = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 const ROLL_WORDS = ['중소형주', '대형주', '삼성전자', '코스닥 종목', '반도체주'];
 
 export function homeView(){
@@ -27,6 +26,9 @@ export function homeView(){
 
 export default function Home(){
   const { input, ul } = useSearch();
+  const vid = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const play = () => { const v = vid.current; if (!v) return; v.currentTime = 0; setPlaying(true); v.play().catch(() => setPlaying(false)); };
   return (
     <section className="hero wrap">
       <div>
@@ -38,9 +40,15 @@ export default function Home(){
         </div>
       </div>
       <div className="hero-vis r4">
-        {/* 서비스 시연 영상 (12-09): 소리 없이 자동 반복. 움직임 줄이기 설정이면 자동 재생 대신 재생 단추 */}
-        <div className="demo has-video"><video src="./demo.mp4" poster="./demo-poster.jpg" muted loop playsInline preload="metadata" autoPlay={!REDUCE} controls={REDUCE}
-          aria-label="Nostra 시연 영상: 종목 검색, 예측 적중률, 실적 예측 차트, AI 분석, 대체데이터, 전체 종목 목록"></video></div>
+        {/* 서비스 시연 영상: 처음엔 멈춘 화면 + 가운데 재생 단추, 눌러야 처음부터 재생 (12-10)
+            끝나면 다시 멈춘 화면·재생 단추로. 자동 재생 안 함 → 데이터 아끼고 움직임 줄이기 설정과도 맞음 */}
+        <div className="demo has-video">
+          <video ref={vid} src="./demo.mp4" poster="./demo-poster.jpg" muted playsInline preload="none" controls={playing}
+            onEnded={() => { setPlaying(false); vid.current.load(); }}
+            aria-label="Nostra 시연 영상: 종목 검색, 관심 종목·알림, 실적 예측 차트, AI 분석, 대체데이터, 전체 종목 목록"></video>
+          {!playing && <button type="button" className="demo-play" aria-label="시연 영상 재생" onClick={play}>
+            <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>}
+        </div>
       </div>
     </section>
   );
