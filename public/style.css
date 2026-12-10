@@ -529,6 +529,9 @@ h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .tiprow:last-of-type{margin-bottom:8px}
 .tiprow i{font-style:normal;font-weight:800;min-width:30px}
 .tipbox .up{color:#ff6b72}.tipbox .down{color:#7aa7ff}
+/* 다크 모드 물음표 말풍선 (12-10): 흰 배경 대신 밝은 차콜 배경 + 밝은 글자 (꼬리는 background:inherit 로 같이 바뀜) */
+:root[data-theme="dark"] .tipbox{background:#3A3D44;color:var(--ink);box-shadow:0 10px 28px rgba(0,0,0,.5)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tipbox{background:#3A3D44;color:var(--ink);box-shadow:0 10px 28px rgba(0,0,0,.5)}}
 /* 제목 단어 넘기기 */
 .roll{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;height:1.34em;transition:width .6s cubic-bezier(.65,0,.35,1)}
 .roll>span{position:absolute;left:0;top:0;white-space:nowrap;transition:transform .6s cubic-bezier(.65,0,.35,1),opacity .6s}
