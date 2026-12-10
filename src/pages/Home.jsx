@@ -38,7 +38,7 @@ export default function Home(){
       <div className="hero-vis r4">
         {/* 서비스 시연 영상: 화면에 들어오면 소리 없이 저절로 반복 재생, 재생 단추·아래 상태 표시줄 없음 (12-10) */}
         <div className="demo has-video">
-          <video ref={v => { if (v) { v.muted = true; v.play().catch(() => {}); } }} src="./demo.mp4" poster="./demo-poster.jpg" autoPlay muted loop playsInline preload="auto" disablePictureInPicture
+          <video ref={v => { if (v) { v.muted = true; v.play().catch(() => {}); } }} src="./demo-v2.mp4" poster="./demo-poster.jpg" autoPlay muted loop playsInline preload="auto" disablePictureInPicture
             aria-label="Nostra 시연 영상: 종목 검색, 관심 종목·알림, 실적 예측 차트, AI 분석, 대체데이터, 전체 종목 목록"></video>
         </div>
       </div>
