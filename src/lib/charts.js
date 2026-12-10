@@ -81,7 +81,9 @@ function drawQuarter(s){
   // 연도별 (12-10): 같은 해 네 분기를 더한 연간 실적. 지난해는 네 분기 예측 합 vs 네 분기 실적 합(네 분기가 다 있을 때만)
   // 올해(다음 분기가 든 해)는 발표된 분기 실적 + 다음 분기 노스트라 예측 = 연간 전망 (실제 자리는 아직 비어 있음)
   const yearly = state.qMode === 'y', mode = yearly ? 'y' : 'q';
-  const yearCols = () => {
+  // 12-10: 백엔드 /api/screen 38번 years를 그대로 씀 (DB 원값 기준 계산). 옛 자료라 years가 없을 때만 아래처럼 분기 값을 더함
+  const yearCols = () => s.years ? s.years.map(c => ({ y: c.y, label: `${c.y}년`, reported: !c.cur, ok: false, rev: c.rev, op: c.op, fRev: c.fRev, fOp: c.fOp, pRev: null, pOp: null, eRev: c.eRev, eOp: c.eOp, late: c.late, cur: c.cur || undefined })) : yearColsLocal();
+  const yearColsLocal = () => {
     const ys = [...new Set(s.qs.map(q => q.y))].sort((a, b) => a - b), out = [];
     const sum = (qs, k) => qs.every(q => q[k] != null) ? qs.reduce((t, q) => t + q[k], 0) : null;
     ys.forEach(y => {

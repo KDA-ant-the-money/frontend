@@ -31,7 +31,7 @@ const SRC = [[/ 값$/, '한국은행 생산자물가'], [/수출 단가$/, '관�
 
 export function buildStock(x){
   const [code, name, sector, yoy, sIdx, ra, rp, oa, op, conf, n, err, market, prob, first, rep, gErr = null, gN = 0, oErr = null, oN = 0, rHit = null, rHitN = 0, oHit = null, oHitN = 0,
-    rYoy = null, oYoy = null, oTxt = null, outlook = null, qeR = [], qeO = [], qhR = [], qhO = [], altS = [], lateQ = [], preQ = [], asofC = null, basis = null, listedOn = null] = x;   // preQ(34): [...rq, fq] 분기마다 [잠정 매출, 잠정 영업이익, 잠정 공시일까지 날수(분기말 기준)]
+    rYoy = null, oYoy = null, oTxt = null, outlook = null, qeR = [], qeO = [], qhR = [], qhO = [], altS = [], lateQ = [], preQ = [], asofC = null, basis = null, listedOn = null, years = null] = x;   // preQ(34): [...rq, fq] 분기마다 [잠정 매출, 잠정 영업이익, 잠정 공시일까지 날수(분기말 기준)]
   const last = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return a[i]; return null; };
   const qs = D.rq.map((rq, i) => {
     const Q = QUARTERS[i], y = yoy[OFF + i];
@@ -65,6 +65,8 @@ export function buildStock(x){
     errRev: gErr, errRevN: gN, errOp: oErr, errOpN: oN, hitRev: rHit, hitRevN: rHitN, hitOp: oHit, hitOpN: oHitN, prob, outlook,
     nextRevQoq: rYoy, nextOpQoq: oYoy, nextOpTxt: oTxt || '', nextRevYoy: rYoy,
     yoyQs: yoy,
+    // years(38, 12-10): 백엔드가 계산한 연도별 [연도, 실제 매출, 예측 매출, 실제 영업이익, 예측 영업이익, 올해 전망 1, 매출 오차율, 영업이익 오차율, late 섞임 1]. 옛 자료(38번 없음)면 null
+    years: Array.isArray(years) ? years.map(([y, rev, fRev, op, fOp, cur, eRev, eOp, late]) => ({ y, rev, fRev, op, fOp, cur: cur === 1, eRev, eOp, late: late === 1 })) : null,
     opYoyQs: QS.map((_, j) => { const i = j - OFF; return i >= 4 && oa[i] != null && oa[i - 4] ? Math.max(-300, Math.min(300, (oa[i] - oa[i - 4]) / Math.abs(oa[i - 4]) * 100)) : null; }),   // 12-08: 적자가 낀 분기도 값으로 (±300에서 자름)
     opTurnQs: QS.map((_, j) => { const i = j - OFF; if (i < 4 || oa[i] == null || oa[i - 4] == null || (oa[i] > 0 && oa[i - 4] > 0)) return null; return oa[i - 4] > 0 ? '적자 전환' : oa[i] > 0 ? '흑자 전환' : '적자 지속'; }),
     revQs: QS.map((_, j) => { const i = j - OFF; return i >= 0 && i < ra.length ? ra[i] : null; }),
