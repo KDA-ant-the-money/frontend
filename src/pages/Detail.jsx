@@ -18,7 +18,7 @@ const DNAV = [
   ['sec-sum', '요약', ic(<><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></>)],
   ['sec-vf2', '실적 예측과 차트', ic(<><circle cx="8" cy="8" r="6"/><path d="M5.3 8.2 L7.2 10 L10.8 6"/></>)],
   ['sec-quarter', '분기별 실적 예측', ic(<path d="M3 14 V8 M8 14 V3 M13 14 V6"/>)],
-  ['sec-alt', '대체데이터', ic(<><path d="M8 2 L14 5 L8 8 L2 5 Z"/><path d="M2 8.5 L8 11.5 L14 8.5"/></>)],
+  ['sec-alt', '대체 데이터', ic(<><path d="M8 2 L14 5 L8 8 L2 5 Z"/><path d="M2 8.5 L8 11.5 L14 8.5"/></>)],
   ['sec-sim', '비슷한 종목', ic(<><circle cx="5.8" cy="8" r="3.8"/><circle cx="10.2" cy="8" r="3.8"/></>)],
 ];
 // 원본은 다시 그릴 때마다 차트 상자가 새로 생김 → 같은 결과가 나오게 상자 안과 표시(dataset)를 비우고 그림
@@ -211,7 +211,6 @@ export default function Detail({ s, hv }){
           <span><i className="sw" style={{ background: 'var(--ink-2)' }}></i>{state.qMode === 'y' ? '연간 실적' : '실제 실적'}</span>
           {state.qMode === 'y' ? null : <span><i className="sw" style={{ border: '1.5px dashed var(--ink-3)' }}></i>잠정실적</span>}
         </div>
-        {state.qMode === 'y' ? <p className="note q-note">연간 실적은 네 분기를 더한 값이에요. 올해는 발표된 분기 실적에 다음 분기 노스트라 예측을 더한 연간 전망이에요.</p> : null}
         <div id="qChart"></div>
       </section>
 
@@ -235,10 +234,10 @@ export default function Detail({ s, hv }){
 
       <div className="two">
         <section className="panel" id="sec-alt">
-          <div className="panel-head"><div><h2>{s.name} 대체데이터</h2></div>{alts.length ? <a className="more" href={`#stock-${s.code}-alt-${alts[0]?.id}`}>더보기<MoreChev/></a> : null}</div>
-          {alts.length ? null : <p className="note">이 종목에 연결된 대체데이터가 아직 없어요.</p>}
+          <div className="panel-head"><div><h2>{s.name} 대체 데이터</h2></div>{alts.length ? <a className="more" href={`#stock-${s.code}-alt-${alts[0]?.id}`}>더보기<MoreChev/></a> : null}</div>
+          {alts.length ? null : <p className="note">이 종목에 연결된 대체 데이터가 아직 없어요.</p>}
           <div className="tbl-wrap mini"><table className="tbl">
-            <thead><tr><th scope="col">대체데이터</th><th scope="col">최근 값</th><th scope="col"><SortBtn st={state.altSort} k="hit" label="적중률" act="altSort" onSort={altSort}/></th><th scope="col"><SortBtn st={state.altSort} k="err" label="오차율" act="altSort" onSort={altSort}/></th><th scope="col">추이</th></tr></thead>
+            <thead><tr><th scope="col">대체 데이터</th><th scope="col">최근 값</th><th scope="col"><SortBtn st={state.altSort} k="hit" label="적중률" act="altSort" onSort={altSort}/></th><th scope="col"><SortBtn st={state.altSort} k="err" label="오차율" act="altSort" onSort={altSort}/></th><th scope="col">추이</th></tr></thead>
             <tbody>{alts.slice(0, ALT_ROWS).map(a => (
               <tr key={a.id} data-act="go" data-v={`#stock-${s.code}-alt-${a.id}`} onClick={e => go(e, `#stock-${s.code}-alt-${a.id}`)}>
                 <td><a className="altnm" href={`#stock-${s.code}-alt-${a.id}`} title={a.name}><b>{a.name}</b></a></td>

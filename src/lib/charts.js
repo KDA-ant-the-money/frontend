@@ -441,7 +441,8 @@ const aiMd = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 // 응답 본문이 있으면 (AI가 꺼져 숫자·근거만 온 pending 포함) 그대로 씀
 function aiFetch(k, url, init){
   if (!AI_CACHE.has(k)) AI_CACHE.set(k, fetch(url, init)
-    .then(async r => { const j = await r.json().catch(() => ({})); if (!j.view) throw new Error(j.error || 'AI 분석을 불러오지 못했어요'); return j; })
+    .then(async r => { const j = await r.text().then(x => JSON.parse(x.replaceAll('대체데이터', '대체 데이터'))).catch(() => ({}));   // 화면 표기는 '대체 데이터'로 띄어 씀 (12-11)
+      if (!j.view) throw new Error(j.error || 'AI 분석을 불러오지 못했어요'); return j; })
     .catch(e => { AI_CACHE.delete(k); throw e; }));
   return AI_CACHE.get(k);
 }

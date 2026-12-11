@@ -16,7 +16,8 @@ export function homeView(){
       const timer = setInterval(() => {
         if (!document.body.contains(roll)) { clearInterval(timer); return; }
         const cur = ws[i]; i = (i + 1) % ws.length; const nx = ws[i];
-        nx.className = 'r-down'; void nx.offsetWidth;
+        // 위로 빠져 있던 단어를 아래로 옮겨 놓는 동안은 움직임을 끔: 켜 두면 새 단어가 위에서 내려와 나가는 단어와 겹침
+        nx.style.transition = 'none'; nx.className = 'r-down'; void nx.offsetWidth; nx.style.transition = '';
         cur.className = 'r-up'; nx.className = 'r-in'; fit();
       }, 2600);
     }
@@ -28,8 +29,8 @@ export default function Home(){
   return (
     <section className="hero wrap">
       <div>
-        <h1 className="r1" aria-label="대체데이터로 미리 보는 중소형주 실적 예측">대체데이터로 미리 보는<br/><span className="hl"><span className="roll" aria-hidden="true">{ROLL_WORDS.map((w, i) => <span key={w} className={i ? 'r-down' : 'r-in'}>{w}</span>)}</span> 실적 예측</span></h1>
-        <p className="lead r2">수출, 물가, 검색량 데이터로 증권사 리포트가 없는 중소형주의<br/>다음 분기 매출과 영업이익을 분기가 끝나기 43일 전에 예측해요.<br/>실적이 나오면 예측이 얼마나 맞았는지도 공개해요.</p>      <div className="search r3">
+        <h1 className="r1" aria-label="대체 데이터로 미리 보는 중소형주 실적 예측">대체 데이터로 미리 보는<br/><span className="hl"><span className="roll" aria-hidden="true">{ROLL_WORDS.map((w, i) => <span key={w} className={i ? 'r-down' : 'r-in'}>{w}</span>)}</span> 실적 예측</span></h1>
+        <p className="lead r2">수출, 물가, 검색량 데이터로 증권사 리포트가 없는 중소형주의 <br className="br-wide"/>다음 분기 매출과 영업이익을 분기가 끝나기 43일&nbsp;전에 예측해요.<br/>실적이 나오면 예측이 얼마나 맞았는지도 공개해요.</p>      <div className="search r3">
           <label htmlFor="q">종목 검색</label>
           <div className="box"><SearchIcon/><input id="q" type="search" autoComplete="off" placeholder="종목명 또는 종목코드" aria-controls="suggest" {...input}/></div>
           {ul('suggest')}
@@ -38,8 +39,8 @@ export default function Home(){
       <div className="hero-vis r4">
         {/* 서비스 시연 영상: 화면에 들어오면 소리 없이 저절로 반복 재생, 재생 단추·아래 상태 표시줄 없음 (12-10) */}
         <div className="demo has-video">
-          <video ref={v => { if (v) { v.muted = true; v.play().catch(() => {}); } }} src="./demo-v2.mp4" poster="./demo-poster.jpg" autoPlay muted loop playsInline preload="auto" disablePictureInPicture
-            aria-label="Nostra 시연 영상: 종목 검색, 관심 종목·알림, 실적 예측 차트, AI 분석, 대체데이터, 전체 종목 목록"></video>
+          <video ref={v => { if (v) { v.muted = true; v.play().catch(() => {}); } }} src="./demo-v3.mp4" poster="./demo-poster.jpg" autoPlay muted loop playsInline preload="auto" disablePictureInPicture
+            aria-label="Nostra 시연 영상: 종목 검색, 관심 종목·알림, 실적 예측 차트, AI 분석, 대체 데이터, 전체 종목 목록"></video>
         </div>
       </div>
     </section>

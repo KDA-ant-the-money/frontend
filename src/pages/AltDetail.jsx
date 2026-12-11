@@ -20,8 +20,8 @@ export default function AltDetail({ s, id }){
     <div className="list-grid alt-layout">
       {/* 왼쪽: 제목 + 대체데이터 목록, 오른쪽 차트 박스는 제목 높이에서 시작 */}
       <aside className="lside">
-        <h1 className="list-title">{s.name} 대체데이터</h1>
-        <nav className="sectors alt-list" aria-label={`${s.name} 대체데이터 목록`}>{[...s.alts].sort((x, y) => (y.hit ?? -1) - (x.hit ?? -1)).map(x => <button key={x.id} className={x === a ? 'on' : ''} data-act="go" data-v={`#stock-${s.code}-alt-${x.id}`} aria-current={x === a ? 'page' : 'false'} title={x.name} onClick={() => { location.hash = `#stock-${s.code}-alt-${x.id}`; }}><span className="altnm">{x.name}</span><small>{x.hit == null ? '' : `${x.hit}%`}</small></button>)}</nav>
+        <h1 className="list-title">{s.name} 대체 데이터</h1>
+        <nav className="sectors alt-list" aria-label={`${s.name} 대체 데이터 목록`}>{[...s.alts].sort((x, y) => (y.hit ?? -1) - (x.hit ?? -1)).map(x => <button key={x.id} className={x === a ? 'on' : ''} data-act="go" data-v={`#stock-${s.code}-alt-${x.id}`} aria-current={x === a ? 'page' : 'false'} title={x.name} onClick={() => { location.hash = `#stock-${s.code}-alt-${x.id}`; }}><span className="altnm">{x.name}</span><small>{x.hit == null ? '' : `${x.hit}%`}</small></button>)}</nav>
       </aside>
       <section className="panel">
         {/* 차트 위: 지금 고른 대체데이터 설명 */}
